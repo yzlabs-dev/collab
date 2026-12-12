@@ -4,9 +4,9 @@
 -->
 <script lang="ts">
   import Button from '$lib/components/ui/Button.svelte';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
+  import ActivityFeed from '$lib/features/activity/ActivityFeed.svelte';
   import { loadMyProgress, loadMyTasks, loadMyTodos } from '$lib/features/personal/api';
   import {
     dateOnlyInDays,
@@ -189,9 +189,11 @@
     <section aria-labelledby="feed-heading">
       <h2 id="feed-heading" class="text-base font-semibold">Recent activity</h2>
       <div id="personal-activity-slot" class="mt-2">
-        <EmptyState
-          title="No recent activity"
-          description="Project and workspace updates will appear here."
+        <ActivityFeed
+          scope="personal"
+          limit={10}
+          emptyTitle="No recent activity"
+          emptyDescription="Project and workspace updates will appear here."
         />
       </div>
     </section>

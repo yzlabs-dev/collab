@@ -1,3 +1,4 @@
+import { registerActivityRoutes } from './activity';
 import { registerAdminInviteRoutes } from './admin-invites';
 import { registerAdminUserRoutes } from './admin-users';
 import { registerGoogleAuthRoutes } from './auth-google';
@@ -23,6 +24,7 @@ import type { RouteRegistrar } from './types';
  */
 export const routeRegistrars: RouteRegistrar[] = [
   registerHealthRoutes,
+  registerActivityRoutes,
   registerInviteRoutes,
   registerGoogleAuthRoutes,
   registerMeRoutes,

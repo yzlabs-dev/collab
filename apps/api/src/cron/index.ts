@@ -1,4 +1,5 @@
 import type { Env } from '../env';
+import { purgeExpiredActivity } from './activity-retention';
 import { retryUnprocessedActivity } from './activity-retry';
 import { reconcileChannels } from './reconcile-channels';
 
@@ -19,5 +20,9 @@ export const cronHandlers: Record<string, CronHandler> = {
   // Daily channel membership reconciliation (`docs/REALTIME_CHAT.md` §8).
   '0 3 * * *': async (_controller, env) => {
     await reconcileChannels(env);
+  },
+  // Daily activity-event retention (`docs/NOTIFICATIONS_AND_EVENTS.md` §9).
+  '30 3 * * *': async (_controller, env) => {
+    await purgeExpiredActivity(env);
   },
 };

@@ -7,6 +7,7 @@
   import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
+  import ActivityFeed from '$lib/features/activity/ActivityFeed.svelte';
   import { loadMyTasks, loadProjects } from '$lib/features/personal/api';
   import {
     dateOnlyInDays,
@@ -177,11 +178,23 @@
         </div>
       </section>
       <section aria-labelledby="activity-heading">
-        <h2 id="activity-heading" class="text-base font-semibold">Recent activity</h2>
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="activity-heading" class="text-base font-semibold">Recent activity</h2>
+          <a
+            href={resolve('/(app)/me')}
+            class="text-sm text-accent underline-offset-2 hover:underline"
+          >
+            View all
+          </a>
+        </div>
         <div id="home-activity-slot" class="mt-2">
-          <EmptyState
-            title="No recent activity"
-            description="Workspace updates will appear here."
+          <ActivityFeed
+            scope="personal"
+            limit={5}
+            showLoadMore={false}
+            compact
+            emptyTitle="No recent activity"
+            emptyDescription="Workspace updates will appear here."
           />
         </div>
       </section>

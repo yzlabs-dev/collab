@@ -1,3 +1,4 @@
+export * from './activity-feed';
 export * from './constants';
 export * from './csp';
 export * from './errors';

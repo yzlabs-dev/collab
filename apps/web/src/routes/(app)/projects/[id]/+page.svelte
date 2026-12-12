@@ -8,6 +8,7 @@
   import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
   import Toast from '$lib/components/ui/Toast.svelte';
+  import ActivityFeed from '$lib/features/activity/ActivityFeed.svelte';
   import { PROJECT_CONTEXT } from '$lib/features/projects/context';
   import { projectsApi } from '$lib/features/projects/api';
   import { session } from '$lib/stores/session.svelte';
@@ -247,10 +248,24 @@
       class="rounded-lg border border-border bg-surface p-4 lg:col-span-2"
       aria-labelledby="activity-heading"
     >
-      <h2 id="activity-heading" class="text-base font-semibold">Recent activity</h2>
-      <p class="mt-3 text-sm text-text-muted">
-        Activity will appear here when the activity feed lands.
-      </p>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="activity-heading" class="text-base font-semibold">Recent activity</h2>
+        <a
+          href={resolve('/(app)/projects/[id]/activity', { id: projectId })}
+          class="text-sm text-accent underline-offset-2 hover:underline"
+        >
+          View all
+        </a>
+      </div>
+      <ActivityFeed
+        scope="project"
+        {projectId}
+        limit={5}
+        showLoadMore={false}
+        compact
+        emptyTitle="No activity yet"
+        emptyDescription="Project updates will appear here as work happens."
+      />
     </section>
   </div>
 {/if}
