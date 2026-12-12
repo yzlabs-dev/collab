@@ -11,6 +11,7 @@ import { DurableObject } from 'cloudflare:workers';
 import type { Env } from '../env';
 import { readTrustedRequest } from './headers';
 import type { ChannelMutationResult, UserPresence } from './types';
+import { findMessageChannelId } from '../services/messages';
 
 /** A socket is presence-active while it reported activity in this window. */
 export const PRESENCE_ACTIVE_WINDOW_MS = 60_000;
@@ -387,6 +388,10 @@ export class UserDO extends DurableObject<Env> {
     return this.env.USER_DO.get(this.env.USER_DO.idFromName(userId));
   }
 
+  private ackNotFound(ws: WebSocket, id: string): void {
+    this.ack(ws, id, { ok: false, error: { code: 'not_found', message: 'Not found' } });
+  }
+
   private ack(ws: WebSocket, id: string, result: ChannelMutationResult): void {
     const frame: ServerToClientFrame = result.ok
       ? result.data === undefined
@@ -409,9 +414,13 @@ export class UserDO extends DurableObject<Env> {
         return;
       }
       case 'message.edit': {
-        // Message-scoped frames carry no channel id; T042 resolves it from D1.
-        // Until then the id only selects a stub DO that returns not_implemented.
-        const result = await this.channelStub(frame.messageId).editMessage(this.userId, {
+        // Message-scoped frames carry no channel id: resolve it from D1 first.
+        const channelId = await findMessageChannelId(this.env, frame.messageId);
+        if (!channelId) {
+          this.ackNotFound(ws, frame.id);
+          return;
+        }
+        const result = await this.channelStub(channelId).editMessage(this.userId, {
           messageId: frame.messageId,
           body: frame.body,
         });
@@ -419,7 +428,12 @@ export class UserDO extends DurableObject<Env> {
         return;
       }
       case 'message.delete': {
-        const result = await this.channelStub(frame.messageId).deleteMessage(
+        const channelId = await findMessageChannelId(this.env, frame.messageId);
+        if (!channelId) {
+          this.ackNotFound(ws, frame.id);
+          return;
+        }
+        const result = await this.channelStub(channelId).deleteMessage(
           this.userId,
           frame.messageId,
         );
@@ -427,7 +441,12 @@ export class UserDO extends DurableObject<Env> {
         return;
       }
       case 'reaction.set': {
-        const result = await this.channelStub(frame.messageId).setReaction(this.userId, {
+        const channelId = await findMessageChannelId(this.env, frame.messageId);
+        if (!channelId) {
+          this.ackNotFound(ws, frame.id);
+          return;
+        }
+        const result = await this.channelStub(channelId).setReaction(this.userId, {
           messageId: frame.messageId,
           emoji: frame.emoji,
           on: frame.on,

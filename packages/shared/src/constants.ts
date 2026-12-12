@@ -29,6 +29,9 @@ export const SESSION_ABSOLUTE_CAP_MS = 180 * DAY_MS;
 /** Maximum length of a chat message body, in characters. */
 export const MESSAGE_MAX_CHARS = 4000;
 
+/** Maximum number of attachments (files plus shared documents) per message. */
+export const MESSAGE_MAX_ATTACHMENTS = 10;
+
 /** Global user role. */
 export const Role = z.enum(['admin', 'member']);
 export type Role = z.infer<typeof Role>;

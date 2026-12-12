@@ -12,3 +12,4 @@ export * from './tasks';
 export * from './todos';
 export * from './projects';
 export * from './me';
+export * from './messages';

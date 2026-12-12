@@ -637,6 +637,95 @@ export const channelMembers = sqliteTable(
 export type ChannelRow = typeof channels.$inferSelect;
 export type ChannelMemberRow = typeof channelMembers.$inferSelect;
 
+/** Persisted chat messages (`docs/DATA_MODEL.md` §5). */
+export const messages = sqliteTable(
+  'messages',
+  {
+    id: text('id').primaryKey(),
+    channelId: text('channel_id')
+      .notNull()
+      .references(() => channels.id, { onDelete: 'cascade' }),
+    authorId: text('author_id').references(() => users.id),
+    kind: text('kind', { enum: ['user', 'system', 'poll'] })
+      .notNull()
+      .default('user'),
+    body: text('body').notNull(),
+    clientMsgId: text('client_msg_id'),
+    createdAt: integer('created_at').notNull(),
+    editedAt: integer('edited_at'),
+    deletedAt: integer('deleted_at'),
+  },
+  (table) => [
+    check('messages_kind_check', sql`${table.kind} in ('user','system','poll')`),
+    index('ix_messages_channel').on(table.channelId, table.id),
+    uniqueIndex('uq_messages_idem')
+      .on(table.channelId, table.authorId, table.clientMsgId)
+      .where(sql`${table.clientMsgId} is not null`),
+  ],
+);
+
+export type MessageRow = typeof messages.$inferSelect;
+export type NewMessage = typeof messages.$inferInsert;
+
+/** Files and shared documents attached to a message (used from T048). */
+export const messageAttachments = sqliteTable(
+  'message_attachments',
+  {
+    messageId: text('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    fileId: text('file_id')
+      .notNull()
+      .references(() => files.id),
+    documentId: text('document_id').references(() => documents.id),
+    position: integer('position').notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.messageId, table.fileId] })],
+);
+
+export type MessageAttachmentRow = typeof messageAttachments.$inferSelect;
+
+/** Parsed mention tokens; parsing lands in T044. */
+export const messageMentions = sqliteTable(
+  'message_mentions',
+  {
+    messageId: text('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    targetType: text('target_type', {
+      enum: ['user', 'all', 'task', 'milestone', 'document', 'note'],
+    }).notNull(),
+    targetId: text('target_id').notNull().default(''),
+  },
+  (table) => [
+    primaryKey({ columns: [table.messageId, table.targetType, table.targetId] }),
+    check(
+      'message_mentions_target_type_check',
+      sql`${table.targetType} in ('user','all','task','milestone','document','note')`,
+    ),
+    index('ix_mentions_target').on(table.targetType, table.targetId),
+  ],
+);
+
+export type MessageMentionRow = typeof messageMentions.$inferSelect;
+
+export const messageReactions = sqliteTable(
+  'message_reactions',
+  {
+    messageId: text('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    emoji: text('emoji').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.messageId, table.userId, table.emoji] })],
+);
+
+export type MessageReactionRow = typeof messageReactions.$inferSelect;
+
 /** Outbound email log (`docs/DATA_MODEL.md` §7); never stores bodies or tokens. */
 export const emailLog = sqliteTable(
   'email_log',

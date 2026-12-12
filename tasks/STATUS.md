@@ -34,11 +34,11 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T030 | Notes API | T020 | done | |
 | T031 | Notes editor UI | T025, T030 | done | |
 | T032 | Files and documents API | T020, T030 | done | |
-| T033 | Documents UI | T025, T031, T032 | todo | |
+| T033 | Documents UI | T025, T031, T032 | done | |
 | T034 | Global search | T022, T030, T032 | todo | |
 | T040 | Channels and membership API | T020 | done | |
 | T041 | Durable Objects and WebSocket gateway | T010, T040 | done | |
-| T042 | Messages API | T041 | todo | |
+| T042 | Messages API | T041 | done | |
 | T043 | Chat UI core | T015, T042 | todo | |
 | T044 | Mentions | T043 | todo | |
 | T045 | Slash command registry and /task | T044 | todo | |

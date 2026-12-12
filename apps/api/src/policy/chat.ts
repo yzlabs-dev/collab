@@ -37,3 +37,27 @@ export function isProtectedGeneralChannel(
 export function canJoinOrLeaveChannel(channel: Pick<ChannelAccessShape, 'kind'>): boolean {
   return channel.kind === 'workspace';
 }
+
+/** The fields a message permission decision depends on. */
+export interface MessageAccessShape {
+  authorId: string | null;
+  deletedAt: number | null;
+}
+
+/** Edits are author-only (`AUTH_AND_PERMISSIONS.md` §7). */
+export function canEditMessage(actor: Pick<Actor, 'id'>, message: MessageAccessShape): boolean {
+  return message.deletedAt === null && message.authorId === actor.id;
+}
+
+/**
+ * The author may delete their own message. Admins may delete any message in a
+ * non-DM channel; DMs stay participant-only (ASSUMPTION O15).
+ */
+export function canModerateMessage(
+  actor: Actor,
+  message: MessageAccessShape,
+  channel: Pick<ChannelAccessShape, 'kind'>,
+): boolean {
+  if (message.authorId === actor.id) return true;
+  return actor.role === 'admin' && channel.kind !== 'dm';
+}

@@ -85,6 +85,42 @@ export function rateLimitIdentifier(preset: RateLimitPreset, c: Context<AppEnv>)
   return `ip:${c.req.header('cf-connecting-ip') ?? 'local'}`;
 }
 
+export interface RateLimitDecision {
+  allowed: boolean;
+  retryAfter: number;
+}
+
+/**
+ * Consumes one unit from the preset's fixed window. Shared by the Hono
+ * middleware and by `ChannelDO`, so REST and WebSocket sends count against the
+ * same per-user bucket.
+ */
+export async function consumeRateLimit(
+  store: RateLimitStore,
+  preset: RateLimitPreset,
+  identifier: string,
+  now = Date.now(),
+): Promise<RateLimitDecision> {
+  const windowStart = Math.floor(now / preset.windowMs) * preset.windowMs;
+  const windowEnd = windowStart + preset.windowMs;
+  const retryAfter = Math.max(1, Math.ceil((windowEnd - now) / 1000));
+  const key = `rate-limit:${preset.name}:${identifier}:${windowStart}`;
+
+  const stored = await store.get(key);
+  const current = stored === null ? 0 : Number.parseInt(stored, 10);
+  const count = Number.isNaN(current) ? 0 : current;
+
+  if (count >= preset.limit) {
+    return { allowed: false, retryAfter };
+  }
+
+  await store.put(key, String(count + 1), {
+    // KV requires expirationTtl >= 60 seconds.
+    expirationTtl: Math.max(60, retryAfter),
+  });
+  return { allowed: true, retryAfter };
+}
+
 /**
  * Builds the middleware for one preset. Counters are stored per window in KV
  * with a TTL; exceeding the limit throws `rate_limited` and sets `Retry-After`.
@@ -97,27 +133,16 @@ export function rateLimit(
   const storeFor = options.store ?? ((env: Env) => env.KV);
 
   return async (c, next) => {
-    const now = clock();
-    const windowStart = Math.floor(now / preset.windowMs) * preset.windowMs;
-    const windowEnd = windowStart + preset.windowMs;
-    const retryAfter = Math.max(1, Math.ceil((windowEnd - now) / 1000));
-    const key = `rate-limit:${preset.name}:${rateLimitIdentifier(preset, c)}:${windowStart}`;
-
-    const store = storeFor(c.env);
-    const stored = await store.get(key);
-    const current = stored === null ? 0 : Number.parseInt(stored, 10);
-    const count = Number.isNaN(current) ? 0 : current;
-
-    if (count >= preset.limit) {
-      c.header('Retry-After', String(retryAfter));
-      throw new AppError('rate_limited', undefined, { retryAfter });
+    const decision = await consumeRateLimit(
+      storeFor(c.env),
+      preset,
+      rateLimitIdentifier(preset, c),
+      clock(),
+    );
+    if (!decision.allowed) {
+      c.header('Retry-After', String(decision.retryAfter));
+      throw new AppError('rate_limited', undefined, { retryAfter: decision.retryAfter });
     }
-
-    await store.put(key, String(count + 1), {
-      // KV requires expirationTtl >= 60 seconds.
-      expirationTtl: Math.max(60, retryAfter),
-    });
-
     await next();
   };
 }

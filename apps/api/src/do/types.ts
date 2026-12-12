@@ -1,7 +1,11 @@
 import type { WsError } from '@collab/shared';
 
-/** Result of a `ChannelDO` mutation. Stubs return `not_implemented` until T042. */
-export type ChannelMutationResult = { ok: true; data?: unknown } | { ok: false; error: WsError };
+/** Error payload of a `ChannelDO` mutation, optionally carrying a retry hint. */
+export type ChannelMutationError = WsError & { retryAfter?: number };
+
+/** Result of a `ChannelDO` mutation. */
+export type ChannelMutationResult<T = unknown> =
+  { ok: true; data?: T } | { ok: false; error: ChannelMutationError };
 
 /** Presence of one user, derived from their live sockets. */
 export type UserPresence = 'active' | 'idle' | 'offline';

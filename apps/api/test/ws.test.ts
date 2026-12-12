@@ -1,4 +1,4 @@
-import { AppErrorShape, WS_CLOSE_CODES } from '@collab/shared';
+import { AppErrorShape, MessageDto, WS_CLOSE_CODES } from '@collab/shared';
 import { SELF, env, evictDurableObject, runInDurableObject } from 'cloudflare:test';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -317,7 +317,7 @@ describe('frame validation', () => {
     });
   });
 
-  it('validates and acknowledges known frames with not_implemented', async () => {
+  it('validates and acknowledges message frames', async () => {
     const member = await actor();
     const channelId = await createChannel(member, 'ws stub');
     const client = await connect(member.cookie);
@@ -331,8 +331,8 @@ describe('frame validation', () => {
       body: 'hello',
     });
     const ack = await client.waitFor('ack', { predicate: (frame) => frame.id === 'req-1' });
-    expect(ack.ok).toBe(false);
-    expect(ack.error?.code).toBe('not_implemented');
+    expect(ack.ok).toBe(true);
+    expect(MessageDto.parse(ack.data).body).toBe('hello');
   });
 });
 

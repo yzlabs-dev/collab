@@ -1,9 +1,10 @@
 import { z } from 'zod';
-import { MESSAGE_MAX_CHARS } from '../constants';
+import { MESSAGE_MAX_ATTACHMENTS, MESSAGE_MAX_CHARS } from '../constants';
 import { ErrorCode } from '../errors';
 import { Ulid } from '../ids';
 import { ChannelDto } from '../schemas/channels';
 import { UnixMs } from '../schemas/common';
+import { MessageDto, MessageReactionSummary } from '../schemas/messages';
 
 /**
  * WebSocket protocol for `docs/REALTIME_CHAT.md` §4. Both sides validate every
@@ -27,28 +28,14 @@ export const PresenceState = z.enum(['active', 'idle', 'offline']);
 export type PresenceState = z.infer<typeof PresenceState>;
 
 /**
- * DTOs owned by later chat tasks (T042, T046, T060). They are declared here so
- * the protocol can include every frame now; when the feature DTOs land they
- * replace these structural definitions without changing frame shapes.
+ * Chat DTOs used by the frames. Messages and reactions are owned by T042; the
+ * poll and notification shapes stay structural until T046 and T060.
  */
-export const WsMessageDto = z.object({
-  id: Ulid,
-  channelId: Ulid,
-  authorId: z.string().min(1).nullable(),
-  kind: z.enum(['user', 'system', 'poll']),
-  body: z.string(),
-  clientMsgId: z.string().min(1).nullable(),
-  createdAt: UnixMs,
-  editedAt: UnixMs.nullable(),
-  deleted: z.boolean(),
-});
-export type WsMessageDto = z.infer<typeof WsMessageDto>;
+export const WsMessageDto = MessageDto;
+export type WsMessageDto = MessageDto;
 
-export const WsReactionSummary = z.object({
-  emoji: z.string().min(1),
-  userIds: z.array(z.string().min(1)),
-});
-export type WsReactionSummary = z.infer<typeof WsReactionSummary>;
+export const WsReactionSummary = MessageReactionSummary;
+export type WsReactionSummary = MessageReactionSummary;
 
 export const WsPollOption = z.object({
   id: Ulid,
@@ -115,15 +102,15 @@ export const ClientToServerFrame = z.discriminatedUnion('t', [
     id: RequestId,
     channelId: Ulid,
     clientMsgId: z.string().min(1).max(64),
-    body: z.string().max(MESSAGE_MAX_CHARS),
-    attachmentFileIds: z.array(Ulid).max(10).optional(),
-    shareDocumentIds: z.array(Ulid).max(10).optional(),
+    body: z.string().trim().max(MESSAGE_MAX_CHARS),
+    attachmentFileIds: z.array(Ulid).max(MESSAGE_MAX_ATTACHMENTS).optional(),
+    shareDocumentIds: z.array(Ulid).max(MESSAGE_MAX_ATTACHMENTS).optional(),
   }),
   z.object({
     t: z.literal('message.edit'),
     id: RequestId,
     messageId: Ulid,
-    body: z.string().max(MESSAGE_MAX_CHARS),
+    body: z.string().trim().max(MESSAGE_MAX_CHARS),
   }),
   z.object({
     t: z.literal('message.delete'),
