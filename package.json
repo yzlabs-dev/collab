@@ -21,7 +21,8 @@
     "check:bundle": "node scripts/ci/check-no-test-routes.mjs",
     "test:scripts": "node --test scripts/ci/*.test.mjs",
     "test:coverage": "pnpm --filter @collab/api test:coverage",
-    "dev": "pnpm --filter @collab/shared build && pnpm --filter @collab/web build && pnpm --parallel --filter @collab/api --filter @collab/web dev"
+    "dev": "pnpm --filter @collab/shared build && pnpm --filter @collab/web build && pnpm --parallel --filter @collab/api --filter @collab/web dev",
+    "bootstrap:local": "tsx scripts/bootstrap-local.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -34,6 +35,7 @@
     "svelte-eslint-parser": "^1.13.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.75.0",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "wrangler": "^4.173.1"
   }
 }

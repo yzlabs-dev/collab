@@ -35,6 +35,8 @@ Local equivalents of every CI job (see `.github/workflows/ci.yml`):
 
 `pnpm dev` builds the SPA, then serves it (with SPA fallback) and `/api/*` from one Worker at `http://localhost:8787`; Vite also runs on 5173 with an `/api` proxy for fast HMR. `pnpm e2e` uses `pnpm dev`, so Playwright exercises the same-origin Worker setup.
 
+First admin: set `BOOTSTRAP_ADMIN_EMAIL` (environment or `apps/api/.dev.vars`) and run `pnpm bootstrap:local`. The first request that needs auth also seeds the admin and workspace `#general` if the database still has no users.
+
 Security headers on API responses come from Worker middleware; static asset responses are served before the Worker (`run_worker_first` is limited to `/api/*`) and get headers from `apps/web/static/_headers`. CSP is tightened in T018.
 
 ## Contents

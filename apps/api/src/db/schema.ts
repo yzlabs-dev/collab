@@ -3,6 +3,7 @@ import {
   check,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   unique,
@@ -103,3 +104,79 @@ export type NewUser = typeof users.$inferInsert;
 export type OauthIdentityRow = typeof oauthIdentities.$inferSelect;
 export type InviteRow = typeof invites.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
+
+// Chat containers. Only the channel tables land now (T011); messages arrive in
+// T040. `channels.project_id` gets its foreign key when T020 creates `projects`;
+// SQLite cannot reference a table that does not exist yet.
+export const channels = sqliteTable(
+  'channels',
+  {
+    id: text('id').primaryKey(),
+    kind: text('kind').notNull(),
+    projectId: text('project_id'),
+    name: text('name'),
+    topic: text('topic').notNull().default(''),
+    parentType: text('parent_type'),
+    parentId: text('parent_id'),
+    dmKey: text('dm_key').unique(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    lastMessageId: text('last_message_id'),
+    archivedAt: integer('archived_at'),
+    deletedAt: integer('deleted_at'),
+  },
+  (table) => [
+    check('channels_kind_check', sql`${table.kind} in ('project','workspace','dm','side')`),
+    check(
+      'channels_parent_type_check',
+      sql`${table.parentType} is null or ${table.parentType} in ('task','milestone','document')`,
+    ),
+    check(
+      'channels_project_check',
+      sql`${table.kind} <> 'project' or (${table.projectId} is not null and ${table.name} is not null)`,
+    ),
+    check(
+      'channels_workspace_check',
+      sql`${table.kind} <> 'workspace' or (${table.projectId} is null and ${table.name} is not null)`,
+    ),
+    check(
+      'channels_dm_check',
+      sql`${table.kind} <> 'dm' or (${table.dmKey} is not null and ${table.projectId} is null)`,
+    ),
+    check(
+      'channels_side_check',
+      sql`${table.kind} <> 'side' or (${table.parentType} is not null and ${table.parentId} is not null)`,
+    ),
+    uniqueIndex('uq_channels_workspace_name')
+      .on(sql`lower(${table.name})`)
+      .where(sql`${table.kind} = 'workspace' and ${table.deletedAt} is null`),
+    uniqueIndex('uq_channels_project_name')
+      .on(table.projectId, sql`lower(${table.name})`)
+      .where(sql`${table.kind} = 'project' and ${table.deletedAt} is null`),
+  ],
+);
+
+export const channelMembers = sqliteTable(
+  'channel_members',
+  {
+    channelId: text('channel_id')
+      .notNull()
+      .references(() => channels.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    joinedAt: integer('joined_at').notNull(),
+    lastReadMessageId: text('last_read_message_id'),
+    muted: integer('muted').notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.channelId, table.userId] }),
+    index('ix_channel_members_user').on(table.userId),
+  ],
+);
+
+export type ChannelRow = typeof channels.$inferSelect;
+export type ChannelMemberRow = typeof channelMembers.$inferSelect;

@@ -8,7 +8,10 @@ export default defineConfig({
     cloudflareTest({
       wrangler: { configPath: './wrangler.jsonc' },
       miniflare: {
-        bindings: { TEST_MIGRATIONS: migrations },
+        bindings: {
+          TEST_MIGRATIONS: migrations,
+          BOOTSTRAP_ADMIN_EMAIL: 'bootstrap@example.com',
+        },
         assets: {
           directory: './test/fixtures/assets',
           binding: 'ASSETS',

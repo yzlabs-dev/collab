@@ -2,6 +2,7 @@ import { AppError } from '@collab/shared';
 import type { MiddlewareHandler } from 'hono';
 import { createDb } from '../db/client';
 import { readSessionToken } from '../lib/cookies';
+import { ensureBootstrap } from '../services/bootstrap';
 import { validateSession } from '../services/sessions';
 import type { AppEnv } from '../env';
 
@@ -10,6 +11,9 @@ import type { AppEnv } from '../env';
  * status changes take effect immediately. Rejects with 401 `unauthorized`.
  */
 export const auth = (): MiddlewareHandler<AppEnv> => async (c, next) => {
+  // First request that needs auth seeds the first admin and #general.
+  await ensureBootstrap(c.env);
+
   const token = readSessionToken(c, c.var.config);
   if (!token) {
     throw new AppError('unauthorized');
