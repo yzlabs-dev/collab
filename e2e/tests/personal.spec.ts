@@ -16,7 +16,7 @@ test('personal task and todo stay private to their owner', async ({ page, contex
   await page.getByRole('link', { name: taskTitle }).click();
 
   await expect(page.getByText('Private', { exact: true }).first()).toBeVisible();
-  await page.getByLabel('Todo text').fill(todoText);
+  await page.getByLabel('Add a todo').fill(todoText);
   await page.getByRole('button', { name: 'Add todo' }).click();
   await expect(page.getByText(todoText, { exact: true })).toBeVisible();
   await page.getByRole('checkbox', { name: `Mark ${todoText} as done` }).check();

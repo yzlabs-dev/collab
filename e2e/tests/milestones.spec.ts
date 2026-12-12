@@ -28,7 +28,7 @@ test('milestones can be added, reordered by keyboard and completed', async ({ pa
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
   }
 
-  const reorder = page.getByRole('button', { name: `Reorder ${second}` });
+  const reorder = page.getByRole('button', { name: `Reorder ${second}`, exact: true });
   await reorder.focus();
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowDown');

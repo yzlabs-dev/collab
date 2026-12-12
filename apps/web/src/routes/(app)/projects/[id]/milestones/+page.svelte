@@ -299,7 +299,7 @@
       <h2 class="text-lg font-semibold">Milestones</h2>
       <p class="text-sm text-text-muted">Ordered checkpoints with task progress.</p>
     </div>
-    {#if !readOnly}
+    {#if !readOnly && milestones.length > 0}
       <Button onclick={openCreate}>New milestone</Button>
     {/if}
   </div>
