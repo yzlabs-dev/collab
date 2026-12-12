@@ -242,6 +242,26 @@ export const tasks = sqliteTable(
 
 export type TaskRow = typeof tasks.$inferSelect;
 
+export const taskComments = sqliteTable(
+  'task_comments',
+  {
+    id: text('id').primaryKey(),
+    taskId: text('task_id')
+      .notNull()
+      .references(() => tasks.id),
+    authorId: text('author_id')
+      .notNull()
+      .references(() => users.id),
+    body: text('body').notNull(),
+    createdAt: integer('created_at').notNull(),
+    editedAt: integer('edited_at'),
+    deletedAt: integer('deleted_at'),
+  },
+  (table) => [index('ix_task_comments_task').on(table.taskId, table.id)],
+);
+
+export type TaskCommentRow = typeof taskComments.$inferSelect;
+
 // Activity events: the internal "something happened" record. `project_id` gets
 // its foreign key when the projects table lands in T020.
 export const activityEvents = sqliteTable(

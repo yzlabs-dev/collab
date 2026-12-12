@@ -52,7 +52,12 @@ export const ACTIVITY_PAYLOAD_SCHEMAS = {
     .strict(),
   'task.assigned': z.object({ assigneeId: z.string().min(1) }).strict(),
   'task.status_changed': z.object({ from: z.string(), to: z.string() }).strict(),
-  'task.commented': z.object({ commentId: z.string().min(1) }).strict(),
+  'task.commented': z
+    .object({
+      commentId: z.string().min(1),
+      mentions: z.array(z.string().min(1)).optional(),
+    })
+    .strict(),
   'note.created': z.object({ title: z.string().min(1).max(500) }).strict(),
   'note.updated': z.object({ title: z.string().min(1).max(500) }).strict(),
   'document.uploaded': z.object({ name: z.string().min(1).max(500) }).strict(),
