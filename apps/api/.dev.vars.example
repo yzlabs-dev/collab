@@ -1,0 +1,13 @@
+# Local development secrets for `wrangler dev`.
+# Copy to `.dev.vars` (git-ignored) and fill in.
+# Values here must never be committed.
+
+# Session cookie signing / hashing pepper
+# SESSION_SECRET=
+
+# Google OAuth credentials
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+
+# Email provider API key
+# EMAIL_API_KEY=

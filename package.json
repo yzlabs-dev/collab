@@ -1,0 +1,34 @@
+{
+  "name": "collab",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "lint": "eslint . && prettier --check .",
+    "typecheck": "tsc -b",
+    "test": "pnpm -r --if-present test",
+    "test:api": "pnpm --filter @collab/api --if-present test",
+    "test:web": "pnpm --filter @collab/web --if-present test",
+    "e2e": "echo \"e2e not configured\" && exit 0",
+    "build": "pnpm -r --if-present build",
+    "db:generate": "echo \"db:generate not configured\" && exit 0",
+    "db:migrate:local": "echo \"db:migrate:local not configured\" && exit 0",
+    "openapi:snapshot": "echo \"openapi:snapshot not configured\" && exit 0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-svelte": "^3.24.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte": "^5.60.2",
+    "svelte-eslint-parser": "^1.13.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}

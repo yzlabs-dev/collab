@@ -4,7 +4,7 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 
 | ID | Title | Depends on | Status | PR |
 |---|---|---|---|---|
-| T001 | Monorepo scaffold | none | todo | |
+| T001 | Monorepo scaffold | none | done | |
 | T002 | Shared package foundations | T001 | todo | |
 | T003 | API scaffold | T001, T002 | todo | |
 | T004 | Web scaffold | T001, T002 | todo | |
