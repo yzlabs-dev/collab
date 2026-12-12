@@ -16,6 +16,7 @@
     MessageSquare,
     Search,
     Settings,
+    SquareCheckBig,
     Users,
   } from 'lucide-svelte';
   import type { Snippet } from 'svelte';
@@ -24,6 +25,7 @@
 
   const baseNavigation = [
     { href: '/', match: '/', label: 'Home', icon: Home },
+    { href: '/me', match: '/me', label: 'My work', icon: SquareCheckBig },
     { href: '/chat', match: '/chat', label: 'Chat', icon: MessageSquare },
     { href: '/projects', match: '/projects', label: 'Projects', icon: FolderKanban },
     { href: '/calendar', match: '/calendar', label: 'Calendar', icon: Calendar },
@@ -33,6 +35,7 @@
   const navigation = baseNavigation;
 
   const titles: ReadonlyArray<readonly [string, string]> = [
+    ['/me', 'My work'],
     ['/projects', 'Projects'],
     ['/chat', 'Chat'],
     ['/calendar', 'Calendar'],
@@ -191,7 +194,7 @@
 
   <nav
     aria-label="Mobile"
-    class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-surface lg:hidden"
+    class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-border bg-surface lg:hidden"
   >
     {#each baseNavigation as item (item.href)}
       <a

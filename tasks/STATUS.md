@@ -30,7 +30,7 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T026 | Milestones UI | T021, T025 | done | |
 | T027 | Kanban and list UI | T022, T025 | done | |
 | T028 | Task detail, comments and todos UI | T023, T024, T027 | done | |
-| T029 | Personal workspace UI | T015, T022, T024 | todo | |
+| T029 | Personal workspace UI | T015, T022, T024 | done | |
 | T030 | Notes API | T020 | done | |
 | T031 | Notes editor UI | T025, T030 | todo | |
 | T032 | Files and documents API | T020, T030 | todo | |

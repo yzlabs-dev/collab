@@ -51,3 +51,10 @@ export function relativeTime(timestamp: number): string {
   if (absolute < 2_592_000_000) return formatter.format(Math.round(delta / 86_400_000), 'day');
   return new Date(timestamp).toLocaleDateString();
 }
+
+/** Date-only string `days` from today, using the viewer's local calendar. */
+export function dateOnlyInDays(days: number): string {
+  const value = new Date();
+  value.setDate(value.getDate() + days);
+  return value.toLocaleDateString('en-CA');
+}

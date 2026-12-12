@@ -18,7 +18,7 @@ import type {
 const base = '/api/v1';
 
 export interface TaskFilters {
-  projectId: string;
+  projectId?: string;
   assigneeId?: string;
   priority?: string[];
   milestoneId?: string;
@@ -32,7 +32,7 @@ export interface TaskFilters {
 
 export function taskListPath(filters: TaskFilters): string {
   const params = new URLSearchParams();
-  params.set('projectId', filters.projectId);
+  if (filters.projectId) params.set('projectId', filters.projectId);
   if (filters.assigneeId) params.set('assigneeId', filters.assigneeId);
   if (filters.milestoneId) params.set('milestoneId', filters.milestoneId);
   if (filters.q) params.set('q', filters.q);
@@ -96,6 +96,12 @@ export const tasksApi = {
   },
   todos(taskId: string): Promise<TodoListDto> {
     return apiJson<TodoListDto>(`${base}/todos?taskId=${encodeURIComponent(taskId)}`);
+  },
+  addStandaloneTodo(text: string, dueDate?: string | null): Promise<TodoDto> {
+    return apiJson<TodoDto>(`${base}/todos`, {
+      method: 'POST',
+      body: JSON.stringify({ text, ...(dueDate ? { dueDate } : {}) }),
+    });
   },
   addTodo(taskId: string, text: string, dueDate?: string | null): Promise<TodoDto> {
     return apiJson<TodoDto>(`${base}/todos`, {
