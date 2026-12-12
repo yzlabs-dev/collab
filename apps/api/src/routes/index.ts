@@ -5,6 +5,7 @@ import { registerHealthRoutes } from './health';
 import { registerInviteRoutes } from './invites';
 import { registerMeRoutes } from './me';
 import { registerMilestoneRoutes } from './milestones';
+import { registerChannelRoutes } from './channels';
 import { registerCommentRoutes } from './taskComments';
 import { registerTaskRoutes } from './tasks';
 import { registerTodoRoutes } from './todos';
@@ -32,6 +33,7 @@ export const routeRegistrars: RouteRegistrar[] = [
   registerCommentRoutes,
   registerFolderRoutes,
   registerNoteRoutes,
+  registerChannelRoutes,
   registerUserRoutes,
   registerAdminUserRoutes,
   registerAdminInviteRoutes,

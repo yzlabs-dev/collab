@@ -1,0 +1,2 @@
+CREATE INDEX `ix_channels_project` ON `channels` (`project_id`) WHERE "channels"."kind" = 'project' and "channels"."deleted_at" is null;--> statement-breakpoint
+CREATE INDEX `ix_channels_side_parent` ON `channels` (`parent_type`,`parent_id`) WHERE "channels"."kind" = 'side' and "channels"."deleted_at" is null;

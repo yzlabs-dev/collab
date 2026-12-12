@@ -37,7 +37,7 @@ Local equivalents of every CI job (see `.github/workflows/ci.yml`):
 
 First admin: set `BOOTSTRAP_ADMIN_EMAIL` (environment or `apps/api/.dev.vars`) and run `pnpm bootstrap:local`. The first request that needs auth also seeds the admin and workspace `#general` if the database still has no users.
 
-Security headers on API responses come from Worker middleware; static asset responses are served before the Worker (`run_worker_first` is limited to `/api/*`) and get headers from `apps/web/static/_headers`. CSP is tightened in T018.
+Security headers on API responses come from Worker middleware; static asset responses are served before the Worker (`run_worker_first` is limited to `/api/*`) and get headers from a generated `apps/web/build/_headers`. The build hashes the inline theme and SvelteKit bootstrap scripts, so `script-src` needs no `'unsafe-inline'`; set `APP_ORIGIN` before the web build to point `connect-src` at a non-production host. Rate limits use fixed-window KV counters because the Workers rate-limiting binding only supports 10/60-second periods while admin invites and uploads need hour buckets; counts are approximate under bursts and documented in `apps/api/src/middleware/rateLimit.ts`.
 
 ## Contents
 

@@ -19,7 +19,7 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T015 | Auth UI and route guards | T004, T014 | done | |
 | T016 | Account, profile and devices | T010, T015 | done | |
 | T017 | Admin members and invites UI | T013, T015 | done | |
-| T018 | Rate limiting and security headers | T010 | todo | |
+| T018 | Rate limiting and security headers | T010 | done | |
 | T019 | Activity events and event bus | T003, T005 | done | |
 | T020 | Policy module, projects and membership API | T010, T019 | done | |
 | T021 | Milestones API | T020 | done | |
@@ -36,7 +36,7 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T032 | Files and documents API | T020, T030 | todo | |
 | T033 | Documents UI | T025, T031, T032 | todo | |
 | T034 | Global search | T022, T030, T032 | todo | |
-| T040 | Channels and membership API | T020 | todo | |
+| T040 | Channels and membership API | T020 | done | |
 | T041 | Durable Objects and WebSocket gateway | T010, T040 | todo | |
 | T042 | Messages API | T041 | todo | |
 | T043 | Chat UI core | T015, T042 | todo | |

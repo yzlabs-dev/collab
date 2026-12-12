@@ -17,7 +17,7 @@
   // Static SPA built by apps/web. The Worker runs first only for /api/*; all
   // other paths are served by the assets layer with SPA fallback to index.html.
   // Docs: https://developers.cloudflare.com/workers/static-assets/
-  "triggers": { "crons": ["0 * * * *"] },
+  "triggers": { "crons": ["0 * * * *", "0 3 * * *"] },
   "assets": {
     "directory": "../web/build",
     "binding": "ASSETS",

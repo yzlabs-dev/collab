@@ -1,5 +1,6 @@
 import type { Env } from '../env';
 import { retryUnprocessedActivity } from './activity-retry';
+import { reconcileChannels } from './reconcile-channels';
 
 export type CronHandler = (
   controller: ScheduledController,
@@ -14,5 +15,9 @@ export type CronHandler = (
 export const cronHandlers: Record<string, CronHandler> = {
   '0 * * * *': async (_controller, env) => {
     await retryUnprocessedActivity(env);
+  },
+  // Daily channel membership reconciliation (`docs/REALTIME_CHAT.md` §8).
+  '0 3 * * *': async (_controller, env) => {
+    await reconcileChannels(env);
   },
 };

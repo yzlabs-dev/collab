@@ -52,6 +52,10 @@ export type Visibility = z.infer<typeof Visibility>;
 export const ChannelKind = z.enum(['project', 'workspace', 'dm', 'side']);
 export type ChannelKind = z.infer<typeof ChannelKind>;
 
+/** Content kind a side chat hangs off (`DATA_MODEL.md` §5). */
+export const ChannelParentType = z.enum(['task', 'milestone', 'document']);
+export type ChannelParentType = z.infer<typeof ChannelParentType>;
+
 /** Content kind a folder tree organizes (`DATA_MODEL.md` §4). */
 export const FolderKind = z.enum(['note', 'document']);
 export type FolderKind = z.infer<typeof FolderKind>;

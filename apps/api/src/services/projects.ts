@@ -14,6 +14,7 @@ import type { Env } from '../env';
 import { assertProjectWritable, canAccessProject, requireAdmin, type Actor } from '../policy';
 import { projectAccessSql } from '../policy/sql';
 import { emitActivity, flushActivity } from './activity';
+import { notifyMembershipChanged } from './channels';
 import { getProjectProgress, getProjectProgressMany } from './milestones';
 
 const ids = createIdGenerator();
@@ -141,10 +142,7 @@ export async function ensureAdminChannelAccess(
 ): Promise<void> {
   if (actor.role !== 'admin') return;
   const db = createDb(env.DB);
-  const projectChannels = await db
-    .select({ id: channels.id })
-    .from(channels)
-    .where(eq(channels.projectId, projectId));
+  const projectChannels = await channelsForProjectAudience(db, projectId);
   if (projectChannels.length === 0) return;
   await db
     .insert(channelMembers)
@@ -157,6 +155,9 @@ export async function ensureAdminChannelAccess(
     )
     .onConflictDoNothing()
     .run();
+  for (const channel of projectChannels) {
+    await notifyMembershipChanged(channel.id);
+  }
 }
 
 export async function createProject(
@@ -291,6 +292,44 @@ export async function setProjectArchived(
   await flushActivity(env, ctx, [activity.id]);
 }
 
+/**
+ * Channels a project member (or an admin who can access the project) joins:
+ * every project channel plus public side chats. Private side chats stay limited
+ * to their author. T032 adds document side chats here.
+ */
+async function channelsForProjectAudience(
+  db: Database,
+  projectId: string,
+): Promise<{ id: string }[]> {
+  return db.all<{ id: string }>(sql`
+    select id from channels c
+    where c.project_id = ${projectId}
+      and c.deleted_at is null
+      and (
+        c.kind = 'project'
+        or (
+          c.kind = 'side'
+          and (
+            (
+              c.parent_type = 'task'
+              and exists (
+                select 1 from tasks t
+                where t.id = c.parent_id and t.visibility = 'public' and t.deleted_at is null
+              )
+            )
+            or (
+              c.parent_type = 'milestone'
+              and exists (
+                select 1 from milestones m where m.id = c.parent_id and m.deleted_at is null
+              )
+            )
+          )
+        )
+      )
+  `);
+}
+
+/** All channels tied to a project, including private side chats. */
 async function projectChannels(db: Database, projectId: string) {
   return db.select({ id: channels.id }).from(channels).where(eq(channels.projectId, projectId));
 }
@@ -323,7 +362,7 @@ export async function addProjectMember(
     entityId: projectId,
     payload: { userId },
   });
-  const channelRows = await projectChannels(db, projectId);
+  const channelRows = await channelsForProjectAudience(db, projectId);
 
   const statements: BatchItem<'sqlite'>[] = [
     db.insert(projectMembers).values({ projectId, userId, addedBy: actor.id, addedAt: now }),
@@ -338,7 +377,9 @@ export async function addProjectMember(
   statements.push(activity.insert);
   await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
   await flushActivity(env, ctx, [activity.id]);
-  // TODO(T041): ChannelDO.invalidateMembers(projectId) once Durable Objects exist.
+  for (const channel of channelRows) {
+    await notifyMembershipChanged(channel.id);
+  }
 }
 
 export async function removeProjectMember(
@@ -388,5 +429,7 @@ export async function removeProjectMember(
   statements.push(activity.insert);
   await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
   await flushActivity(env, ctx, [activity.id]);
-  // TODO(T041): invalidate ChannelDO membership; side chats arrive with T040.
+  for (const channel of channelRows) {
+    await notifyMembershipChanged(channel.id);
+  }
 }

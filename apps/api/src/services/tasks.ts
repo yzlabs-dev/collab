@@ -18,6 +18,7 @@ import type { Env } from '../env';
 import { canDelete, canEdit, canRead, isAdmin } from '../policy';
 import { scopedReadSql } from '../policy/sql';
 import { emitActivity, flushActivity, type PreparedActivity } from './activity';
+import { archiveSideChatsForParent } from './channels';
 
 const ids = createIdGenerator();
 
@@ -693,6 +694,7 @@ export async function deleteTask(env: Env, actor: Actor, id: string): Promise<vo
   assertWritable(row.projectId ? await projectFor(db, row.projectId) : null);
   const now = Date.now();
   await db.update(tasks).set({ deletedAt: now, updatedAt: now }).where(eq(tasks.id, id)).run();
+  await archiveSideChatsForParent(env, 'task', id, now);
 }
 
 export async function getMemberProgress(

@@ -13,6 +13,7 @@ import { milestones, projects } from '../db/schema';
 import type { Env } from '../env';
 import { canAccessProject, isAdmin, type Actor } from '../policy';
 import { emitActivity, flushActivity, type PreparedActivity } from './activity';
+import { archiveSideChatsForParent } from './channels';
 
 const ids = createIdGenerator();
 
@@ -311,6 +312,7 @@ export async function deleteMilestone(env: Env, actor: Actor, id: string): Promi
     );
   }
   await env.DB.batch(statements);
+  await archiveSideChatsForParent(env, 'milestone', id, now);
 }
 
 /** Completed milestones over non-deleted milestones; zero milestones → 0. */

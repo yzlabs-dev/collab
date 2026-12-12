@@ -71,6 +71,13 @@
       "when": 1797095269805,
       "tag": "20261212170749_ambiguous_green_goblin",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797095839729,
+      "tag": "20261212171719_empty_the_professor",
+      "breakpoints": true
     }
   ]
 }

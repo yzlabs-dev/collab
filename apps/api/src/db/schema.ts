@@ -398,11 +398,11 @@ export const channels = sqliteTable(
   'channels',
   {
     id: text('id').primaryKey(),
-    kind: text('kind').notNull(),
+    kind: text('kind', { enum: ['project', 'workspace', 'dm', 'side'] }).notNull(),
     projectId: text('project_id'),
     name: text('name'),
     topic: text('topic').notNull().default(''),
-    parentType: text('parent_type'),
+    parentType: text('parent_type', { enum: ['task', 'milestone', 'document'] }),
     parentId: text('parent_id'),
     dmKey: text('dm_key').unique(),
     createdBy: text('created_by')
@@ -442,6 +442,12 @@ export const channels = sqliteTable(
     uniqueIndex('uq_channels_project_name')
       .on(table.projectId, sql`lower(${table.name})`)
       .where(sql`${table.kind} = 'project' and ${table.deletedAt} is null`),
+    index('ix_channels_project')
+      .on(table.projectId)
+      .where(sql`${table.kind} = 'project' and ${table.deletedAt} is null`),
+    index('ix_channels_side_parent')
+      .on(table.parentType, table.parentId)
+      .where(sql`${table.kind} = 'side' and ${table.deletedAt} is null`),
   ],
 );
 
