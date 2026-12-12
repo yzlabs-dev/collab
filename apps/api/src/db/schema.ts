@@ -180,3 +180,22 @@ export const channelMembers = sqliteTable(
 
 export type ChannelRow = typeof channels.$inferSelect;
 export type ChannelMemberRow = typeof channelMembers.$inferSelect;
+
+/** Outbound email log (`docs/DATA_MODEL.md` §7); never stores bodies or tokens. */
+export const emailLog = sqliteTable(
+  'email_log',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').references(() => users.id),
+    toEmail: text('to_email').notNull(),
+    template: text('template').notNull(),
+    notificationIds: text('notification_ids'),
+    status: text('status').notNull(),
+    providerMessageId: text('provider_message_id'),
+    error: text('error'),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [check('email_log_status_check', sql`${table.status} in ('queued','sent','failed')`)],
+);
+
+export type EmailLogRow = typeof emailLog.$inferSelect;

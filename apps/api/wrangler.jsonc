@@ -57,7 +57,7 @@
     "consumers": [
       { "queue": "collab-events", "max_batch_size": 10, "max_batch_timeout": 5 },
       { "queue": "collab-push", "max_batch_size": 10, "max_batch_timeout": 5 },
-      { "queue": "collab-email", "max_batch_size": 10, "max_batch_timeout": 5 },
+      { "queue": "collab-email", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3 },
     ],
   },
   // Durable Object classes are added in T041. Their methods do not exist yet,

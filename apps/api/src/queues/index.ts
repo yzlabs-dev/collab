@@ -1,4 +1,5 @@
 import type { Env } from '../env';
+import { emailQueueHandler } from './email';
 
 export type QueueHandler = (batch: MessageBatch, env: Env, ctx: ExecutionContext) => Promise<void>;
 
@@ -6,4 +7,6 @@ export type QueueHandler = (batch: MessageBatch, env: Env, ctx: ExecutionContext
  * Queue consumer registry keyed by queue name. Later tasks register handlers
  * here; unknown queues are acknowledged without work.
  */
-export const queueHandlers: Record<string, QueueHandler> = {};
+export const queueHandlers: Record<string, QueueHandler> = {
+  'collab-email': emailQueueHandler,
+};
