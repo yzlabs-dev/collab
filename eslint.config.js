@@ -50,6 +50,13 @@ export default tseslint.config(
     },
   },
   {
+    // Note links append the selected `?folder=` query to resolve() output.
+    files: ['apps/web/src/lib/features/notes/**'],
+    rules: {
+      'svelte/no-navigation-without-resolve': ['error', { ignoreLinks: true }],
+    },
+  },
+  {
     // OAuth endpoints are not app routes; these pages still resolve internal links.
     files: ['apps/web/src/routes/login/**', 'apps/web/src/routes/invite/**'],
     rules: {

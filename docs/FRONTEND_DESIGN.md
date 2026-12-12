@@ -161,6 +161,7 @@ My tasks (all assigned to me across projects plus personal tasks, grouped by pro
 - Autosave: debounce 1.5 s, "Saving… / Saved" status in a live region, sends `version`. On `409`, show the conflict banner: "Someone else edited this" with **Reload their version** (keeps local copy in a dialog for copy) or **Overwrite**.
 - Visibility badge and "Make public" for private notes. Read-only state when the project is archived.
 - Sanitize link targets. No raw HTML in notes. No images in the MVP.
+- Markdown serializer limits (T031): underline has no Markdown syntax; table cells must be inline-only to round-trip (merged or multi-block cells fall back to HTML and are sanitized away); loose list spacing is normalized; ordered lists restart at 1. Raw HTML and image syntax are not rendered.
 
 ### 6.8 Documents (DOC-01…06)
 
