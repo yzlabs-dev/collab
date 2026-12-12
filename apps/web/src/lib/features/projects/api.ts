@@ -1,10 +1,13 @@
 import { apiJson, apiVoid } from '$lib/api/json';
 import type {
+  CreateMilestoneInput,
   CreateProjectInput,
   MilestoneDto,
+  MoveMilestoneInput,
   ProjectDto,
   ProjectMemberSummary,
   ProjectOverviewDto,
+  UpdateMilestoneInput,
   UpdateProjectInput,
   UserSummaryDto,
 } from '@collab/shared';
@@ -53,6 +56,27 @@ export const projectsApi = {
   },
   milestones(id: string): Promise<MilestoneDto[]> {
     return apiJson<MilestoneDto[]>(`${base}/projects/${id}/milestones`);
+  },
+  createMilestone(projectId: string, input: CreateMilestoneInput): Promise<MilestoneDto> {
+    return apiJson<MilestoneDto>(`${base}/projects/${projectId}/milestones`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+  updateMilestone(id: string, input: UpdateMilestoneInput): Promise<MilestoneDto> {
+    return apiJson<MilestoneDto>(`${base}/milestones/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  },
+  moveMilestone(id: string, input: MoveMilestoneInput): Promise<MilestoneDto> {
+    return apiJson<MilestoneDto>(`${base}/milestones/${id}/move`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+  deleteMilestone(id: string): Promise<void> {
+    return apiVoid(`${base}/milestones/${id}`, { method: 'DELETE' });
   },
   users(): Promise<UserSummaryDto[]> {
     return apiJson<UserSummaryDto[]>(`${base}/users`);
