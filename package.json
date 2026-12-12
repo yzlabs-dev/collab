@@ -9,7 +9,7 @@
   },
   "scripts": {
     "lint": "eslint . && prettier --check .",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && pnpm --filter @collab/web check",
     "test": "pnpm -r --if-present test",
     "test:api": "pnpm --filter @collab/api --if-present test",
     "test:web": "pnpm --filter @collab/web --if-present test",
