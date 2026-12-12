@@ -11,7 +11,7 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T005 | D1, Drizzle and auth tables | T003 | done | |
 | T006 | CI pipeline and test harness | T003, T004 | done | |
 | T007 | Single-Worker routing and deploy config | T003, T004 | done | |
-| T010 | Sessions, auth middleware, CSRF | T005 | todo | |
+| T010 | Sessions, auth middleware, CSRF | T005 | done | |
 | T011 | Bootstrap admin | T005 | todo | |
 | T012 | Email provider and email queue | T003, T005 | todo | |
 | T013 | Invite API | T010, T012 | todo | |

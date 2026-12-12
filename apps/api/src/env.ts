@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AuthSession, AuthUser } from './services/sessions';
 
 /**
  * Cloudflare bindings and configuration variables. Binding names are fixed by
@@ -65,6 +66,8 @@ export type AppEnv = {
   Variables: {
     requestId: string;
     config: AppConfig;
+    user: AuthUser;
+    session: AuthSession;
   };
 };
 

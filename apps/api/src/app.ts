@@ -3,6 +3,7 @@ import { OpenAPIHono } from '@hono/zod-openapi';
 import type { AppEnv } from './env';
 import { bodyLimit } from './middleware/body-limit';
 import { resolveConfig } from './middleware/config';
+import { csrf } from './middleware/csrf';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { structuredLogger } from './middleware/logger';
 import { requestId } from './middleware/request-id';
@@ -29,6 +30,7 @@ app.use('*', requestId());
 app.use('*', securityHeaders());
 app.use('*', structuredLogger());
 app.use('*', resolveConfig());
+app.use('/api/*', csrf());
 app.use('*', bodyLimit());
 
 for (const register of routeRegistrars) {
