@@ -7,6 +7,9 @@ export default defineConfig({
   resolve: {
     alias: {
       $lib: new URL('./src/lib', import.meta.url).pathname,
+      '$app/paths': new URL('./tests/stubs/app-paths.ts', import.meta.url).pathname,
+      '$app/state': new URL('./tests/stubs/app-state.ts', import.meta.url).pathname,
+      '$app/navigation': new URL('./tests/stubs/app-navigation.ts', import.meta.url).pathname,
     },
   },
   test: {

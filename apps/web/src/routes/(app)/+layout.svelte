@@ -5,6 +5,7 @@
   import { page } from '$app/state';
   import Avatar from '$lib/components/ui/Avatar.svelte';
   import DropdownMenu from '$lib/components/ui/DropdownMenu.svelte';
+  import { projects } from '$lib/features/projects/store.svelte';
   import { session } from '$lib/stores/session.svelte';
   import {
     Bell,
@@ -23,10 +24,10 @@
 
   const baseNavigation = [
     { href: '/', match: '/', label: 'Home', icon: Home },
-    { href: '/(app)/chat', match: '/chat', label: 'Chat', icon: MessageSquare },
-    { href: '/(app)/projects', match: '/projects', label: 'Projects', icon: FolderKanban },
-    { href: '/(app)/calendar', match: '/calendar', label: 'Calendar', icon: Calendar },
-    { href: '/(app)/settings', match: '/settings', label: 'Settings', icon: Settings },
+    { href: '/chat', match: '/chat', label: 'Chat', icon: MessageSquare },
+    { href: '/projects', match: '/projects', label: 'Projects', icon: FolderKanban },
+    { href: '/calendar', match: '/calendar', label: 'Calendar', icon: Calendar },
+    { href: '/settings', match: '/settings', label: 'Settings', icon: Settings },
   ] as const;
 
   const navigation = baseNavigation;
@@ -66,6 +67,12 @@
   $effect(() => {
     document.title = `${title} · collab`;
   });
+
+  $effect(() => {
+    if (session.user && !projects.loaded && !projects.loading) {
+      void projects.load();
+    }
+  });
 </script>
 
 <div class="grid min-h-dvh grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -91,11 +98,39 @@
         </a>
       {/each}
     </nav>
+    <details class="px-2 pb-2" open>
+      <summary
+        class="flex min-h-11 cursor-pointer list-none items-center rounded-md px-3 text-sm text-text-muted hover:bg-surface-raised hover:text-text"
+      >
+        Projects
+      </summary>
+      {#if projects.loading && projects.items.length === 0}
+        <p class="px-3 py-1 text-xs text-text-muted">Loading…</p>
+      {:else if projects.items.length === 0}
+        <p class="px-3 py-1 text-xs text-text-muted">No projects yet</p>
+      {:else}
+        <ul class="mt-1 list-none space-y-0.5 p-0">
+          {#each projects.items.slice(0, 8) as project (project.id)}
+            <li>
+              <a
+                href={`/projects/${project.id}`}
+                aria-current={currentPath.startsWith(`/projects/${project.id}`)
+                  ? 'page'
+                  : undefined}
+                class="flex min-h-9 items-center truncate rounded-md px-3 text-sm text-text-muted hover:bg-surface-raised hover:text-text aria-[current=page]:text-text"
+              >
+                {project.name}
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </details>
     {#if session.isAdmin}
       <nav aria-label="Admin" class="mt-auto flex flex-col gap-1 border-t border-border p-2">
         <p class="px-3 py-1 text-xs font-medium tracking-wide text-text-muted uppercase">Admin</p>
         <a
-          href={resolve('/(app)/admin/members')}
+          href={resolve('/admin/members')}
           aria-current={currentPath.startsWith('/admin/members') ? 'page' : undefined}
           class="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm text-text-muted hover:bg-surface-raised hover:text-text aria-[current=page]:bg-surface-raised aria-[current=page]:text-text"
         >

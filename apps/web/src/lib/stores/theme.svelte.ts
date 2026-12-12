@@ -30,6 +30,10 @@ function apply(next: ThemePreference): void {
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.theme = resolved;
     document.documentElement.dataset.themePreference = preference;
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) {
+      meta.setAttribute('content', next === 'system' ? 'light dark' : resolved);
+    }
   }
   try {
     localStorage.setItem(STORAGE_KEY, next);
@@ -48,6 +52,12 @@ export function initTheme(): void {
       if (preference === 'system') {
         resolved = systemTheme();
         document.documentElement.dataset.theme = resolved;
+      }
+    });
+    // Another tab changed the override.
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY) {
+        apply(readPreference());
       }
     });
   }

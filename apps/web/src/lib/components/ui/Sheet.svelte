@@ -16,6 +16,7 @@
     trigger?: Snippet;
     children?: Snippet;
     class?: string;
+    onOpenChange?: (open: boolean) => void;
   }
 
   let {
@@ -25,10 +26,11 @@
     trigger,
     children,
     class: className = '',
+    onOpenChange,
   }: SheetProps = $props();
 </script>
 
-<DialogPrimitive.Root bind:open>
+<DialogPrimitive.Root bind:open {onOpenChange}>
   {#if trigger}
     <DialogPrimitive.Trigger class="text-sm text-accent underline-offset-2 hover:underline">
       {@render trigger()}

@@ -12,7 +12,14 @@
     error?: string;
   }
 
-  let { label, error, id, class: className = '', ...rest }: TextareaProps = $props();
+  let {
+    label,
+    error,
+    id,
+    value = $bindable(''),
+    class: className = '',
+    ...rest
+  }: TextareaProps = $props();
   const generatedId = $props.id();
   const textareaId = $derived(id ?? `textarea-${generatedId}`);
   const errorId = $derived(`${textareaId}-error`);
@@ -24,6 +31,7 @@
   {/if}
   <textarea
     {...rest}
+    bind:value
     id={textareaId}
     class={cx(
       'min-h-24 w-full rounded-md border bg-surface px-3 py-2 text-sm text-text placeholder:text-text-muted',

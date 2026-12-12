@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <script>
       // Set the theme before first paint to avoid a flash of the wrong theme.
       (function () {
@@ -15,6 +16,8 @@
               : 'dark';
           document.documentElement.dataset.theme = resolved;
           document.documentElement.dataset.themePreference = preference;
+          document.querySelector('meta[name="color-scheme"]').content =
+            preference === 'system' ? 'light dark' : resolved;
         } catch (error) {
           document.documentElement.dataset.theme = 'dark';
         }

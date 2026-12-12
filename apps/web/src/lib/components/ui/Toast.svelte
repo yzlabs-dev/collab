@@ -27,7 +27,11 @@
   role="status"
   aria-live="polite"
   aria-atomic="true"
-  class={cx('rounded-md border bg-surface-raised px-3 py-2 text-sm', tones[tone], className)}
+  class={cx(
+    message ? 'rounded-md border bg-surface-raised px-3 py-2 text-sm' : 'sr-only',
+    message ? tones[tone] : '',
+    className,
+  )}
 >
   {message}
 </div>

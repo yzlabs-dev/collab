@@ -14,7 +14,9 @@
   "dependencies": {
     "@collab/api": "workspace:*",
     "@collab/shared": "workspace:*",
-    "hono": "^4.13.24"
+    "dompurify": "^3.5.1",
+    "hono": "^4.13.24",
+    "marked": "^18.4.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261210.1",

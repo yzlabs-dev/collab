@@ -15,16 +15,19 @@
 
   export interface DropdownMenuProps {
     label: string;
+    /** Accessible name when `trigger` replaces the visible label. */
+    triggerLabel?: string;
     items: MenuItem[];
     trigger?: Snippet;
     class?: string;
   }
 
-  let { label, items, trigger, class: className = '' }: DropdownMenuProps = $props();
+  let { label, triggerLabel, items, trigger, class: className = '' }: DropdownMenuProps = $props();
 </script>
 
 <Menu.Root>
   <Menu.Trigger
+    aria-label={triggerLabel}
     class="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm text-text hover:bg-surface-raised"
   >
     {#if trigger}

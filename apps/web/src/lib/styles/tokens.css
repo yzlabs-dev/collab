@@ -3,10 +3,20 @@
  * Contrast targets: text 4.5:1, large text and UI boundaries 3:1, both themes.
  */
 
-:root,
-:root[data-theme='dark'] {
-  color-scheme: dark;
+:root {
+  /* Follows <meta name="color-scheme">; JS only writes the user override there. */
+  color-scheme: light dark;
+}
 
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
   --bg: #0b0f14;
   --surface: #11161d;
   --surface-raised: #18202a;
@@ -49,14 +59,15 @@
   --priority-medium: #58a6ff;
   --priority-low: #9aa7b4;
 
+  --progress-track: #26303c;
+  --progress-fill: #4f9cf9;
+
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 }
 
 :root[data-theme='light'] {
-  color-scheme: light;
-
   --bg: #ffffff;
   --surface: #f6f8fa;
   --surface-raised: #ffffff;
@@ -85,4 +96,7 @@
   --priority-high: #9a6700;
   --priority-medium: #0969da;
   --priority-low: #59636e;
+
+  --progress-track: #d8dee4;
+  --progress-fill: #0969da;
 }

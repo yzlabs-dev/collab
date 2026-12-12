@@ -5,20 +5,22 @@
 <script lang="ts">
   import { Tabs as TabsPrimitive } from 'bits-ui';
   import { cx } from '$lib/utils/classes';
+  import type { Snippet } from 'svelte';
 
   export interface TabItem {
     value: string;
     label: string;
-    content: string;
+    content?: string;
   }
 
   export interface TabsProps {
     value?: string;
     items: TabItem[];
+    panel?: Snippet<[string]>;
     class?: string;
   }
 
-  let { value = $bindable(''), items, class: className = '' }: TabsProps = $props();
+  let { value = $bindable(''), items, panel, class: className = '' }: TabsProps = $props();
 </script>
 
 <TabsPrimitive.Root bind:value class={className}>
@@ -37,7 +39,11 @@
   </TabsPrimitive.List>
   {#each items as item (item.value)}
     <TabsPrimitive.Content value={item.value} class="pt-3 text-sm text-text">
-      {item.content}
+      {#if panel}
+        {@render panel(item.value)}
+      {:else}
+        {item.content}
+      {/if}
     </TabsPrimitive.Content>
   {/each}
 </TabsPrimitive.Root>
