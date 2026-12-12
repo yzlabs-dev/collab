@@ -1,4 +1,5 @@
 import {
+  AppError,
   WS_CLOSE_CODES,
   createIdGenerator,
   parseClientFrame,
@@ -12,6 +13,7 @@ import { DurableObject } from 'cloudflare:workers';
 import type { Env } from '../env';
 import { readTrustedRequest } from './headers';
 import type { ChannelMutationResult, UserPresence } from './types';
+import { executeCommand, loadCommandActor } from '../services/commands';
 import { findMessageChannelId } from '../services/messages';
 
 /** A socket is presence-active while it reported activity in this window. */
@@ -479,12 +481,38 @@ export class UserDO extends DurableObject<Env> {
         return;
       }
       case 'command.run': {
-        this.sendFrame(ws, {
-          t: 'ack',
-          id: frame.id,
-          ok: false,
-          error: { code: 'not_implemented', message: 'Slash commands arrive in T045' },
-        });
+        try {
+          const actor = await loadCommandActor(this.env, this.userId);
+          const result = await executeCommand(
+            this.env,
+            actor,
+            frame.channelId,
+            frame.name,
+            frame.rawArgs,
+            frame.clientMsgId,
+          );
+          if (result.kind === 'ephemeral') {
+            this.sendFrame(ws, {
+              t: 'command.result',
+              id: frame.id,
+              kind: 'ephemeral',
+              text: result.text,
+            });
+          }
+          this.ack(ws, frame.id, { ok: true, data: result });
+        } catch (error) {
+          if (error instanceof AppError) {
+            this.ack(ws, frame.id, {
+              ok: false,
+              error: { code: error.code, message: error.message },
+            });
+          } else {
+            this.ack(ws, frame.id, {
+              ok: false,
+              error: { code: 'internal', message: 'Could not run the command' },
+            });
+          }
+        }
         return;
       }
       case 'poll.vote': {

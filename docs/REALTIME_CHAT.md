@@ -244,6 +244,14 @@ Usage: `/remind me <when> <text>` where `<when>` is one of:
 
 The composer shows inline usage help and does not send. If the server rejects (unknown command, bad args), return `command.result` ephemeral with the usage string. The message is never posted.
 
+### How to add a command
+
+1. Add one definition file in `packages/shared/src/commands/` exporting a `CommandDefinition` (name, description, usage, examples, `availableIn`, `parseArgs`) and list it in `registry.ts`.
+2. Add one handler in `apps/api/src/services/commands/` and list it in the `commandHandlers` map in `index.ts`. Handlers receive already-parsed args; they never read raw client input.
+3. Optionally add a preview method to the definition; the composer uses it for the inline validation summary.
+
+The client palette reads the shared registry directly, so usage text and availability cannot drift from the server. A test can prove extension by calling `createCommandExecutor([...commands, dummy], { ...commandHandlers, dummy })`.
+
 ## 8. Side chats
 
 - Created from a task, milestone or document via `POST /side-chats`. Name defaults to the parent's title.

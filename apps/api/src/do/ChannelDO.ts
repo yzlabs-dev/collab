@@ -152,8 +152,9 @@ export class ChannelDO extends DurableObject<Env> {
   async postMessage(
     actorId: string,
     input: SendMessageInput,
-    options: { skipRateLimit?: boolean } = {},
+    options: { skipRateLimit?: boolean; kind?: 'user' | 'system' } = {},
   ): Promise<ChannelMutationResult<MessageDto>> {
+    const kind = options.kind ?? 'user';
     return this.run(async () => {
       const channel = await this.requireWritableChannel(actorId);
       const db = createDb(this.env.DB);
@@ -187,9 +188,17 @@ export class ChannelDO extends DurableObject<Env> {
         if (!user) throw new AppError('not_found');
         actor.role = user.role;
       }
-      const attachments = await prepareMessageAttachments(db, actor, channel, input);
+      // System messages are server-authored: they carry no attachments and
+      // skip mention validation/notifications. The invoker is only the author.
+      const attachments =
+        kind === 'system'
+          ? { dtos: [], rows: [] }
+          : await prepareMessageAttachments(db, actor, channel, input);
       const body = normalizeMessageBody(input.body, attachments.dtos.length > 0);
-      const mention = await validateMessageMentions(db, channel, actorId, body);
+      const mention =
+        kind === 'system'
+          ? { tokens: [], memberIds: [] }
+          : await validateMessageMentions(db, channel, actorId, body);
 
       if (!options.skipRateLimit) {
         const decision = await consumeRateLimit(
@@ -213,7 +222,7 @@ export class ChannelDO extends DurableObject<Env> {
         id,
         channelId: this.channelId,
         authorId: actorId,
-        kind: 'user' as const,
+        kind,
         body,
         clientMsgId: input.clientMsgId,
         createdAt: now,
@@ -231,7 +240,7 @@ export class ChannelDO extends DurableObject<Env> {
       ];
 
       const activityIds: string[] = [];
-      if (channel.kind === 'dm') {
+      if (channel.kind === 'dm' && kind === 'user') {
         const recipient = await db
           .select({ userId: channelMembers.userId })
           .from(channelMembers)

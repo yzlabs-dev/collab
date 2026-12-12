@@ -8,6 +8,7 @@ import { registerInviteRoutes } from './invites';
 import { registerMeRoutes } from './me';
 import { registerMilestoneRoutes } from './milestones';
 import { registerChannelRoutes } from './channels';
+import { registerCommandRoutes } from './commands';
 import { registerMessageRoutes } from './messages';
 import { registerMentionRoutes } from './mentions';
 import { registerCommentRoutes } from './taskComments';
@@ -49,6 +50,7 @@ export const routeRegistrars: RouteRegistrar[] = [
   registerFileRoutes,
   registerDocumentRoutes,
   registerChannelRoutes,
+  registerCommandRoutes,
   registerMessageRoutes,
   registerMentionRoutes,
   registerNotificationRoutes,

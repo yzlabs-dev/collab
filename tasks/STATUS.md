@@ -41,7 +41,7 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T042 | Messages API | T041 | done | |
 | T043 | Chat UI core | T015, T042 | done | |
 | T044 | Mentions | T043 | done | |
-| T045 | Slash command registry and /task | T044 | todo | |
+| T045 | Slash command registry and /task | T044 | done | |
 | T046 | Polls | T045 | todo | |
 | T047 | Reminders | T045, T060 | todo | |
 | T048 | Chat attachments and DM sharing | T032, T042 | done | |

@@ -201,3 +201,46 @@ test('chat: creates a task side chat, chats, archives and deletes it', async ({
   await expect(page.getByRole('heading', { name: 'Channel not found' })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 });
+
+test('chat: creates a task through the / command palette', async ({ page, context }) => {
+  const stamp = Date.now();
+  const projectName = `E2E slash commands ${stamp}`;
+  const taskTitle = `Slash task ${stamp}`;
+
+  await signInAsBootstrapAdmin(context);
+  await page.goto('/projects');
+  await page.getByRole('button', { name: 'New project' }).first().click();
+  const createDialog = page.getByRole('dialog');
+  await createDialog.getByLabel('Name').fill(projectName);
+  await createDialog.getByRole('button', { name: 'Create project' }).click();
+  await page.getByRole('link', { name: projectName }).first().click();
+
+  await page
+    .getByRole('navigation', { name: 'Project sections' })
+    .getByRole('link', { name: 'Chat', exact: true })
+    .click();
+  await page
+    .getByRole('navigation', { name: 'Channels' })
+    .getByRole('link', { name: /general/ })
+    .first()
+    .click();
+
+  const composer = page.getByRole('combobox', { name: 'Message', exact: true });
+  await composer.fill('/');
+  const palette = page.getByRole('listbox', { name: 'Slash commands' });
+  await expect(palette).toBeVisible();
+  await expect(palette.getByRole('option', { name: /task/ })).toContainText('/task <title>');
+  await composer.press('ArrowDown');
+  await composer.press('Enter');
+  await expect(composer).toHaveValue('/task ');
+  await expect(page.getByText('Create a task in the project', { exact: false })).toBeVisible();
+
+  await composer.pressSequentially(`${taskTitle} p:high`);
+  await expect(page.getByText(`high priority task “${taskTitle}”`)).toBeVisible();
+  await composer.press('Enter');
+
+  const log = page.getByRole('log', { name: 'Messages' });
+  await expect(log).toContainText('created');
+  await expect(log.getByRole('link', { name: new RegExp(taskTitle) })).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+});

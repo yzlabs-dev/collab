@@ -201,6 +201,25 @@ export async function sendMessage(
   return { message, created: !existing };
 }
 
+/**
+ * Posts a server-authored `system` message (slash command results). The
+ * caller has already applied its own rate limit, so the `ChannelDO` skips its
+ * message bucket to avoid counting one action twice.
+ */
+export async function postSystemMessage(
+  env: Env,
+  actorId: string,
+  channelId: string,
+  input: { body: string; clientMsgId: string },
+): Promise<MessageDto> {
+  return unwrap(
+    await channelStub(env, channelId).postMessage(actorId, input, {
+      skipRateLimit: true,
+      kind: 'system',
+    }),
+  );
+}
+
 /** Edits a message; only its author may call this. */
 export async function editMessage(
   env: Env,

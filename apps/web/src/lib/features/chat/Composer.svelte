@@ -7,9 +7,16 @@
   alternative that is never the only way to attach.
 -->
 <script lang="ts">
-  import type { ChannelKind, DocumentDto, FileDto, MentionToken } from '@collab/shared';
+  import type {
+    ChannelKind,
+    CommandDefinition,
+    DocumentDto,
+    FileDto,
+    MentionToken,
+  } from '@collab/shared';
   import {
     buildMentionToken,
+    commands as allCommands,
     MAX_UPLOAD_BYTES,
     MESSAGE_MAX_ATTACHMENTS,
     MESSAGE_MAX_CHARS,
@@ -30,6 +37,18 @@
   import MentionChipList from './mentions/MentionChipList.svelte';
   import MentionPopover from './mentions/MentionPopover.svelte';
   import { typing } from './typing/store.svelte';
+  import CommandPalette from './commands/CommandPalette.svelte';
+  import CommandPreview from './commands/CommandPreview.svelte';
+  import EphemeralResult from './commands/EphemeralResult.svelte';
+  import { runCommand } from './commands/api';
+  import {
+    browserTimeZone,
+    commandsForChannel,
+    newCommandClientMsgId,
+    parseCommandInput,
+    type CommandInput,
+  } from './commands/input';
+  import { messages } from '$lib/stores/messages.svelte';
 
   export interface ComposerProps {
     channelId: string;
@@ -53,6 +72,7 @@
   const inputId = `${generatedId}-message`;
   const helpId = `${generatedId}-help`;
   const mentionListId = `${generatedId}-mention-list`;
+  const commandListId = `${generatedId}-command-list`;
   const disabled = $derived(Boolean(disabledReason));
   const canShareDocument = $derived(channelKind === 'dm');
 
@@ -69,6 +89,8 @@
   let validationErrors = $state<string[]>([]);
   let announcement = $state('');
   let shareOpen = $state(false);
+  let commandIndex = $state(0);
+  let ephemeral = $state('');
   let fileInput = $state<HTMLInputElement | null>(null);
   let dragging = $state(false);
   let activeUploadId = $state<string | null>(null);
@@ -91,6 +113,26 @@
   );
   const mentionTokens = $derived(parseMentionTokens(text));
   const mentionOpen = $derived(!disabled && mentionQuery !== null);
+  const commandInput = $derived(parseCommandInput(text));
+  const commandPaletteOpen = $derived(
+    !disabled && commandInput !== null && !commandInput.argsStarted,
+  );
+  const paletteOptions = $derived.by(() => {
+    const input = commandInput;
+    if (!input || input.argsStarted) return [];
+    return commandsForChannel(channelKind).filter((command) => command.name.startsWith(input.name));
+  });
+  const activeCommand = $derived(
+    commandInput ? allCommands.find((command) => command.name === commandInput.name) : undefined,
+  );
+  const commandAvailable = $derived(
+    activeCommand ? activeCommand.availableIn.includes(channelKind) : false,
+  );
+  const commandActiveId = $derived.by(() => {
+    if (!commandPaletteOpen) return '';
+    const command = paletteOptions[commandIndex] ?? paletteOptions[0];
+    return command ? `${commandListId}-option-${command.name}` : '';
+  });
 
   $effect(() => {
     const id = channelId;
@@ -107,6 +149,8 @@
     previousChannel = id;
     resetAttachments();
     validationErrors = [];
+    ephemeral = '';
+    commandIndex = 0;
   });
 
   $effect(() => {
@@ -140,6 +184,7 @@
 
   function onInput(event: Event): void {
     text = (event.currentTarget as HTMLTextAreaElement).value;
+    commandIndex = 0;
     chatDrafts.set(channelId, text);
     updateMentionContext();
     if (text.trim()) typing.start(channelId);
@@ -332,8 +377,70 @@
     };
   }
 
+  async function submitCommand(input: CommandInput): Promise<void> {
+    const definition = allCommands.find((command) => command.name === input.name);
+    if (!definition) {
+      error = `Unknown command /${input.name}. Type / to pick a command.`;
+      announce(error);
+      return;
+    }
+    if (!definition.availableIn.includes(channelKind)) {
+      error = `/${definition.name} is not available in this conversation.`;
+      announce(error);
+      return;
+    }
+    if (activeAttachmentCount > 0) {
+      error = 'Remove attachments before running a command.';
+      announce(error);
+      return;
+    }
+    const parsed = definition.parseArgs(input.rawArgs, {
+      now: Date.now(),
+      timeZone: browserTimeZone(),
+    });
+    if (!parsed.ok) {
+      error = `${parsed.message} Usage: ${definition.usage}`;
+      announce(error);
+      return;
+    }
+
+    sending = true;
+    error = '';
+    ephemeral = '';
+    typing.stop(channelId);
+    try {
+      const result = await runCommand(
+        channelId,
+        definition.name,
+        input.rawArgs,
+        newCommandClientMsgId(),
+      );
+      if (result.kind === 'message') {
+        messages.receive(result.message);
+        announce('Command completed.');
+      } else if (result.kind === 'ephemeral') {
+        ephemeral = result.text;
+        announce(`Command result: ${result.text}`);
+      } else {
+        announce('Command completed.');
+      }
+      text = '';
+      mentionQuery = null;
+      chatDrafts.clear(channelId);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'Could not run the command.';
+      announce(error);
+    } finally {
+      sending = false;
+    }
+  }
+
   async function submit(): Promise<void> {
     if (disabled || sending || uploadBusy) return;
+    if (commandInput) {
+      await submitCommand(commandInput);
+      return;
+    }
     const attachments = payload();
     const body = text.trim();
     if (!body && attachments.attachments.length === 0) return;
@@ -358,7 +465,53 @@
     }
   }
 
+  function handleCommandKeydown(event: KeyboardEvent): boolean {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      text = '';
+      chatDrafts.clear(channelId);
+      commandIndex = 0;
+      mentionQuery = null;
+      announce('Command cancelled.');
+      return true;
+    }
+    if (paletteOptions.length === 0) return false;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      commandIndex = (commandIndex + 1) % paletteOptions.length;
+      return true;
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      commandIndex = (commandIndex - 1 + paletteOptions.length) % paletteOptions.length;
+      return true;
+    }
+    if (event.key === 'Enter' || event.key === 'Tab') {
+      const command = paletteOptions[commandIndex] ?? paletteOptions[0];
+      if (!command) return false;
+      event.preventDefault();
+      selectCommand(command);
+      return true;
+    }
+    return false;
+  }
+
+  function selectCommand(command: CommandDefinition<unknown>): void {
+    const next = `/${command.name} `;
+    text = next;
+    chatDrafts.set(channelId, next);
+    commandIndex = 0;
+    mentionQuery = null;
+    error = '';
+    announce(`/${command.name} selected. ${command.usage}`);
+    queueMicrotask(() => {
+      textarea?.focus();
+      textarea?.setSelectionRange(next.length, next.length);
+    });
+  }
+
   function onKeydown(event: KeyboardEvent): void {
+    if (commandPaletteOpen && handleCommandKeydown(event)) return;
     if (mentionOpen && popover?.handleKeydown(event)) return;
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -412,8 +565,8 @@
     <p id={helpId} class="mb-2 text-sm text-warning">{disabledReason}</p>
   {:else}
     <p id={helpId} class="mb-2 text-xs text-text-muted">
-      Enter sends. Shift+Enter adds a new line. Type @ to mention a person or item. Paste or drop
-      files to attach them.
+      Enter sends. Shift+Enter adds a new line. Type @ to mention a person or item, or / for
+      commands. Paste or drop files to attach them.
     </p>
   {/if}
   {#if error}
@@ -425,6 +578,17 @@
         <li>{message}</li>
       {/each}
     </ul>
+  {/if}
+  {#if ephemeral}
+    <EphemeralResult text={ephemeral} ondismiss={() => (ephemeral = '')} />
+  {/if}
+  {#if commandInput?.argsStarted}
+    <CommandPreview
+      command={activeCommand}
+      name={commandInput.name}
+      rawArgs={commandInput.rawArgs}
+      available={commandAvailable}
+    />
   {/if}
 
   <PendingAttachmentList
@@ -469,6 +633,15 @@
       </button>
     </div>
     <div class="relative min-w-0 flex-1">
+      {#if commandPaletteOpen && paletteOptions.length > 0}
+        <CommandPalette
+          options={paletteOptions}
+          listId={commandListId}
+          activeId={commandActiveId}
+          onselect={selectCommand}
+          onhover={(index) => (commandIndex = index)}
+        />
+      {/if}
       <MentionChipList tokens={mentionTokens} onremove={removeMention} />
       <label for={inputId} class="sr-only">Message</label>
       <textarea
@@ -480,9 +653,13 @@
         {disabled}
         role="combobox"
         aria-autocomplete="list"
-        aria-expanded={mentionOpen}
-        aria-controls={mentionOpen ? mentionListId : undefined}
-        aria-activedescendant={mentionOpen && mentionActiveId ? mentionActiveId : undefined}
+        aria-expanded={mentionOpen || commandPaletteOpen}
+        aria-controls={mentionOpen ? mentionListId : commandPaletteOpen ? commandListId : undefined}
+        aria-activedescendant={mentionOpen && mentionActiveId
+          ? mentionActiveId
+          : commandPaletteOpen && commandActiveId
+            ? commandActiveId
+            : undefined}
         aria-describedby={helpId}
         bind:this={textarea}
         bind:value={text}

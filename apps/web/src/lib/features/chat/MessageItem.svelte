@@ -12,6 +12,7 @@
   import { CURATED_EMOJI, emojiLabel, formatMessageTime } from './format';
   import AttachmentList from './attachments/AttachmentList.svelte';
   import PresenceDot from './presence/PresenceDot.svelte';
+  import SystemMessageItem from './commands/SystemMessageItem.svelte';
 
   export interface MessageItemProps {
     message: MessageDto;
@@ -149,6 +150,8 @@
   {/if}
   {#if message.deleted}
     <p class="text-sm italic text-text-muted">This message was deleted.</p>
+  {:else if message.kind === 'system'}
+    <SystemMessageItem {message} {authorName} {viewerId} />
   {:else}
     <div class="flex gap-2">
       <div class="w-8 shrink-0">
