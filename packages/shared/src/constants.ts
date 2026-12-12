@@ -1,0 +1,53 @@
+import { z } from 'zod';
+
+/** Product name used in copy, logs and user agents. */
+export const APP_NAME = 'collab';
+
+/** Maximum accepted upload size in bytes (25 MB). */
+export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Invite links expire after seven days. */
+export const INVITE_TTL_MS = 7 * DAY_MS;
+
+/** Sliding session lifetime: thirty days of inactivity. */
+export const SESSION_TTL_MS = 30 * DAY_MS;
+
+/** Hard cap on a session's total lifetime: 180 days. */
+export const SESSION_ABSOLUTE_CAP_MS = 180 * DAY_MS;
+
+/** Maximum length of a chat message body, in characters. */
+export const MESSAGE_MAX_CHARS = 4000;
+
+/** Global user role. */
+export const Role = z.enum(['admin', 'member']);
+export type Role = z.infer<typeof Role>;
+
+/** Account state. Disabled users cannot sign in. */
+export const UserStatus = z.enum(['active', 'disabled']);
+export type UserStatus = z.infer<typeof UserStatus>;
+
+/** Project lifecycle state. Archived projects are read-only. */
+export const ProjectStatus = z.enum(['active', 'archived']);
+export type ProjectStatus = z.infer<typeof ProjectStatus>;
+
+/** Milestone lifecycle state. */
+export const MilestoneStatus = z.enum(['open', 'completed']);
+export type MilestoneStatus = z.infer<typeof MilestoneStatus>;
+
+/** Task workflow state. */
+export const TaskStatus = z.enum(['todo', 'in_progress', 'in_review', 'done']);
+export type TaskStatus = z.infer<typeof TaskStatus>;
+
+/** Task priority. */
+export const Priority = z.enum(['urgent', 'high', 'medium', 'low']);
+export type Priority = z.infer<typeof Priority>;
+
+/** Content visibility. Private content is author-only, including from admins. */
+export const Visibility = z.enum(['private', 'public']);
+export type Visibility = z.infer<typeof Visibility>;
+
+/** Channel kind. DM and side-chat names are derived, not user-editable. */
+export const ChannelKind = z.enum(['project', 'workspace', 'dm', 'side']);
+export type ChannelKind = z.infer<typeof ChannelKind>;
