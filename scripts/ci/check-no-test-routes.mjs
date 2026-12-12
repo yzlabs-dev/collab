@@ -43,7 +43,7 @@ export async function findForbiddenRoutes(root, marker = MARKER) {
 
 const roots = process.argv.slice(2);
 if (roots.length === 0) {
-  roots.push('apps/web/build', 'apps/api/dist');
+  roots.push('apps/web/build', 'apps/api/dist', 'apps/api/.wrangler/bundle');
 }
 
 let failed = false;
