@@ -156,7 +156,7 @@ export async function ensureAdminChannelAccess(
     .onConflictDoNothing()
     .run();
   for (const channel of projectChannels) {
-    await notifyMembershipChanged(channel.id);
+    await notifyMembershipChanged(env, channel.id);
   }
 }
 
@@ -378,7 +378,7 @@ export async function addProjectMember(
   await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
   await flushActivity(env, ctx, [activity.id]);
   for (const channel of channelRows) {
-    await notifyMembershipChanged(channel.id);
+    await notifyMembershipChanged(env, channel.id);
   }
 }
 
@@ -430,6 +430,6 @@ export async function removeProjectMember(
   await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
   await flushActivity(env, ctx, [activity.id]);
   for (const channel of channelRows) {
-    await notifyMembershipChanged(channel.id);
+    await notifyMembershipChanged(env, channel.id, [userId]);
   }
 }

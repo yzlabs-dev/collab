@@ -37,12 +37,16 @@ import { emitActivity, flushActivity } from './activity';
 const ids = createIdGenerator();
 
 /**
- * T041 replaces this no-op with `ChannelDO.invalidateMembers(channelId)` so
- * connected clients learn about membership changes. Call it after every
- * mutation that changes `channel_members`.
+ * Invalidates the channel's member cache and delivers `channel.removed` to
+ * users who lost access. Call it after every mutation that changes
+ * `channel_members`.
  */
-export async function notifyMembershipChanged(_channelId: string): Promise<void> {
-  // Intentionally empty until the Durable Objects land.
+export async function notifyMembershipChanged(
+  env: Env,
+  channelId: string,
+  removedUserIds: string[] = [],
+): Promise<void> {
+  await env.CHANNEL_DO.get(env.CHANNEL_DO.idFromName(channelId)).invalidateMembers(removedUserIds);
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -337,7 +341,7 @@ export async function createChannel(
     throw error;
   }
   if (activity) await flushActivity(env, ctx, [activity.id]);
-  await notifyMembershipChanged(channelId);
+  await notifyMembershipChanged(env, channelId);
   return getChannel(env, actor, channelId);
 }
 
@@ -352,7 +356,7 @@ export async function joinChannel(env: Env, actor: Actor, id: string): Promise<C
     .values({ channelId: channel.id, userId: actor.id, joinedAt: Date.now() })
     .onConflictDoNothing()
     .run();
-  await notifyMembershipChanged(channel.id);
+  await notifyMembershipChanged(env, channel.id);
   return getChannel(env, actor, channel.id);
 }
 
@@ -371,7 +375,7 @@ export async function leaveChannel(env: Env, actor: Actor, id: string): Promise<
     .delete(channelMembers)
     .where(and(eq(channelMembers.channelId, channel.id), eq(channelMembers.userId, actor.id)))
     .run();
-  await notifyMembershipChanged(channel.id);
+  await notifyMembershipChanged(env, channel.id, [actor.id]);
 }
 
 /**
@@ -419,7 +423,7 @@ export async function getOrCreateDm(
   const channel = await db.select().from(channels).where(eq(channels.dmKey, dmKey)).get();
   if (!channel) throw new AppError('internal', 'Could not create the DM channel');
 
-  await notifyMembershipChanged(channel.id);
+  await notifyMembershipChanged(env, channel.id);
   const member = await membership(db, channel.id, actor.id);
   return toDto(channel, await channelMembersFor(db, channel.id), member?.muted === 1);
 }
@@ -551,7 +555,7 @@ export async function createSideChat(
       .values([...audience].map((userId) => ({ channelId, userId, joinedAt: now }))),
   ]);
 
-  await notifyMembershipChanged(channelId);
+  await notifyMembershipChanged(env, channelId);
   return getChannel(env, actor, channelId);
 }
 
@@ -710,7 +714,7 @@ export async function syncProjectMembership(
     await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
     added += toAdd.length;
     removed += toRemove.length;
-    await notifyMembershipChanged(channel.id);
+    await notifyMembershipChanged(env, channel.id, toRemove);
   }
 
   return { channels: channelRows.length, added, removed };

@@ -13,9 +13,12 @@ import { registerTaskRoutes } from './tasks';
 import { registerTodoRoutes } from './todos';
 import { registerProjectRoutes } from './projects';
 import { registerMeSessionRoutes } from './me-sessions';
+import { registerDocumentRoutes } from './documents';
+import { registerFileRoutes } from './files';
 import { registerFolderRoutes } from './folders';
 import { registerNoteRoutes } from './notes';
 import { registerUserRoutes } from './users';
+import { registerWebSocketRoutes } from './ws';
 import type { RouteRegistrar } from './types';
 
 /**
@@ -37,10 +40,13 @@ export const routeRegistrars: RouteRegistrar[] = [
   registerCommentRoutes,
   registerFolderRoutes,
   registerNoteRoutes,
+  registerFileRoutes,
+  registerDocumentRoutes,
   registerChannelRoutes,
   registerUserRoutes,
   registerAdminUserRoutes,
   registerAdminInviteRoutes,
+  registerWebSocketRoutes,
 ];
 
 export type { RouteRegistrar } from './types';

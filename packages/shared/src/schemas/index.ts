@@ -1,6 +1,7 @@
 export * from './calendar';
 export * from './channels';
 export * from './comments';
+export * from './files';
 export * from './common';
 export * from './activity';
 export * from './admin';

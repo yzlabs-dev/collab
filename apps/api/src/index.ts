@@ -4,6 +4,10 @@ import { cronHandlers } from './cron';
 import type { Env } from './env';
 import { queueHandlers } from './queues';
 
+// Durable Object classes are referenced by name from wrangler.jsonc.
+export { ChannelDO } from './do/ChannelDO';
+export { UserDO } from './do/UserDO';
+
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const { pathname } = new URL(request.url);

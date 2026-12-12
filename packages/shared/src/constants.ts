@@ -6,6 +6,15 @@ export const APP_NAME = 'collab';
 /** Maximum accepted upload size in bytes (25 MB). */
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
+/**
+ * Multipart envelope allowance on top of {@link MAX_UPLOAD_BYTES}: boundaries,
+ * part headers and scalar fields. Only the file part itself is 25 MB.
+ */
+export const MAX_UPLOAD_OVERHEAD_BYTES = 1024 * 1024;
+
+/** Largest accepted upload request body: the file cap plus multipart overhead. */
+export const MAX_UPLOAD_ENVELOPE_BYTES = MAX_UPLOAD_BYTES + MAX_UPLOAD_OVERHEAD_BYTES;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Invite links expire after seven days. */

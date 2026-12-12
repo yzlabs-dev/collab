@@ -361,6 +361,62 @@ export const notes = sqliteTable(
 
 export type NoteRow = typeof notes.$inferSelect;
 
+export const files = sqliteTable('files', {
+  id: text('id').primaryKey(),
+  r2Key: text('r2_key').notNull().unique(),
+  name: text('name').notNull(),
+  mimeType: text('mime_type').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  uploadedBy: text('uploaded_by')
+    .notNull()
+    .references(() => users.id),
+  createdAt: integer('created_at').notNull(),
+  deletedAt: integer('deleted_at'),
+});
+
+export type FileRow = typeof files.$inferSelect;
+
+export const documents = sqliteTable(
+  'documents',
+  {
+    id: text('id').primaryKey(),
+    fileId: text('file_id')
+      .notNull()
+      .unique()
+      .references(() => files.id),
+    projectId: text('project_id').references(() => projects.id),
+    folderId: text('folder_id').references(() => folders.id),
+    visibility: text('visibility', { enum: ['private', 'public'] })
+      .notNull()
+      .default('public'),
+    name: text('name').notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    deletedAt: integer('deleted_at'),
+  },
+  (table) => [
+    index('ix_documents_project')
+      .on(table.projectId, table.createdAt)
+      .where(sql`deleted_at IS NULL`),
+    index('ix_documents_folder')
+      .on(table.folderId, table.createdAt)
+      .where(sql`deleted_at IS NULL`),
+    index('ix_documents_owner')
+      .on(table.createdBy, table.createdAt)
+      .where(sql`deleted_at IS NULL`),
+    check('ck_documents_visibility', sql`${table.visibility} IN ('private','public')`),
+    check(
+      'ck_documents_project_or_private',
+      sql`${table.projectId} IS NOT NULL OR ${table.visibility} = 'private'`,
+    ),
+  ],
+);
+
+export type DocumentRow = typeof documents.$inferSelect;
+
 /** Project or personal calendar events (`DATA_MODEL.md` §6). */
 export const calendarEvents = sqliteTable(
   'calendar_events',

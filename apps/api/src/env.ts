@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { ChannelDO } from './do/ChannelDO';
+import type { UserDO } from './do/UserDO';
 import type { AuthSession, AuthUser } from './services/sessions';
 
 /**
@@ -15,8 +17,8 @@ export interface Env {
   FILES: R2Bucket;
   KV: KVNamespace;
   ASSETS: Fetcher;
-  CHANNEL_DO: DurableObjectNamespace;
-  USER_DO: DurableObjectNamespace;
+  CHANNEL_DO: DurableObjectNamespace<ChannelDO>;
+  USER_DO: DurableObjectNamespace<UserDO>;
   Q_EVENTS: Queue;
   Q_PUSH: Queue;
   Q_EMAIL: Queue;
