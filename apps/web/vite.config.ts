@@ -10,11 +10,4 @@ export default defineConfig({
       '/api': 'http://127.0.0.1:8787',
     },
   },
-  preview: {
-    // Temporary until T007 serves the SPA from the Worker: preview proxies the
-    // API so E2E can use one origin.
-    proxy: {
-      '/api': 'http://127.0.0.1:8787',
-    },
-  },
 });

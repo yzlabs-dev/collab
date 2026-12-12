@@ -6,6 +6,7 @@ import { resolveConfig } from './middleware/config';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { structuredLogger } from './middleware/logger';
 import { requestId } from './middleware/request-id';
+import { securityHeaders } from './middleware/security-headers';
 import { routeRegistrars } from './routes';
 
 const api = new OpenAPIHono<AppEnv>({
@@ -25,6 +26,7 @@ export const app = new OpenAPIHono<AppEnv>({
 });
 
 app.use('*', requestId());
+app.use('*', securityHeaders());
 app.use('*', structuredLogger());
 app.use('*', resolveConfig());
 app.use('*', bodyLimit());

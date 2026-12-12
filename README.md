@@ -33,7 +33,9 @@ Local equivalents of every CI job (see `.github/workflows/ci.yml`):
 | Build and bundle guard | `pnpm build && pnpm check:bundle` |
 | E2E smoke | `pnpm e2e` (first run: `pnpm --filter @collab/e2e exec playwright install --with-deps chromium`) |
 
-`pnpm e2e` builds the web app, starts `wrangler dev` with local bindings, and runs Playwright against a static preview that proxies `/api`. Until T007 serves the SPA from the Worker, this two-server setup is the temporary single-origin arrangement.
+`pnpm dev` builds the SPA, then serves it (with SPA fallback) and `/api/*` from one Worker at `http://localhost:8787`; Vite also runs on 5173 with an `/api` proxy for fast HMR. `pnpm e2e` uses `pnpm dev`, so Playwright exercises the same-origin Worker setup.
+
+Security headers on API responses come from Worker middleware; static asset responses are served before the Worker (`run_worker_first` is limited to `/api/*`) and get headers from `apps/web/static/_headers`. CSP is tightened in T018.
 
 ## Contents
 

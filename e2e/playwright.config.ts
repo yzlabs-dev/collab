@@ -1,7 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const WEB_PORT = 4173;
-const API_PORT = 8787;
+const APP_PORT = 8787;
 
 export default defineConfig({
   testDir: './tests',
@@ -12,27 +11,20 @@ export default defineConfig({
     ? [['github'], ['html', { open: 'never' }]]
     : [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? `http://localhost:${WEB_PORT}`,
+    baseURL: process.env.E2E_BASE_URL ?? `http://localhost:${APP_PORT}`,
     trace: 'on-first-retry',
   },
-  // Temporary until T007 serves the SPA from the Worker: Playwright starts the
-  // API do and a static preview that proxies /api to it, giving one origin.
+  // `pnpm dev` builds the SPA, then serves assets and the API from one Worker on
+  // the app port (T007). The Vite dev server also starts and is unused here.
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : [
         {
-          command: 'pnpm --filter @collab/api dev',
-          port: API_PORT,
+          command: 'pnpm dev',
+          url: `http://localhost:${APP_PORT}/api/v1/health`,
           cwd: '..',
           reuseExistingServer: !process.env.CI,
-          timeout: 120_000,
-        },
-        {
-          command: `pnpm --filter @collab/web build && pnpm --filter @collab/web preview --port ${WEB_PORT}`,
-          port: WEB_PORT,
-          cwd: '..',
-          reuseExistingServer: !process.env.CI,
-          timeout: 180_000,
+          timeout: 240_000,
         },
       ],
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

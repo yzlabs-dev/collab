@@ -10,7 +10,8 @@
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply collab --local",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "check:bundle": "wrangler deploy --dry-run --outdir .wrangler/bundle"
   },
   "dependencies": {
     "@collab/shared": "workspace:*",

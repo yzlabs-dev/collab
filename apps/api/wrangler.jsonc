@@ -14,6 +14,18 @@
     "ENVIRONMENT": "development",
     "ESCALATION_DELAY_MINUTES": "10",
   },
+  // Static SPA built by apps/web. The Worker runs first only for /api/*; all
+  // other paths are served by the assets layer with SPA fallback to index.html.
+  // Docs: https://developers.cloudflare.com/workers/static-assets/
+  "assets": {
+    "directory": "../web/build",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  // Provision-by-config only: T073 creates these remote resources. Locally,
+  // wrangler emulates D1 (drizzle migrations), R2, KV and the three queues.
   "d1_databases": [
     {
       "binding": "DB",

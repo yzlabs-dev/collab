@@ -1,4 +1,5 @@
 import { app } from './app';
+import { applySecurityHeaders } from './middleware/security-headers';
 import { cronHandlers } from './cron';
 import type { Env } from './env';
 import { queueHandlers } from './queues';
@@ -9,7 +10,14 @@ export default {
     if (pathname === '/api' || pathname.startsWith('/api/')) {
       return app.fetch(request, env, ctx);
     }
-    // Static assets are wired in T007. Until then, non-API paths are not served.
+    if (env.ASSETS) {
+      // In production the assets layer serves these before the Worker is
+      // invoked (run_worker_first is limited to /api/*). This fallback keeps
+      // direct Worker invocations (tests, service bindings) working.
+      const response = await env.ASSETS.fetch(request);
+      return applySecurityHeaders(response, env.APP_ORIGIN);
+    }
+
     return new Response('Not Found', {
       status: 404,
       headers: { 'content-type': 'text/plain; charset=utf-8' },

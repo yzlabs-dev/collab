@@ -7,7 +7,18 @@ export default defineConfig({
   plugins: [
     cloudflareTest({
       wrangler: { configPath: './wrangler.jsonc' },
-      miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+      miniflare: {
+        bindings: { TEST_MIGRATIONS: migrations },
+        assets: {
+          directory: './test/fixtures/assets',
+          binding: 'ASSETS',
+          run_worker_first: ['/api/*'],
+          assetConfig: {
+            html_handling: 'auto-trailing-slash',
+            not_found_handling: 'single-page-application',
+          },
+        },
+      },
     }),
   ],
   test: {

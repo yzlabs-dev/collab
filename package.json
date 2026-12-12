@@ -14,13 +14,14 @@
     "test:api": "pnpm --filter @collab/api --if-present test",
     "test:web": "pnpm --filter @collab/web --if-present test",
     "e2e": "pnpm --filter @collab/e2e test:e2e",
-    "build": "pnpm -r --if-present build",
+    "build": "pnpm --filter @collab/shared build && pnpm --filter @collab/web build && pnpm --filter @collab/api build && pnpm --filter @collab/api check:bundle",
     "db:generate": "pnpm --filter @collab/api db:generate",
     "db:migrate:local": "pnpm --filter @collab/api db:migrate:local",
     "openapi:snapshot": "tsx scripts/ci/openapi-snapshot.ts",
     "check:bundle": "node scripts/ci/check-no-test-routes.mjs",
     "test:scripts": "node --test scripts/ci/*.test.mjs",
-    "test:coverage": "pnpm --filter @collab/api test:coverage"
+    "test:coverage": "pnpm --filter @collab/api test:coverage",
+    "dev": "pnpm --filter @collab/shared build && pnpm --filter @collab/web build && pnpm --parallel --filter @collab/api --filter @collab/web dev"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
