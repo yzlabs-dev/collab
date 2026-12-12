@@ -20,8 +20,8 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T016 | Account, profile and devices | T010, T015 | done | |
 | T017 | Admin members and invites UI | T013, T015 | done | |
 | T018 | Rate limiting and security headers | T010 | todo | |
-| T019 | Activity events and event bus | T003, T005 | todo | |
-| T020 | Policy module, projects and membership API | T010, T019 | todo | |
+| T019 | Activity events and event bus | T003, T005 | done | |
+| T020 | Policy module, projects and membership API | T010, T019 | done | |
 | T021 | Milestones API | T020 | todo | |
 | T022 | Tasks API | T021 | todo | |
 | T023 | Task comments API | T022 | todo | |

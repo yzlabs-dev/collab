@@ -1,5 +1,6 @@
 import type { Env } from '../env';
 import { emailQueueHandler } from './email';
+import { eventsQueueHandler } from './events';
 
 export type QueueHandler = (batch: MessageBatch, env: Env, ctx: ExecutionContext) => Promise<void>;
 
@@ -8,5 +9,6 @@ export type QueueHandler = (batch: MessageBatch, env: Env, ctx: ExecutionContext
  * here; unknown queues are acknowledged without work.
  */
 export const queueHandlers: Record<string, QueueHandler> = {
+  'collab-events': eventsQueueHandler,
   'collab-email': emailQueueHandler,
 };

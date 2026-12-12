@@ -1,4 +1,5 @@
 import type { Env } from '../env';
+import { retryUnprocessedActivity } from './activity-retry';
 
 export type CronHandler = (
   controller: ScheduledController,
@@ -10,4 +11,8 @@ export type CronHandler = (
  * Cron registry keyed by the cron expression. Later tasks register handlers
  * here; unregistered schedules do nothing.
  */
-export const cronHandlers: Record<string, CronHandler> = {};
+export const cronHandlers: Record<string, CronHandler> = {
+  '0 * * * *': async (_controller, env) => {
+    await retryUnprocessedActivity(env);
+  },
+};

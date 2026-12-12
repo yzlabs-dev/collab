@@ -105,6 +105,78 @@ export type OauthIdentityRow = typeof oauthIdentities.$inferSelect;
 export type InviteRow = typeof invites.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 
+export const projects = sqliteTable(
+  'projects',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    status: text('status', { enum: ['active', 'archived'] })
+      .notNull()
+      .default('active'),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    archivedAt: integer('archived_at'),
+  },
+  (table) => [check('projects_status_check', sql`${table.status} in ('active', 'archived')`)],
+);
+
+export const projectMembers = sqliteTable(
+  'project_members',
+  {
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    addedBy: text('added_by')
+      .notNull()
+      .references(() => users.id),
+    addedAt: integer('added_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.userId] }),
+    index('ix_project_members_user').on(table.userId),
+  ],
+);
+
+export type ProjectRow = typeof projects.$inferSelect;
+export type ProjectMemberRow = typeof projectMembers.$inferSelect;
+
+// Activity events: the internal "something happened" record. `project_id` gets
+// its foreign key when the projects table lands in T020.
+export const activityEvents = sqliteTable(
+  'activity_events',
+  {
+    id: text('id').primaryKey(),
+    type: text('type').notNull(),
+    actorId: text('actor_id').references(() => users.id),
+    projectId: text('project_id'),
+    entityType: text('entity_type').notNull(),
+    entityId: text('entity_id').notNull(),
+    audience: text('audience', { enum: ['project', 'user', 'admins'] }).notNull(),
+    audienceUserId: text('audience_user_id').references(() => users.id),
+    payload: text('payload').notNull().default('{}'),
+    createdAt: integer('created_at').notNull(),
+    processedAt: integer('processed_at'),
+  },
+  (table) => [
+    check('activity_audience_check', sql`${table.audience} in ('project', 'user', 'admins')`),
+    check(
+      'activity_user_audience_check',
+      sql`${table.audience} <> 'user' or ${table.audienceUserId} is not null`,
+    ),
+    index('ix_activity_project').on(table.projectId, table.id),
+    index('ix_activity_user').on(table.audienceUserId, table.id),
+  ],
+);
+
+export type ActivityEventRow = typeof activityEvents.$inferSelect;
+
 // Chat containers. Only the channel tables land now (T011); messages arrive in
 // T040. `channels.project_id` gets its foreign key when T020 creates `projects`;
 // SQLite cannot reference a table that does not exist yet.
