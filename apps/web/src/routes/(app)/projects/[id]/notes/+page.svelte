@@ -1,5 +1,15 @@
 <script lang="ts">
-  import ComingSoon from '$lib/features/projects/ComingSoon.svelte';
+  import NotesWorkspace from '$lib/features/notes/NotesWorkspace.svelte';
+  import { PROJECT_CONTEXT } from '$lib/features/projects/context';
+  import type { ProjectDto } from '@collab/shared';
+  import { getContext } from 'svelte';
+
+  const { project } = getContext<{
+    project: ProjectDto | null;
+    refresh(): Promise<void>;
+  }>(PROJECT_CONTEXT);
 </script>
 
-<ComingSoon title="Notes" />
+{#if project}
+  <NotesWorkspace scope="project" projectId={project.id} readOnly={project.status === 'archived'} />
+{/if}
