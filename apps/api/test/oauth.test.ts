@@ -34,8 +34,21 @@ function testEnv(): Env {
   return { ...bindings, Q_EMAIL: queue } as Env;
 }
 
+let requestCount = 0;
+
 function call(env: Env, path: string, init: RequestInit = {}) {
-  return app.fetch(new Request(`${origin}${path}`, init), env, ctx);
+  // T018 rate limits auth endpoints per client IP. Give each test request its
+  // own simulated IP so this suite exercises OAuth, not the limiter (which has
+  // its own tests in test/rate-limit.test.ts).
+  requestCount += 1;
+  const headers = new Headers(init.headers);
+  if (!headers.has('cf-connecting-ip')) {
+    headers.set(
+      'cf-connecting-ip',
+      `198.18.${Math.floor(requestCount / 250)}.${requestCount % 250}`,
+    );
+  }
+  return app.fetch(new Request(`${origin}${path}`, { ...init, headers }), env, ctx);
 }
 
 function setCookies(response: Response): string[] {
