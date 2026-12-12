@@ -1,7 +1,8 @@
 <!--
   ChannelList: grouped navigation for DMs, workspace channels, project channels
-  and the (stub) side-chat group. Unread and mention badges come from
-  GET /channels and live `unread.updated` frames.
+  and side chats nested under their parent label. Unread and mention badges are
+  capped at 99+ and come from GET /channels plus live `unread.updated` frames.
+  Archived side chats stay hidden until "Show archived" is checked.
   Keyboard: links and buttons are native; Projects is a <details> disclosure.
 -->
 <script lang="ts">
@@ -40,10 +41,20 @@
     channels: ChannelDto[];
   }
 
+  interface SideChatGroup {
+    id: string;
+    label: string;
+    channels: ChannelDto[];
+  }
+
+  let showArchived = $state(false);
+
   const visible = $derived(
     channels.filter(
       (channel) =>
-        (channel.archivedAt === null || channel.id === selectedId) &&
+        (channel.archivedAt === null ||
+          channel.id === selectedId ||
+          (channel.kind === 'side' && showArchived)) &&
         (scope === 'all' || channel.projectId === projectId),
     ),
   );
@@ -64,6 +75,41 @@
   );
   const groupChannels = $derived(
     visible.filter((channel) => channel.kind === 'project' && channel.projectId !== null),
+  );
+
+  const sideChatGroups = $derived.by(() => {
+    const groups: Record<string, SideChatGroup> = {};
+    for (const channel of visible) {
+      if (channel.kind !== 'side') continue;
+      const parent = channel.parent;
+      const id = parent
+        ? `${parent.type}:${parent.id}`
+        : `unknown:${channel.parentId ?? channel.id}`;
+      const group = groups[id] ?? {
+        id,
+        label: parent?.title ?? 'Side chat',
+        channels: [],
+      };
+      group.channels = [...group.channels, channel];
+      groups[id] = group;
+    }
+    return Object.values(groups)
+      .map((group): SideChatGroup => ({
+        ...group,
+        channels: group.channels.toSorted((left, right) =>
+          channelDisplayName(left, viewerId).localeCompare(channelDisplayName(right, viewerId)),
+        ),
+      }))
+      .toSorted((left, right) => left.label.localeCompare(right.label));
+  });
+
+  const archivedSideChatCount = $derived(
+    channels.filter(
+      (channel) =>
+        channel.kind === 'side' &&
+        channel.archivedAt !== null &&
+        (scope === 'all' || channel.projectId === projectId),
+    ).length,
   );
 
   const projectGroups = $derived.by(() => {
@@ -171,7 +217,7 @@
       {/if}
     </section>
 
-    {#if scope === 'all'}
+    {#if scope === 'all' || projectId}
       <details open class="group">
         <summary
           class="flex min-h-9 cursor-pointer list-none items-center justify-between rounded-md px-1 text-xs font-semibold tracking-wide text-text-muted uppercase hover:text-text"
@@ -196,17 +242,42 @@
           </div>
         {/if}
       </details>
+    {/if}
 
-      <section aria-labelledby="side-chats-heading">
+    <section aria-labelledby="side-chats-heading">
+      <div class="flex items-center justify-between gap-2 px-1">
         <h2
           id="side-chats-heading"
-          class="px-1 text-xs font-semibold tracking-wide text-text-muted uppercase"
+          class="text-xs font-semibold tracking-wide text-text-muted uppercase"
         >
           Side chats
         </h2>
-        <p class="px-1 py-1 text-sm text-text-muted">Side chats arrive in a later update.</p>
-      </section>
-    {/if}
+        {#if archivedSideChatCount > 0}
+          <label class="flex min-h-9 items-center gap-1.5 text-xs text-text-muted">
+            <input type="checkbox" class="size-3.5 accent-accent" bind:checked={showArchived} />
+            Show archived
+          </label>
+        {/if}
+      </div>
+      {#if sideChatGroups.length === 0}
+        <p class="px-1 py-1 text-sm text-text-muted">No side chats yet.</p>
+      {:else}
+        <div class="mt-1 space-y-2">
+          {#each sideChatGroups as group (group.id)}
+            <div>
+              <h3 class="truncate px-1 text-sm font-medium text-text" title={group.label}>
+                {group.label}
+              </h3>
+              <ul class="ml-2 list-none space-y-0.5 border-l border-border pl-1">
+                {#each group.channels as channel (channel.id)}
+                  {@render channelLink(channel)}
+                {/each}
+              </ul>
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </section>
   </div>
 
   <label
@@ -231,7 +302,10 @@
       class="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-text-muted hover:bg-surface-raised hover:text-text aria-[current=page]:bg-surface-raised aria-[current=page]:text-text"
     >
       <span class="min-w-0 flex-1 truncate">
-        {channel.kind === 'dm' ? '' : '#'}{channelDisplayName(channel, viewerId)}
+        {channel.kind === 'dm' || channel.kind === 'side' ? '' : '#'}{channelDisplayName(
+          channel,
+          viewerId,
+        )}
         {#if channel.archivedAt !== null}
           <span class="ml-1 text-xs text-warning">(archived)</span>
         {/if}

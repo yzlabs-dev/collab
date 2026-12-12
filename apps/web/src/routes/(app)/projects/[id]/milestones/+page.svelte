@@ -15,13 +15,14 @@
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
   import Textarea from '$lib/components/ui/Textarea.svelte';
   import Toast from '$lib/components/ui/Toast.svelte';
+  import SideChatsDialog from '$lib/features/chat/sidechats/SideChatsDialog.svelte';
   import { projectsApi } from '$lib/features/projects/api';
   import { PROJECT_CONTEXT } from '$lib/features/projects/context';
   import { session } from '$lib/stores/session.svelte';
   import type { MilestoneDto, ProjectDto } from '@collab/shared';
   import { resolve } from '$app/paths';
   import { getContext, onMount } from 'svelte';
-  import { Flag, GripVertical, Pencil, Trash2 } from 'lucide-svelte';
+  import { Flag, GripVertical, MessageSquare, Pencil, Trash2 } from 'lucide-svelte';
 
   const { project } = getContext<{
     project: ProjectDto | null;
@@ -38,6 +39,8 @@
   let createOpen = $state(false);
   let editOpen = $state(false);
   let deleteOpen = $state(false);
+  let chatOpen = $state(false);
+  let chatTarget = $state<MilestoneDto | null>(null);
   let editing = $state<MilestoneDto | null>(null);
   let deleting = $state<MilestoneDto | null>(null);
   let formTitle = $state('');
@@ -179,6 +182,11 @@
   function openDelete(milestone: MilestoneDto): void {
     deleting = milestone;
     deleteOpen = true;
+  }
+
+  function openChat(milestone: MilestoneDto): void {
+    chatTarget = milestone;
+    chatOpen = true;
   }
 
   async function remove(): Promise<void> {
@@ -402,6 +410,12 @@
                     triggerLabel={`Reorder ${milestone.title}`}
                     items={reorderItems(milestone)}
                   />
+                  <IconButton
+                    label={`Chat about ${milestone.title}`}
+                    onclick={() => openChat(milestone)}
+                  >
+                    <MessageSquare size={16} aria-hidden="true" />
+                  </IconButton>
                   {#if !readOnly}
                     <IconButton
                       label={`Edit ${milestone.title}`}
@@ -501,3 +515,13 @@
     </Button>
   </div>
 </Dialog>
+
+{#if chatTarget}
+  <SideChatsDialog
+    bind:open={chatOpen}
+    parentType="milestone"
+    parentId={chatTarget.id}
+    parentTitle={chatTarget.title}
+    {readOnly}
+  />
+{/if}

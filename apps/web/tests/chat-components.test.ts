@@ -11,7 +11,7 @@ import { expectNoViolations } from './a11y';
 const viewer = 'user-me';
 
 function member(userId: string, name: string): ChannelMemberSummary {
-  return { userId, name, avatarUrl: null, joinedAt: 1, muted: false };
+  return { userId, name, avatarUrl: null, joinedAt: 1, muted: false, lastReadMessageId: null };
 }
 
 function channel(overrides: Partial<ChannelDto> = {}): ChannelDto {
@@ -23,6 +23,7 @@ function channel(overrides: Partial<ChannelDto> = {}): ChannelDto {
     topic: 'Team-wide updates',
     parentType: null,
     parentId: null,
+    parent: null,
     createdBy: 'user-1',
     createdAt: 1,
     updatedAt: 1,
@@ -76,7 +77,7 @@ afterEach(() => {
 });
 
 describe('ChannelList', () => {
-  it('groups channels, shows unread/mention badges and the side-chat stub', async () => {
+  it('groups channels, shows unread/mention badges and the side-chat group', async () => {
     const user = userEvent.setup();
     const onNewChannel = vi.fn();
     const { container } = render(ChannelList, {
@@ -110,7 +111,7 @@ describe('ChannelList', () => {
     expect(screen.getByRole('heading', { name: 'Workspace channels' })).toBeVisible();
     expect(screen.getByText('Projects')).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Side chats' })).toBeVisible();
-    expect(screen.getByText('Side chats arrive in a later update.')).toBeVisible();
+    expect(screen.getByText('No side chats yet.')).toBeVisible();
     expect(screen.getByText('3 unread messages, 1 mention')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Maria/ })).toHaveAttribute('href', '/chat/dm-1');
     expect(screen.getByRole('link', { name: /general/ })).toHaveAttribute('aria-current', 'page');
@@ -119,6 +120,47 @@ describe('ChannelList', () => {
     await user.click(screen.getByRole('button', { name: 'New channel' }));
     expect(onNewChannel).toHaveBeenCalledOnce();
     await expectNoViolations(container);
+  });
+
+  it('nests side chats under their parent and hides archived ones until asked', async () => {
+    const user = userEvent.setup();
+    render(ChannelList, {
+      props: {
+        channels: [
+          channel({
+            id: 'side-1',
+            kind: 'side',
+            name: 'Launch task',
+            parentType: 'task',
+            parentId: 'task-1',
+            parent: { type: 'task', id: 'task-1', title: 'Launch task' },
+          }),
+          channel({
+            id: 'side-2',
+            kind: 'side',
+            name: 'Old side chat',
+            parentType: 'task',
+            parentId: 'task-1',
+            parent: { type: 'task', id: 'task-1', title: 'Launch task' },
+            archivedAt: 5,
+          }),
+        ],
+        viewerId: viewer,
+        hrefFor: (item) => `/chat/${item.id}`,
+        onNewChannel: vi.fn(),
+        onNewDm: vi.fn(),
+      },
+    });
+
+    expect(screen.getByRole('heading', { name: 'Launch task' })).toBeVisible();
+    expect(screen.getByRole('link', { name: /Launch task/ })).toHaveAttribute(
+      'href',
+      '/chat/side-1',
+    );
+    expect(screen.queryByRole('link', { name: /Old side chat/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('Show archived'));
+    expect(screen.getByRole('link', { name: /Old side chat/ })).toBeVisible();
   });
 });
 

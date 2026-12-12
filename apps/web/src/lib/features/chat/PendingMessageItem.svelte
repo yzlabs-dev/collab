@@ -4,8 +4,8 @@
 -->
 <script lang="ts">
   import Avatar from '$lib/components/ui/Avatar.svelte';
-  import MarkdownView from '$lib/markdown/MarkdownView.svelte';
   import type { PendingMessage } from '$lib/stores/messages.svelte';
+  import MentionBody from './mentions/MentionBody.svelte';
   import { formatMessageTime } from './format';
   import AttachmentList from './attachments/AttachmentList.svelte';
 
@@ -14,6 +14,7 @@
     authorName: string;
     authorAvatar?: string | null;
     showHeader: boolean;
+    viewerId?: string;
     onretry: () => void;
   }
 
@@ -22,6 +23,7 @@
     authorName,
     authorAvatar = null,
     showHeader,
+    viewerId = '',
     onretry,
   }: PendingMessageItemProps = $props();
 </script>
@@ -48,7 +50,7 @@
           </time>
         </div>
       {/if}
-      <MarkdownView markdown={pending.body} class="mt-0.5 text-sm" />
+      <MentionBody body={pending.body} {viewerId} class="mt-0.5 text-sm" />
       <AttachmentList attachments={pending.attachments} />
       {#if pending.status === 'failed'}
         <p role="alert" class="mt-1 text-sm text-danger">

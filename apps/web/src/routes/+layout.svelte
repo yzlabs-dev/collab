@@ -1,5 +1,9 @@
 <script lang="ts">
   import '../app.css';
+  import '$lib/features/pwa/install.svelte';
+  import OfflineBanner from '$lib/features/pwa/OfflineBanner.svelte';
+  import UpdateToast from '$lib/features/pwa/UpdateToast.svelte';
+  import { connectivity } from '$lib/features/pwa/connectivity.svelte';
   import { initTheme } from '$lib/stores/theme.svelte';
   import { onMount, type Snippet } from 'svelte';
 
@@ -15,4 +19,12 @@
   Skip to content
 </a>
 
+{#if !connectivity.online}
+  <div class="sticky top-0 z-50 px-3 py-2">
+    <OfflineBanner />
+  </div>
+{/if}
+
 {@render children()}
+
+<UpdateToast />

@@ -10,6 +10,7 @@ class ProjectsStore {
 
   async load(force = false): Promise<ProjectDto[]> {
     if (this.loaded && !force) return this.items;
+    if (this.loading) return this.items;
     this.loading = true;
     this.error = '';
     try {

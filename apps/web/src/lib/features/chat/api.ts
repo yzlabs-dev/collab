@@ -51,6 +51,12 @@ export const chatApi = {
   joinChannel(id: string): Promise<ChannelDto> {
     return apiJson<ChannelDto>(`${base}/channels/${id}/join`, { method: 'POST' });
   },
+  markChannelRead(channelId: string, messageId: string): Promise<void> {
+    return apiVoid(`${base}/channels/${channelId}/read`, {
+      method: 'POST',
+      body: JSON.stringify({ messageId }),
+    });
+  },
   getOrCreateDm(userId: string): Promise<ChannelDto> {
     return apiJson<ChannelDto>(`${base}/dms`, {
       method: 'POST',

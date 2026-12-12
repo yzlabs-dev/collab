@@ -133,6 +133,16 @@ export function rateLimit(
   const storeFor = options.store ?? ((env: Env) => env.KV);
 
   return async (c, next) => {
+    // Local development reuses one admin across every page and E2E journey;
+    // enforcing the production bucket there only makes the harness flaky.
+    // Production and test environments keep the real limits.
+    if (
+      c.env.ENVIRONMENT === 'development' &&
+      c.env.RATE_LIMIT_BYPASS === 'true' &&
+      !options.store
+    ) {
+      return next();
+    }
     const decision = await consumeRateLimit(
       storeFor(c.env),
       preset,

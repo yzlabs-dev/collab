@@ -1,8 +1,16 @@
 /// <reference types="@sveltejs/kit" />
 
+import { base, build, files, version } from '$service-worker';
+import {
+  classifyRequest,
+  isSkipWaitingMessage,
+  shellCacheName,
+  staleShellCaches,
+} from '$lib/features/pwa/sw-routing';
+
 /**
- * Push handling. T070 extends this file with PWA caching and install support.
- * The service worker never caches API responses (`AGENTS.md`).
+ * Push handling plus the PWA app-shell cache. The service worker never caches
+ * API responses, uploads, downloads or previews (`AGENTS.md`).
  */
 
 interface PushPayload {
@@ -35,12 +43,97 @@ interface MinimalServiceWorker {
   location: Location;
   registration: ServiceWorkerRegistration;
   clients: Clients;
+  skipWaiting(): Promise<void>;
   addEventListener(type: string, listener: (event: Event) => void): void;
+}
+
+interface FetchEventLike extends Event {
+  request: Request;
+  respondWith(response: Promise<Response>): void;
+  waitUntil(promise: Promise<unknown>): void;
+}
+
+interface ExtendableEventLike extends Event {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
+interface MessageEventLike extends Event {
+  data: unknown;
 }
 
 const sw = self as unknown as MinimalServiceWorker;
 const ICON = '/icons/icon-192.png';
 const BADGE = '/icons/badge-72.png';
+
+const SHELL_CACHE = shellCacheName(version);
+const SHELL_FALLBACK = `${base.replace(/\/$/, '')}/index.html`;
+const PRECACHE_URLS: readonly string[] = [...new Set([...build, ...files])];
+const PRECACHED = new Set(PRECACHE_URLS);
+
+/**
+ * Cache a response without its transfer encoding. The Cache API stores the
+ * decoded body, so keeping `content-encoding: gzip` would make the browser try
+ * to decode it twice and reject the cached shell.
+ */
+async function cacheAsset(cache: Cache, url: string): Promise<void> {
+  try {
+    const response = await fetch(url, { cache: 'reload' });
+    if (!response.ok) return;
+    const headers = new Headers(response.headers);
+    headers.delete('content-encoding');
+    headers.delete('content-length');
+    await cache.put(
+      url,
+      new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      }),
+    );
+  } catch {
+    // A single missing asset must not fail the install; the shell still works.
+  }
+}
+
+/** Cache the build, static files and the SPA entry document (used offline). */
+async function precacheShell(): Promise<void> {
+  const cache = await caches.open(SHELL_CACHE);
+  const urls = [...new Set([...PRECACHE_URLS, SHELL_FALLBACK, `${base}/`])];
+  await Promise.all(urls.map((url) => cacheAsset(cache, url)));
+}
+
+async function matchShell(): Promise<Response | undefined> {
+  const cache = await caches.open(SHELL_CACHE);
+  return (await cache.match(SHELL_FALLBACK, { ignoreSearch: true })) ?? cache.match(`${base}/`);
+}
+
+async function handleNavigation(event: FetchEventLike): Promise<Response> {
+  try {
+    return await fetch(event.request);
+  } catch {
+    try {
+      const cached = await matchShell();
+      if (cached) return cached;
+    } catch {
+      // Fall through to a readable response rather than failing the navigation.
+    }
+    return new Response('You are offline and the app shell is not cached yet.', {
+      status: 503,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
+  }
+}
+
+async function handlePrecache(request: Request): Promise<Response> {
+  const cache = await caches.open(SHELL_CACHE);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  if (cached) return cached;
+  try {
+    return await fetch(request);
+  } catch {
+    return Response.error();
+  }
+}
 
 function readPayload(event: PushEventLike): PushPayload | null {
   let value: unknown;
@@ -191,4 +284,35 @@ async function resubscribe(event: PushSubscriptionChangeEventLike): Promise<void
 sw.addEventListener('pushsubscriptionchange', (event) => {
   const change = event as PushSubscriptionChangeEventLike;
   change.waitUntil(resubscribe(change));
+});
+
+sw.addEventListener('install', (event) => {
+  // Never skipWaiting here: the page asks the waiting worker to activate only
+  // after the user chooses Reload in the update toast.
+  (event as ExtendableEventLike).waitUntil(precacheShell());
+});
+
+sw.addEventListener('activate', (event) => {
+  (event as ExtendableEventLike).waitUntil(
+    (async () => {
+      const names = await caches.keys();
+      await Promise.all(staleShellCaches(names, SHELL_CACHE).map((name) => caches.delete(name)));
+      await sw.clients.claim();
+    })(),
+  );
+});
+
+sw.addEventListener('fetch', (event) => {
+  const fetchEvent = event as FetchEventLike;
+  const route = classifyRequest(fetchEvent.request, PRECACHED, sw.location.origin);
+  if (route === 'passthrough') return;
+  fetchEvent.respondWith(
+    route === 'navigation' ? handleNavigation(fetchEvent) : handlePrecache(fetchEvent.request),
+  );
+});
+
+sw.addEventListener('message', (event) => {
+  if (isSkipWaitingMessage((event as MessageEventLike).data)) {
+    void sw.skipWaiting();
+  }
 });

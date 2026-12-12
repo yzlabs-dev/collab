@@ -1,4 +1,5 @@
 import { goto } from '$app/navigation';
+import { mentionResolveCache } from '$lib/features/chat/mentions/cache.svelte';
 import { channels } from '$lib/stores/channels.svelte';
 import { messages } from '$lib/stores/messages.svelte';
 import { ws, type WsClient } from '$lib/ws/client';
@@ -16,6 +17,10 @@ export function startChatRealtime(client: WsClient = ws): void {
 
   client.on('ready', () => {
     void catchUp();
+  });
+
+  client.on('channel.updated', () => {
+    mentionResolveCache.clear();
   });
 
   client.on('sessionRevoked', () => {

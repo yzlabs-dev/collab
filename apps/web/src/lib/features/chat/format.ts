@@ -39,6 +39,9 @@ export function channelDisplayName(channel: ChannelDto, viewerId: string): strin
     if (others.length === 0) return 'Direct message';
     return others.map((member) => member.name).join(', ');
   }
+  if (channel.kind === 'side' && !channel.name?.trim()) {
+    return channel.parent?.title ?? 'Side chat';
+  }
   return channel.name?.trim() || 'Untitled channel';
 }
 

@@ -1,5 +1,5 @@
 import { AppError, createIdGenerator, type PushSubscriptionInput } from '@collab/shared';
-import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import { createDb } from '../db/client';
 import { pushSubscriptions, type PushSubscriptionRow } from '../db/schema';
 import type { Env } from '../env';
@@ -123,6 +123,42 @@ export async function activePushSubscriptions(
     .from(pushSubscriptions)
     .where(and(eq(pushSubscriptions.userId, userId), isNull(pushSubscriptions.disabledAt)))
     .all();
+}
+
+/**
+ * Subscribed devices shown in notification settings. Never exposes endpoints
+ * or keys; `current` marks the device making the request.
+ */
+export interface PushSubscriptionSummary {
+  id: string;
+  userAgent: string | null;
+  createdAt: number;
+  current: boolean;
+}
+
+export async function listPushSubscriptions(
+  env: Env,
+  userId: string,
+  sessionId: string,
+): Promise<PushSubscriptionSummary[]> {
+  const rows = await createDb(env.DB)
+    .select({
+      id: pushSubscriptions.id,
+      userAgent: pushSubscriptions.userAgent,
+      createdAt: pushSubscriptions.createdAt,
+      sessionId: pushSubscriptions.sessionId,
+    })
+    .from(pushSubscriptions)
+    .where(and(eq(pushSubscriptions.userId, userId), isNull(pushSubscriptions.disabledAt)))
+    .orderBy(desc(pushSubscriptions.createdAt))
+    .all();
+
+  return rows.map((row) => ({
+    id: row.id,
+    userAgent: row.userAgent,
+    createdAt: row.createdAt,
+    current: row.sessionId === sessionId,
+  }));
 }
 
 export interface TestPushDeps {

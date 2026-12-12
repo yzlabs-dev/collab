@@ -8,6 +8,8 @@
   import Button from '$lib/components/ui/Button.svelte';
   import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
+  import OfflineBanner from '$lib/features/pwa/OfflineBanner.svelte';
+  import { connectivity } from '$lib/features/pwa/connectivity.svelte';
   import { channels } from '$lib/stores/channels.svelte';
   import { channelDisplayName } from './format';
   import { session } from '$lib/stores/session.svelte';
@@ -15,12 +17,13 @@
   import { resolve } from '$app/paths';
   import { goto } from '$app/navigation';
   import { MessageSquare } from 'lucide-svelte';
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import BrowseChannelsDialog from './BrowseChannelsDialog.svelte';
   import ChannelList from './ChannelList.svelte';
   import Conversation from './Conversation.svelte';
   import NewChannelDialog from './NewChannelDialog.svelte';
   import NewDmDialog from './NewDmDialog.svelte';
+  import { applyChatTitleBadge, chatUnreadTotal } from './read/badges';
   import { startChatRealtime } from './realtime';
 
   export interface ChatWorkspaceProps {
@@ -52,9 +55,17 @@
   let resolving = $state(false);
   let resolvingId = '';
 
+  $effect(() => {
+    applyChatTitleBadge(chatUnreadTotal(channels.items));
+  });
+
+  onDestroy(() => applyChatTitleBadge(0));
+
   onMount(() => {
     startChatRealtime();
-    void channels.load();
+    // A project chat must fetch its project channels even when the workspace
+    // list was loaded earlier in the same session.
+    void channels.load(Boolean(projectId), projectId ?? undefined);
 
     const onState = ({ state }: { state: string }): void => {
       if (state === 'open' || state === 'idle') {
@@ -120,13 +131,8 @@
 </script>
 
 <div class="space-y-3">
-  {#if offline}
-    <p
-      role="status"
-      class="rounded-md border border-warning bg-surface-raised px-3 py-2 text-sm text-text"
-    >
-      You are offline. Messages will send when the connection returns.
-    </p>
+  {#if offline && connectivity.online}
+    <OfflineBanner message="You are offline. Messages will send when the connection returns." />
   {/if}
   {#if connectionError}
     <p role="alert" class="rounded-md border border-danger bg-surface-raised px-3 py-2 text-sm">

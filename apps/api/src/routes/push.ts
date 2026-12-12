@@ -2,6 +2,7 @@ import {
   AppError,
   PushSubscriptionInput,
   PushSubscriptionDto,
+  PushSubscriptionSummaryDto,
   PushTestResultDto,
   VapidPublicKeyDto,
 } from '@collab/shared';
@@ -9,11 +10,20 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { auth } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
 import { readVapidPublicKey } from '../lib/push/config';
-import { registerPushSubscription, removePushSubscription, sendTestPush } from '../services/push';
+import {
+  listPushSubscriptions,
+  registerPushSubscription,
+  removePushSubscription,
+  sendTestPush,
+} from '../services/push';
+import { deviceLabel } from './me-sessions';
 import type { RouteRegistrar } from './types';
 
 const VapidKeySchema = z.object(VapidPublicKeyDto.shape).openapi('VapidPublicKeyDto');
 const SubscriptionSchema = z.object(PushSubscriptionDto.shape).openapi('PushSubscriptionDto');
+const SubscriptionSummarySchema = z
+  .object(PushSubscriptionSummaryDto.shape)
+  .openapi('PushSubscriptionSummaryDto');
 const TestResultSchema = z.object(PushTestResultDto.shape).openapi('PushTestResultDto');
 const SubscriptionBody = z.object(PushSubscriptionInput.shape).openapi('PushSubscriptionInput');
 const IdParam = z.object({ id: z.string().min(1) });
@@ -37,6 +47,19 @@ const vapidKeyRoute = createRoute({
       content: { 'application/json': { schema: VapidKeySchema } },
     },
     404: { description: 'Push is not configured on this deployment' },
+  },
+});
+
+const listSubscriptionsRoute = createRoute({
+  method: 'get',
+  path: '/push/subscriptions',
+  tags: ['push'],
+  summary: "List the current user's subscribed devices",
+  responses: {
+    200: {
+      description: 'Active subscriptions, newest first',
+      content: { 'application/json': { schema: z.array(SubscriptionSummarySchema) } },
+    },
   },
 });
 
@@ -99,6 +122,14 @@ export const registerPushRoutes: RouteRegistrar = (app) => {
       throw new AppError('not_found', 'Push is not configured');
     }
     return c.json({ publicKey }, 200);
+  });
+
+  app.openapi(listSubscriptionsRoute, async (c) => {
+    const rows = await listPushSubscriptions(c.env, c.var.user.id, c.var.session.id);
+    return c.json(
+      rows.map((row) => ({ ...row, deviceLabel: deviceLabel(row.userAgent) })),
+      200,
+    );
   });
 
   app.openapi(subscribeRoute, async (c) => {

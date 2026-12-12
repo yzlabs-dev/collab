@@ -1,8 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "collab-api",
+  // Top-level configuration is local development only. Production is the
+  // `production` environment below and deploys as `collab-api`. Keeping a
+  // different local name makes an accidental `wrangler deploy` without
+  // `--env production` unable to overwrite the production Worker.
+  "name": "collab-api-local",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-12",
+  // Keep the workers.dev and preview URLs off: production is the custom domain
+  // only, and preview URLs would bypass the origin configured for cookies/CSRF.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Workers Logs is enabled by default for new Workers; set it explicitly so a
+  // redeploy cannot silently turn observability off. Retention is 7 days.
+  "observability": { "enabled": true },
   "dev": {
     "port": 8787,
   },
@@ -13,6 +24,8 @@
     "APP_NAME": "collab",
     "ENVIRONMENT": "development",
     "ESCALATION_DELAY_MINUTES": "10",
+    // Local dev/E2E reuse one admin; production never sets this.
+    "RATE_LIMIT_BYPASS": "true",
   },
   // Static SPA built by apps/web. The Worker runs first only for /api/*; all
   // other paths are served by the assets layer with SPA fallback to index.html.
@@ -56,9 +69,26 @@
       { "binding": "Q_EMAIL", "queue": "collab-email" },
     ],
     "consumers": [
-      { "queue": "collab-events", "max_batch_size": 10, "max_batch_timeout": 5 },
-      { "queue": "collab-push", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 5 },
-      { "queue": "collab-email", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3 },
+      {
+        "queue": "collab-events",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "dead_letter_queue": "collab-events-dlq",
+      },
+      {
+        "queue": "collab-push",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 5,
+        "dead_letter_queue": "collab-push-dlq",
+      },
+      {
+        "queue": "collab-email",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "dead_letter_queue": "collab-email-dlq",
+      },
     ],
   },
   // Durable Objects: one `UserDO` per user and one `ChannelDO` per channel.
@@ -71,4 +101,79 @@
     ],
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChannelDO", "UserDO"] }],
+
+  // Production. Deploy with `wrangler deploy --env production` and set
+  // production secrets with `wrangler secret put <NAME> --env production`.
+  // Bindings are not inherited by Wrangler environments, so they are repeated
+  // here deliberately. Placeholder values are filled in by following
+  // docs/RUNBOOK.md §1; the deploy workflow refuses to run while they remain.
+  "env": {
+    "production": {
+      // Production Worker name. The top-level name is local-only; this is the
+      // deployed Worker that owns the custom domain and resources.
+      "name": "collab-api",
+      "vars": {
+        "APP_ORIGIN": "https://collab.yzlabs.dev",
+        "APP_NAME": "collab",
+        // Required. Without it the OpenAPI document is public and the test
+        // OAuth overrides are honoured (docs/RUNBOOK.md §6).
+        "ENVIRONMENT": "production",
+        "BOOTSTRAP_ADMIN_EMAIL": "REPLACE_WITH_ADMIN_GOOGLE_EMAIL",
+        "GOOGLE_CLIENT_ID": "REPLACE_WITH_GOOGLE_CLIENT_ID",
+        "EMAIL_FROM": "notifications@yzlabs.dev",
+        "EMAIL_REPLY_TO": "REPLACE_WITH_ADMIN_EMAIL",
+        "VAPID_PUBLIC_KEY": "REPLACE_WITH_VAPID_PUBLIC_KEY",
+        "VAPID_SUBJECT": "mailto:REPLACE_WITH_ADMIN_EMAIL",
+        "ESCALATION_DELAY_MINUTES": "10",
+      },
+      // A Custom Domain attaches `collab.yzlabs.dev` and its certificate. Only
+      // this exact hostname is served; see docs/RUNBOOK.md §2.
+      "routes": [{ "pattern": "collab.yzlabs.dev", "custom_domain": true }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "collab",
+          "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+          "migrations_dir": "drizzle",
+        },
+      ],
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "collab-files" }],
+      "kv_namespaces": [{ "binding": "KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }],
+      "queues": {
+        "producers": [
+          { "binding": "Q_EVENTS", "queue": "collab-events" },
+          { "binding": "Q_PUSH", "queue": "collab-push" },
+          { "binding": "Q_EMAIL", "queue": "collab-email" },
+        ],
+        "consumers": [
+          {
+            "queue": "collab-events",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "dead_letter_queue": "collab-events-dlq",
+          },
+          {
+            "queue": "collab-push",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 5,
+            "dead_letter_queue": "collab-push-dlq",
+          },
+          {
+            "queue": "collab-email",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 3,
+            "dead_letter_queue": "collab-email-dlq",
+          },
+        ],
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "CHANNEL_DO", "class_name": "ChannelDO" },
+          { "name": "USER_DO", "class_name": "UserDO" },
+        ],
+      },
+    },
+  },
 }

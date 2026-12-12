@@ -93,7 +93,8 @@
   });
 
   $effect(() => {
-    if (!projectId && !projects.loaded && !projects.loading) void projects.load();
+    if (!projectId && !projects.loaded && !projects.loading && !projects.error)
+      void projects.load();
   });
 
   $effect(() => {

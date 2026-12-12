@@ -36,6 +36,8 @@ export class NoteAutosave {
   message = $state('');
   conflict = $state<NoteDto | null>(null);
   version = $state(0);
+  /** True while local edits have not reached the server. */
+  pending = $state(false);
 
   private readonly noteId: string;
   private readonly debounceMs: number;
@@ -73,6 +75,7 @@ export class NoteAutosave {
     if (patch.title !== undefined) this.title = patch.title;
     if (patch.bodyMd !== undefined) this.bodyMd = patch.bodyMd;
     this.revision += 1;
+    this.pending = true;
     if (this.conflict) return;
     this.status = 'idle';
     this.message = '';
@@ -121,6 +124,7 @@ export class NoteAutosave {
           const saved = await this.saveRequest(this.noteId, this.payload());
           this.version = saved.version;
           this.savedRevision = revision;
+          this.pending = this.hasUnsavedChanges;
           this.onSaved?.(saved);
           this.status = 'saved';
           this.message = 'Saved';
@@ -166,6 +170,7 @@ export class NoteAutosave {
     this.version = server.version;
     this.revision = 0;
     this.savedRevision = 0;
+    this.pending = false;
     this.status = 'saved';
     this.message = 'Reloaded their version';
     return server;
@@ -187,6 +192,7 @@ export class NoteAutosave {
   adoptVersion(note: NoteDto): void {
     this.version = note.version;
     this.savedRevision = this.revision;
+    this.pending = false;
   }
 
   destroy(): void {

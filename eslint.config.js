@@ -12,6 +12,8 @@ export default tseslint.config(
       '**/.svelte-kit/**',
       '**/.wrangler/**',
       '**/coverage/**',
+      '**/playwright-report/**',
+      '**/test-results/**',
       '**/node_modules/**',
     ],
   },

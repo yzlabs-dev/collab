@@ -7,9 +7,16 @@
   alternative that is never the only way to attach.
 -->
 <script lang="ts">
-  import type { DocumentDto, FileDto } from '@collab/shared';
-  import { MAX_UPLOAD_BYTES, MESSAGE_MAX_ATTACHMENTS, MESSAGE_MAX_CHARS } from '@collab/shared';
+  import type { ChannelKind, DocumentDto, FileDto, MentionToken } from '@collab/shared';
+  import {
+    buildMentionToken,
+    MAX_UPLOAD_BYTES,
+    MESSAGE_MAX_ATTACHMENTS,
+    MESSAGE_MAX_CHARS,
+    parseMentionTokens,
+  } from '@collab/shared';
   import { chatDrafts } from './drafts.svelte';
+  import { unsavedDrafts } from '$lib/features/pwa/drafts.svelte';
   import { validateUploadFiles } from '$lib/features/documents/validation';
   import { Paperclip } from 'lucide-svelte';
   import { onDestroy } from 'svelte';
@@ -20,10 +27,14 @@
   import type { PendingUpload, SendAttachments } from './attachments/types';
   import { uploadChatFile } from './attachments/upload';
   import { formatBytes } from '$lib/features/documents/format';
+  import MentionChipList from './mentions/MentionChipList.svelte';
+  import MentionPopover from './mentions/MentionPopover.svelte';
+  import { typing } from './typing/store.svelte';
 
   export interface ComposerProps {
     channelId: string;
-    channelKind?: 'project' | 'workspace' | 'dm' | 'side';
+    channelKind?: ChannelKind;
+    memberCount?: number;
     onsend: (body: string, attachments: SendAttachments) => Promise<void> | void;
     disabledReason?: string;
     placeholder?: string;
@@ -32,6 +43,7 @@
   let {
     channelId,
     channelKind = 'workspace',
+    memberCount = 0,
     onsend,
     disabledReason = '',
     placeholder = 'Write a message',
@@ -40,11 +52,17 @@
   const generatedId = $props.id();
   const inputId = `${generatedId}-message`;
   const helpId = `${generatedId}-help`;
+  const mentionListId = `${generatedId}-mention-list`;
   const disabled = $derived(Boolean(disabledReason));
   const canShareDocument = $derived(channelKind === 'dm');
 
   let text = $state('');
   let error = $state('');
+  let textarea = $state<HTMLTextAreaElement | null>(null);
+  let mentionQuery = $state<string | null>(null);
+  let mentionStart = $state(0);
+  let mentionActiveId = $state('');
+  let popover = $state<{ handleKeydown: (event: KeyboardEvent) => boolean } | null>(null);
   let sending = $state(false);
   let uploads = $state<PendingUpload[]>([]);
   let shared = $state<DocumentDto[]>([]);
@@ -71,24 +89,35 @@
   const canSend = $derived(
     !disabled && !sending && !uploadBusy && (text.trim().length > 0 || activeAttachmentCount > 0),
   );
+  const mentionTokens = $derived(parseMentionTokens(text));
+  const mentionOpen = $derived(!disabled && mentionQuery !== null);
 
   $effect(() => {
     const id = channelId;
     text = chatDrafts.get(id);
     error = '';
+    mentionQuery = null;
   });
 
   let previousChannel = '';
   $effect(() => {
     const id = channelId;
     if (id === previousChannel) return;
+    if (previousChannel) typing.stop(previousChannel);
     previousChannel = id;
     resetAttachments();
     validationErrors = [];
   });
 
+  $effect(() => {
+    const key = `chat:${channelId}`;
+    unsavedDrafts.set(key, text.trim().length > 0);
+    return () => unsavedDrafts.clear(key);
+  });
+
   onDestroy(() => {
     destroyed = true;
+    typing.stop(channelId);
     for (const controller of controllers.values()) controller.abort();
     controllers.clear();
     releasePreviews(uploads);
@@ -112,6 +141,66 @@
   function onInput(event: Event): void {
     text = (event.currentTarget as HTMLTextAreaElement).value;
     chatDrafts.set(channelId, text);
+    updateMentionContext();
+    if (text.trim()) typing.start(channelId);
+    else typing.stop(channelId);
+  }
+
+  /** Opens the popover when the caret follows `@` at a word boundary. */
+  function updateMentionContext(): void {
+    const element = textarea;
+    if (!element || disabled) {
+      mentionQuery = null;
+      return;
+    }
+    const position = element.selectionStart ?? text.length;
+    const match = /(^|\s)@([^\s@]*)$/.exec(text.slice(0, position));
+    if (!match) {
+      mentionQuery = null;
+      return;
+    }
+    const query = match[2] ?? '';
+    mentionQuery = query;
+    mentionStart = position - query.length - 1;
+  }
+
+  function onKeyup(event: KeyboardEvent): void {
+    if (
+      event.key === 'ArrowDown' ||
+      event.key === 'ArrowUp' ||
+      event.key === 'Enter' ||
+      event.key === 'Escape' ||
+      event.key === 'Tab'
+    ) {
+      return;
+    }
+    updateMentionContext();
+  }
+
+  function insertMention(token: MentionToken): void {
+    const element = textarea;
+    const end = element?.selectionStart ?? text.length;
+    const insertion = `${buildMentionToken(token.type, token.id)} `;
+    const next = `${text.slice(0, mentionStart)}${insertion}${text.slice(end)}`;
+    text = next;
+    chatDrafts.set(channelId, next);
+    mentionQuery = null;
+    queueMicrotask(() => {
+      element?.focus();
+      const caret = mentionStart + insertion.length;
+      element?.setSelectionRange(caret, caret);
+    });
+  }
+
+  function removeMention(token: MentionToken): void {
+    const raw = buildMentionToken(token.type, token.id);
+    const next = text
+      .split(raw)
+      .join('')
+      .replace(/[ \t]{2,}/g, ' ');
+    text = next;
+    chatDrafts.set(channelId, next);
+    mentionQuery = null;
   }
 
   function addFiles(files: Iterable<File>): void {
@@ -249,10 +338,12 @@
     const body = text.trim();
     if (!body && attachments.attachments.length === 0) return;
 
+    typing.stop(channelId);
     const saved = text;
     sending = true;
     error = '';
     text = '';
+    mentionQuery = null;
     chatDrafts.clear(channelId);
     try {
       await onsend(body, attachments);
@@ -268,6 +359,7 @@
   }
 
   function onKeydown(event: KeyboardEvent): void {
+    if (mentionOpen && popover?.handleKeydown(event)) return;
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault();
@@ -320,7 +412,8 @@
     <p id={helpId} class="mb-2 text-sm text-warning">{disabledReason}</p>
   {:else}
     <p id={helpId} class="mb-2 text-xs text-text-muted">
-      Enter sends. Shift+Enter adds a new line. Paste or drop files to attach them.
+      Enter sends. Shift+Enter adds a new line. Type @ to mention a person or item. Paste or drop
+      files to attach them.
     </p>
   {/if}
   {#if error}
@@ -375,19 +468,44 @@
         <Paperclip size={18} aria-hidden="true" />
       </button>
     </div>
-    <label for={inputId} class="sr-only">Message</label>
-    <textarea
-      id={inputId}
-      rows="2"
-      class="min-h-11 flex-1 resize-y rounded-md border border-border bg-surface px-3 py-2 text-sm text-text placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-60"
-      {placeholder}
-      maxlength={MESSAGE_MAX_CHARS}
-      {disabled}
-      aria-describedby={helpId}
-      bind:value={text}
-      oninput={onInput}
-      onkeydown={onKeydown}
-      onpaste={onPaste}></textarea>
+    <div class="relative min-w-0 flex-1">
+      <MentionChipList tokens={mentionTokens} onremove={removeMention} />
+      <label for={inputId} class="sr-only">Message</label>
+      <textarea
+        id={inputId}
+        rows="2"
+        class="min-h-11 w-full resize-y rounded-md border border-border bg-surface px-3 py-2 text-sm text-text placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-60"
+        {placeholder}
+        maxlength={MESSAGE_MAX_CHARS}
+        {disabled}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={mentionOpen}
+        aria-controls={mentionOpen ? mentionListId : undefined}
+        aria-activedescendant={mentionOpen && mentionActiveId ? mentionActiveId : undefined}
+        aria-describedby={helpId}
+        bind:this={textarea}
+        bind:value={text}
+        oninput={onInput}
+        onkeyup={onKeyup}
+        onkeydown={onKeydown}
+        onblur={() => typing.stop(channelId)}
+        onclick={updateMentionContext}
+        onpaste={onPaste}></textarea>
+      {#if mentionOpen}
+        <MentionPopover
+          bind:this={popover}
+          {channelId}
+          {channelKind}
+          {memberCount}
+          query={mentionQuery ?? ''}
+          listId={mentionListId}
+          bind:activeId={mentionActiveId}
+          onselect={(token) => insertMention(token)}
+          onclose={() => (mentionQuery = null)}
+        />
+      {/if}
+    </div>
     <div class="flex flex-col gap-1">
       {#if canShareDocument}
         <button

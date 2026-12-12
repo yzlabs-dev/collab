@@ -26,6 +26,7 @@ export interface Env {
   APP_ORIGIN: string;
   APP_NAME?: string;
   ENVIRONMENT?: string;
+  RATE_LIMIT_BYPASS?: string;
   BOOTSTRAP_ADMIN_EMAIL?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

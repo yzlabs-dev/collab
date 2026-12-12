@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Ulid } from '../ids';
+import { UnixMs } from './common';
 
 /** Base64url without padding is what `PushSubscription.getKey()` returns. */
 const Base64Url = z
@@ -31,6 +32,20 @@ export type PushSubscriptionInput = z.infer<typeof PushSubscriptionInput>;
 /** Result of an upsert; the id is the only subscription detail returned. */
 export const PushSubscriptionDto = z.object({ id: Ulid });
 export type PushSubscriptionDto = z.infer<typeof PushSubscriptionDto>;
+
+/**
+ * One subscribed device for the settings list. Endpoints and encryption keys
+ * are never echoed back; only display metadata, so a user can recognise and
+ * remove their own devices.
+ */
+export const PushSubscriptionSummaryDto = z.object({
+  id: Ulid,
+  userAgent: z.string().nullable(),
+  deviceLabel: z.string(),
+  createdAt: UnixMs,
+  current: z.boolean(),
+});
+export type PushSubscriptionSummaryDto = z.infer<typeof PushSubscriptionSummaryDto>;
 
 /** `GET /push/vapid-public-key`. */
 export const VapidPublicKeyDto = z.object({ publicKey: z.string().min(1) });

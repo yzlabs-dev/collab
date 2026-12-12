@@ -327,6 +327,9 @@ importers:
       lucide-svelte:
         specifier: ^1.0.1
         version: 1.0.1(svelte@5.60.2(@typescript-eslint/types@8.75.0))
+      sharp:
+        specifier: ^0.35.5
+        version: 0.35.5(@types/node@26.6.12)
       svelte:
         specifier: ^5.60.2
         version: 5.60.2(@typescript-eslint/types@8.75.0)

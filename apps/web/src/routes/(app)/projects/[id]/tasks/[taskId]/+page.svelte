@@ -9,6 +9,7 @@
   import Tabs from '$lib/components/ui/Tabs.svelte';
   import Toast from '$lib/components/ui/Toast.svelte';
   import MarkdownEditor from '$lib/components/MarkdownEditor.svelte';
+  import SideChatsPanel from '$lib/features/chat/sidechats/SideChatsPanel.svelte';
   import { PROJECT_CONTEXT } from '$lib/features/projects/context';
   import { projectsApi } from '$lib/features/projects/api';
   import TaskComments from '$lib/features/tasks/TaskComments.svelte';
@@ -397,7 +398,12 @@
         {:else if task && value === 'activity'}
           <p class="text-sm text-text-muted">Activity for this task will appear here later.</p>
         {:else if task}
-          <p class="text-sm text-text-muted">Side chat for this task will appear here later.</p>
+          <SideChatsPanel
+            parentType="task"
+            parentId={task.id}
+            parentTitle={task.title}
+            {readOnly}
+          />
         {/if}
       {/snippet}
       <Tabs bind:value={tab} items={tabItems} panel={panelContent} />

@@ -186,7 +186,7 @@ describe('route wiring', () => {
         productionApp.request(
           `${origin}/api/v1/auth/google/start`,
           { headers: { 'cf-connecting-ip': '203.0.113.21' } },
-          bindings,
+          { ...bindings, RATE_LIMIT_BYPASS: 'false' },
         );
 
       for (let i = 0; i < 20; i += 1) {

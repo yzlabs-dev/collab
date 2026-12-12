@@ -4,13 +4,14 @@
   Markdown renderer; raw HTML never reaches the DOM unsanitized.
 -->
 <script lang="ts">
-  import type { ChannelKind, MessageDto } from '@collab/shared';
+  import { parseMentionTokens, type ChannelKind, type MessageDto } from '@collab/shared';
   import Avatar from '$lib/components/ui/Avatar.svelte';
   import Dialog from '$lib/components/ui/Dialog.svelte';
-  import MarkdownView from '$lib/markdown/MarkdownView.svelte';
+  import MentionBody from './mentions/MentionBody.svelte';
   import { cx } from '$lib/utils/classes';
   import { CURATED_EMOJI, emojiLabel, formatMessageTime } from './format';
   import AttachmentList from './attachments/AttachmentList.svelte';
+  import PresenceDot from './presence/PresenceDot.svelte';
 
   export interface MessageItemProps {
     message: MessageDto;
@@ -45,6 +46,12 @@
   );
   const canDelete = $derived(
     !message.deleted && (message.authorId === viewerId || (viewerIsAdmin && channelKind !== 'dm')),
+  );
+  const mentionsViewer = $derived(
+    !message.deleted &&
+      parseMentionTokens(message.body).some(
+        (token) => token.type === 'all' || (token.type === 'user' && token.id === viewerId),
+      ),
   );
 
   let editing = $state(false);
@@ -132,17 +139,26 @@
   class={cx(
     'group rounded-md px-2 py-1',
     highlight && 'ring-2 ring-accent',
+    mentionsViewer && 'border-l-2 border-accent bg-surface-raised',
     !showHeader && 'py-0.5',
   )}
-  aria-label={`Message from ${authorName}`}
+  aria-label={`Message from ${authorName}${mentionsViewer ? ', mentions you' : ''}`}
 >
+  {#if mentionsViewer}
+    <span class="sr-only">This message mentions you.</span>
+  {/if}
   {#if message.deleted}
     <p class="text-sm italic text-text-muted">This message was deleted.</p>
   {:else}
     <div class="flex gap-2">
       <div class="w-8 shrink-0">
         {#if showHeader}
-          <Avatar name={authorName} src={authorAvatar} class="size-8" />
+          <span class="relative inline-flex">
+            <Avatar name={authorName} src={authorAvatar} class="size-8" />
+            {#if message.authorId}
+              <PresenceDot userId={message.authorId} class="absolute -right-0.5 -bottom-0.5" />
+            {/if}
+          </span>
         {/if}
       </div>
       <div class="min-w-0 flex-1">
@@ -191,7 +207,7 @@
             </div>
           </div>
         {:else}
-          <MarkdownView markdown={message.body} class="mt-0.5 text-sm" />
+          <MentionBody body={message.body} {viewerId} class="mt-0.5 text-sm" />
         {/if}
 
         {#if message.editedAt && !showHeader}

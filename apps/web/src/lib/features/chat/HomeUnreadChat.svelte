@@ -1,7 +1,7 @@
 <!--
   HomeUnreadChat: fills the Home "Unread chat" slot with the channels that have
   the most unread activity. Unread counters come from GET /channels and are
-  refreshed live once T049 computes them.
+  refreshed live by `unread.updated`. Display is capped at 99+.
 -->
 <script lang="ts">
   import { channels } from '$lib/stores/channels.svelte';

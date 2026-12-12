@@ -66,7 +66,7 @@ async function call(cookie: string, path: string, init: RequestInit = {}): Promi
         ...(init.headers ?? {}),
       },
     }),
-    bindings,
+    { ...bindings, RATE_LIMIT_BYPASS: 'false' },
     {
       waitUntil: () => {},
       passThroughOnException: () => {},

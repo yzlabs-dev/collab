@@ -8,6 +8,7 @@
   import Button from '$lib/components/ui/Button.svelte';
   import { tasksApi } from './api';
   import { relativeTime } from './labels';
+  import MentionBody from '$lib/features/chat/mentions/MentionBody.svelte';
   import type { CommentDto, ProjectMemberSummary } from '@collab/shared';
 
   export interface TaskCommentsProps {
@@ -16,11 +17,6 @@
     currentUserId: string;
     isAdmin?: boolean;
     readOnly?: boolean;
-  }
-
-  interface Segment {
-    kind: 'text' | 'mention';
-    text: string;
   }
 
   let {
@@ -42,35 +38,6 @@
   let editBody = $state('');
   let confirmDeleteId = $state<string | null>(null);
   let composer = $state<HTMLTextAreaElement | null>(null);
-
-  const memberNames = $derived(new Map(members.map((member) => [member.id, member.name])));
-
-  const mentionPattern = /<@(user|task|milestone|document|note):([^>\s]+)>|<@all>/g;
-
-  function segments(text: string): Segment[] {
-    const result: Segment[] = [];
-    let lastIndex = 0;
-    for (const match of text.matchAll(mentionPattern)) {
-      const index = match.index ?? 0;
-      if (index > lastIndex) result.push({ kind: 'text', text: text.slice(lastIndex, index) });
-      if (match[0] === '<@all>') {
-        result.push({ kind: 'mention', text: '@all' });
-      } else {
-        const type = match[1] ?? '';
-        const id = match[2] ?? '';
-        result.push({
-          kind: 'mention',
-          text:
-            type === 'user'
-              ? `@${memberNames.get(id) ?? 'someone'}`
-              : `@${type}`,
-        });
-      }
-      lastIndex = index + match[0].length;
-    }
-    if (lastIndex < text.length) result.push({ kind: 'text', text: text.slice(lastIndex) });
-    return result;
-  }
 
   $effect(() => {
     if (taskId) void load();
@@ -195,15 +162,7 @@
                 </div>
               </div>
             {:else}
-              <p class="mt-2 whitespace-pre-wrap text-sm">
-                {#each segments(comment.body) as segment, index (index)}
-                  {#if segment.kind === 'mention'}
-                    <span
-                      class="rounded-sm bg-surface-raised px-1 font-medium text-accent"
-                    >{segment.text}</span>
-                  {:else}{segment.text}{/if}
-                {/each}
-              </p>
+              <MentionBody body={comment.body} class="mt-2 text-sm" />
               {#if canEdit(comment) || canDelete(comment)}
                 <div class="mt-2 flex justify-end gap-2">
                   {#if confirmDeleteId === comment.id}

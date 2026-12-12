@@ -21,6 +21,7 @@
     onmove: (document: DocumentDto) => void;
     ondelete: (document: DocumentDto) => void;
     onpublish: (document: DocumentDto) => void;
+    onchat: (document: DocumentDto) => void;
   }
 
   let {
@@ -36,6 +37,7 @@
     onmove,
     ondelete,
     onpublish,
+    onchat,
   }: DocumentListProps = $props();
 
   const containerClass = $derived(
@@ -60,6 +62,7 @@
       {onmove}
       {ondelete}
       {onpublish}
+      {onchat}
     />
   {/each}
 </ul>

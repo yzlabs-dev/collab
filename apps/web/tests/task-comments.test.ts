@@ -1,4 +1,5 @@
 import TaskComments from '$lib/features/tasks/TaskComments.svelte';
+import { clearMentionResolveCache } from '$lib/features/chat/mentions/cache.svelte';
 import type { CommentDto, ProjectMemberSummary } from '@collab/shared';
 import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
@@ -12,21 +13,27 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+const ADMIN_ID = '01HZZZZZZZZZZZZZZZZZZZZZZ1';
+const MEMBER_ID = '01HZZZZZZZZZZZZZZZZZZZZZZ2';
+
 const members: ProjectMemberSummary[] = [
-  { id: 'u-1', name: 'Ada Admin', avatarUrl: null },
-  { id: 'u-2', name: 'Mia Member', avatarUrl: null },
+  { id: ADMIN_ID, name: 'Ada Admin', avatarUrl: null },
+  { id: MEMBER_ID, name: 'Mia Member', avatarUrl: null },
 ];
 
 const comment: CommentDto = {
   id: 'c-1',
   taskId: 'task-1',
-  author: { id: 'u-1', name: 'Ada Admin', avatarUrl: null },
+  author: { id: ADMIN_ID, name: 'Ada Admin', avatarUrl: null },
   body: 'Looks good',
   createdAt: Date.now(),
   editedAt: null,
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  clearMentionResolveCache();
+});
 
 describe('TaskComments', () => {
   it('posts a mention, renders it as a chip and edits the comment', async () => {
@@ -49,18 +56,30 @@ describe('TaskComments', () => {
         items = [updated];
         return json(updated);
       }
+      if (url.endsWith('/api/v1/mentions/resolve') && init?.method === 'POST') {
+        const body = JSON.parse(String(init.body)) as {
+          items: { type: string; id: string }[];
+        };
+        return json(
+          body.items.map((item) => ({
+            ...item,
+            label: item.id === MEMBER_ID ? 'Mia Member' : 'Ada Admin',
+            accessible: true,
+          })),
+        );
+      }
       return json({ error: { code: 'internal', message: `unexpected ${url}` } }, 500);
     });
     vi.stubGlobal('fetch', fetchMock);
 
     const { container } = render(TaskComments, {
-      props: { taskId: 'task-1', members, currentUserId: 'u-1' },
+      props: { taskId: 'task-1', members, currentUserId: ADMIN_ID },
     });
     await screen.findByText('No comments yet.');
 
-    await user.selectOptions(screen.getByLabelText('Mention'), 'u-2');
+    await user.selectOptions(screen.getByLabelText('Mention'), MEMBER_ID);
     await user.click(screen.getByRole('button', { name: 'Insert mention' }));
-    expect(screen.getByLabelText('Add a comment')).toHaveValue('<@user:u-2> ');
+    expect(screen.getByLabelText('Add a comment')).toHaveValue(`<@user:${MEMBER_ID}> `);
     await user.type(screen.getByLabelText('Add a comment'), 'please review');
     await user.click(screen.getByRole('button', { name: 'Post comment' }));
 

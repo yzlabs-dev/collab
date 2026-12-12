@@ -1,7 +1,7 @@
 import type { WsError } from '@collab/shared';
 
 /** Error payload of a `ChannelDO` mutation, optionally carrying a retry hint. */
-export type ChannelMutationError = WsError & { retryAfter?: number };
+export type ChannelMutationError = WsError & { retryAfter?: number; details?: unknown };
 
 /** Result of a `ChannelDO` mutation. */
 export type ChannelMutationResult<T = unknown> =

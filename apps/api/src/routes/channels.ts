@@ -4,6 +4,7 @@ import {
   CreateChannelInput,
   CreateDmInput,
   CreateSideChatInput,
+  Ulid,
   UpdateChannelInput,
 } from '@collab/shared';
 import { createRoute, z } from '@hono/zod-openapi';
@@ -20,6 +21,7 @@ import {
   listChannelsForUser,
   updateChannel,
 } from '../services/channels';
+import { markChannelRead } from '../services/readState';
 import type { RouteRegistrar } from './types';
 
 const ChannelSchema = z.object(ChannelDto.shape).openapi('ChannelDto');
@@ -28,6 +30,7 @@ const UpdateChannelBody = z.object(UpdateChannelInput.shape).openapi('UpdateChan
 const CreateDmBody = z.object(CreateDmInput.shape).openapi('CreateDmInput');
 const CreateSideChatBody = z.object(CreateSideChatInput.shape).openapi('CreateSideChatInput');
 const IdParam = z.object({ id: z.string().min(1) });
+const MarkReadBody = z.object({ messageId: Ulid }).openapi('MarkChannelReadInput');
 
 const ListQuery = z.object({
   kind: ChannelKind.optional(),
@@ -42,7 +45,7 @@ const listRoute = createRoute({
   method: 'get',
   path: '/channels',
   tags: ['channels'],
-  summary: 'Channels the actor belongs to, with placeholder unread counters',
+  summary: 'Channels the actor belongs to, with unread and mention counts',
   request: { query: ListQuery },
   responses: {
     200: {
@@ -130,6 +133,18 @@ const leaveRoute = createRoute({
   responses: { 204: { description: 'Left' } },
 });
 
+const readRoute = createRoute({
+  method: 'post',
+  path: '/channels/{id}/read',
+  tags: ['channels'],
+  summary: 'Advance the read pointer monotonically',
+  request: {
+    params: IdParam,
+    body: { content: { 'application/json': { schema: MarkReadBody } } },
+  },
+  responses: { 204: { description: 'Read pointer updated or already newer' } },
+});
+
 const dmRoute = createRoute({
   method: 'post',
   path: '/dms',
@@ -200,6 +215,16 @@ export const registerChannelRoutes: RouteRegistrar = (app) => {
 
   app.openapi(leaveRoute, async (c) => {
     await leaveChannel(c.env, c.var.user, c.req.valid('param').id);
+    return c.body(null, 204);
+  });
+
+  app.openapi(readRoute, async (c) => {
+    await markChannelRead(
+      c.env,
+      c.var.user,
+      c.req.valid('param').id,
+      c.req.valid('json').messageId,
+    );
     return c.body(null, 204);
   });
 

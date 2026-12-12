@@ -5,11 +5,12 @@
   import { page } from '$app/state';
   import Avatar from '$lib/components/ui/Avatar.svelte';
   import DropdownMenu from '$lib/components/ui/DropdownMenu.svelte';
+  import NotificationBell from '$lib/features/notifications/NotificationBell.svelte';
+  import { install } from '$lib/features/pwa/install.svelte';
   import { projects } from '$lib/features/projects/store.svelte';
   import SearchBox from '$lib/features/search/SearchBox.svelte';
   import { session } from '$lib/stores/session.svelte';
   import {
-    Bell,
     Calendar,
     FolderKanban,
     Home,
@@ -46,6 +47,8 @@
     ['/', 'Home'],
   ];
 
+  let projectsRequested = false;
+
   const currentUser = $derived(session.user ?? data.user);
   const currentPath = $derived(page.url.pathname);
   const title = $derived(
@@ -54,10 +57,13 @@
     )?.[1] ?? 'Not found',
   );
 
-  const menuItems = [
+  const menuItems = $derived([
+    ...(install.canPrompt && !install.installed
+      ? [{ label: 'Install app', onSelect: () => void install.prompt() }]
+      : []),
     { label: 'Settings', onSelect: () => void goto(resolve('/settings')) },
     { label: 'Sign out', onSelect: () => void signOut() },
-  ];
+  ]);
 
   async function signOut(): Promise<void> {
     await session.logout();
@@ -73,7 +79,8 @@
   });
 
   $effect(() => {
-    if (session.user && !projects.loaded && !projects.loading) {
+    if (session.user && !projectsRequested) {
+      projectsRequested = true;
       void projects.load();
     }
   });
@@ -161,13 +168,7 @@
 
       <SearchBox class="ml-auto w-full max-w-48 sm:max-w-xs" />
 
-      <button
-        type="button"
-        aria-label="Notifications"
-        class="grid size-11 place-items-center rounded-md text-text-muted hover:bg-surface-raised hover:text-text"
-      >
-        <Bell size={18} aria-hidden="true" />
-      </button>
+      <NotificationBell />
 
       <DropdownMenu label="Account menu" items={menuItems}>
         {#snippet trigger()}

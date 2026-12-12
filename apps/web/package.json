@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build && tsx scripts/generate-csp.ts",
+    "generate:icons": "tsx scripts/generate-icons.ts",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
@@ -38,6 +39,7 @@
     "bits-ui": "^2.24.1",
     "jsdom": "^31.2.0",
     "lucide-svelte": "^1.0.1",
+    "sharp": "^0.35.5",
     "svelte": "^5.60.2",
     "svelte-check": "^4.8.0",
     "tailwindcss": "^4.3.5",

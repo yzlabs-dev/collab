@@ -31,6 +31,20 @@ import {
   prepareMessageAttachments,
 } from '../services/attachments';
 import { normalizeMessageBody, reactionsForMessage, toMessageDto } from '../services/messages';
+import { onChannelRead } from '../services/notifications/onChannelRead';
+import {
+  advanceReadPointer,
+  unreadCountsForChannel,
+  type UnreadCounts,
+} from '../services/readState';
+import {
+  loadMessageMentionTokens,
+  mentionNotificationRecipients,
+  messageMentionDeleteStatement,
+  messageMentionInsertStatements,
+  prepareMentionActivities,
+  validateMessageMentions,
+} from '../services/mentions';
 
 /** Member list cache TTL from `docs/REALTIME_CHAT.md` §2. */
 export const CHANNEL_MEMBER_CACHE_TTL_MS = 60_000;
@@ -175,6 +189,7 @@ export class ChannelDO extends DurableObject<Env> {
       }
       const attachments = await prepareMessageAttachments(db, actor, channel, input);
       const body = normalizeMessageBody(input.body, attachments.dtos.length > 0);
+      const mention = await validateMessageMentions(db, channel, actorId, body);
 
       if (!options.skipRateLimit) {
         const decision = await consumeRateLimit(
@@ -208,13 +223,14 @@ export class ChannelDO extends DurableObject<Env> {
       const statements: BatchItem<'sqlite'>[] = [
         db.insert(messages).values(row),
         ...attachmentStatements(db, id, attachments.rows),
+        ...messageMentionInsertStatements(db, id, mention.tokens),
         db
           .update(channels)
           .set({ lastMessageId: id, updatedAt: now })
           .where(eq(channels.id, this.channelId)),
       ];
 
-      let activityId: string | null = null;
+      const activityIds: string[] = [];
       if (channel.kind === 'dm') {
         const recipient = await db
           .select({ userId: channelMembers.userId })
@@ -234,17 +250,31 @@ export class ChannelDO extends DurableObject<Env> {
             payload: { channelId: this.channelId, messageId: id },
           });
           statements.push(activity.insert);
-          activityId = activity.id;
+          activityIds.push(activity.id);
         }
       }
 
+      const recipients = mentionNotificationRecipients(mention.memberIds, mention.tokens, actorId);
+      for (const activity of prepareMentionActivities(this.env, {
+        messageId: id,
+        channelId: this.channelId,
+        actorId,
+        recipients,
+      })) {
+        statements.push(activity.insert);
+        activityIds.push(activity.id);
+      }
+
       await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
-      if (activityId) {
-        this.ctx.waitUntil(flushActivity(this.env, undefined, [activityId]));
+      if (activityIds.length > 0) {
+        this.ctx.waitUntil(flushActivity(this.env, undefined, activityIds));
       }
 
       const dto = toMessageDto(row, [], attachments.dtos);
       await this.broadcast({ t: 'message.created', message: dto }, { awaitDelivery: true });
+      // Unread counters are per recipient; refresh them without blocking the
+      // sender (`docs/REALTIME_CHAT.md` §4 `unread.updated`).
+      this.ctx.waitUntil(this.fanoutUnread(actorId));
       return dto;
     });
   }
@@ -255,7 +285,7 @@ export class ChannelDO extends DurableObject<Env> {
     input: { messageId: string; body: string },
   ): Promise<ChannelMutationResult<MessageDto>> {
     return this.run(async () => {
-      await this.requireWritableChannel(actorId);
+      const channel = await this.requireWritableChannel(actorId);
       const db = createDb(this.env.DB);
       const row = await this.messageRow(db, input.messageId);
       if (!row || row.deletedAt !== null) throw new AppError('not_found');
@@ -263,11 +293,38 @@ export class ChannelDO extends DurableObject<Env> {
 
       const attachments = await attachmentsForMessage(db, row.id);
       const body = normalizeMessageBody(input.body, attachments.length > 0);
+      const previousMentions = await loadMessageMentionTokens(db, row.id);
+      const mention = await validateMessageMentions(db, channel, actorId, body);
       const now = Date.now();
-      await db
-        .update(messages)
-        .set({ body, editedAt: now })
-        .where(and(eq(messages.id, row.id), eq(messages.channelId, this.channelId)));
+      const statements: BatchItem<'sqlite'>[] = [
+        db
+          .update(messages)
+          .set({ body, editedAt: now })
+          .where(and(eq(messages.id, row.id), eq(messages.channelId, this.channelId))),
+        messageMentionDeleteStatement(db, row.id),
+        ...messageMentionInsertStatements(db, row.id, mention.tokens),
+      ];
+
+      const activityIds: string[] = [];
+      const recipients = mentionNotificationRecipients(
+        mention.memberIds,
+        mention.tokens,
+        actorId,
+        previousMentions,
+      );
+      for (const activity of prepareMentionActivities(this.env, {
+        messageId: row.id,
+        channelId: this.channelId,
+        actorId,
+        recipients,
+      })) {
+        statements.push(activity.insert);
+        activityIds.push(activity.id);
+      }
+      await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
+      if (activityIds.length > 0) {
+        this.ctx.waitUntil(flushActivity(this.env, undefined, activityIds));
+      }
 
       const updated = { ...row, body, editedAt: now };
       const dto = toMessageDto(updated, await reactionsForMessage(db, row.id), attachments);
@@ -360,18 +417,74 @@ export class ChannelDO extends DurableObject<Env> {
     });
   }
 
+  /**
+   * Moves the member's read pointer forward, then broadcasts `read.updated`,
+   * pushes `unread.updated` back to the actor's devices and marks related
+   * mention/DM notifications read (`docs/REALTIME_CHAT.md` §5). The guarded
+   * pointer update and the `ChannelDO` write chain make concurrent devices
+   * monotonic.
+   */
   async markRead(
-    _actorId: string,
-    _input: { channelId: string; messageId: string },
-  ): Promise<ChannelMutationResult> {
-    return this.notImplemented('read');
+    actorId: string,
+    input: { channelId: string; messageId: string },
+  ): Promise<ChannelMutationResult<UnreadCounts>> {
+    return this.run(async () => {
+      const result = await advanceReadPointer(this.env, actorId, this.channelId, input.messageId);
+      const counts: UnreadCounts = {
+        unreadCount: result.unreadCount,
+        mentionCount: result.mentionCount,
+      };
+      if (!result.advanced) return counts;
+
+      await Promise.all([
+        this.broadcast(
+          {
+            t: 'read.updated',
+            channelId: this.channelId,
+            userId: actorId,
+            messageId: input.messageId,
+          },
+          { awaitDelivery: true },
+        ),
+        this.userStub(actorId).send({ t: 'unread.updated', channelId: this.channelId, ...counts }),
+        onChannelRead(this.env, actorId, this.channelId, input.messageId),
+      ]);
+      return counts;
+    });
   }
 
+  /**
+   * Relays an ephemeral typing frame to the other members. Nothing is
+   * persisted, and a non-member is silently ignored (`REALTIME_CHAT.md` §5).
+   */
   async typing(
-    _actorId: string,
-    _input: { channelId: string; state: 'start' | 'stop' },
+    actorId: string,
+    input: { channelId: string; state: 'start' | 'stop' },
   ): Promise<ChannelMutationResult> {
-    return this.notImplemented('typing');
+    try {
+      const member = await this.env.DB.prepare(
+        `select 1 as member
+           from channel_members cm
+           join channels c on c.id = cm.channel_id and c.deleted_at is null
+          where cm.channel_id = ? and cm.user_id = ?`,
+      )
+        .bind(this.channelId, actorId)
+        .first<{ member: number }>();
+      if (!member) return { ok: true };
+
+      await this.broadcast(
+        {
+          t: 'typing',
+          channelId: this.channelId,
+          userId: actorId,
+          state: input.state,
+        },
+        { exceptUserId: actorId },
+      );
+      return { ok: true };
+    } catch (error) {
+      return this.failure(error);
+    }
   }
 
   async castVote(
@@ -399,7 +512,23 @@ export class ChannelDO extends DurableObject<Env> {
 
   private failure(error: unknown): { ok: false; error: ChannelMutationError } {
     if (error instanceof AppError) {
-      return { ok: false, error: { code: error.code, message: error.message } };
+      const details = error.details;
+      const retryAfter =
+        details !== null &&
+        typeof details === 'object' &&
+        'retryAfter' in details &&
+        typeof details.retryAfter === 'number'
+          ? details.retryAfter
+          : undefined;
+      return {
+        ok: false,
+        error: {
+          code: error.code,
+          message: error.message,
+          ...(details === undefined ? {} : { details }),
+          ...(retryAfter === undefined ? {} : { retryAfter }),
+        },
+      };
     }
     return { ok: false, error: { code: 'internal', message: 'Could not save the change' } };
   }
@@ -433,6 +562,23 @@ export class ChannelDO extends DurableObject<Env> {
       if (project.status === 'archived') throw new AppError('project_archived');
     }
     return channel;
+  }
+
+  /** Sends fresh unread counters to every member except the author. */
+  private async fanoutUnread(authorId: string): Promise<void> {
+    const memberIds = await this.getMembers();
+    await Promise.allSettled(
+      memberIds
+        .filter((userId) => userId !== authorId)
+        .map(async (userId) => {
+          const counts = await unreadCountsForChannel(this.env, userId, this.channelId);
+          await this.userStub(userId).send({
+            t: 'unread.updated',
+            channelId: this.channelId,
+            ...counts,
+          });
+        }),
+    );
   }
 
   private async messageRow(db: Database, messageId: string): Promise<MessageRow | undefined> {

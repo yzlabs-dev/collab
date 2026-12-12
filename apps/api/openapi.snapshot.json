@@ -2816,6 +2816,34 @@
               "null"
             ]
           },
+          "parent": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "task",
+                  "milestone",
+                  "document"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "title"
+            ]
+          },
           "createdBy": {
             "type": "string",
             "minLength": 1
@@ -2876,6 +2904,13 @@
                 },
                 "muted": {
                   "type": "boolean"
+                },
+                "lastReadMessageId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
                 }
               },
               "required": [
@@ -2883,7 +2918,8 @@
                 "name",
                 "avatarUrl",
                 "joinedAt",
-                "muted"
+                "muted",
+                "lastReadMessageId"
               ]
             }
           }
@@ -2896,6 +2932,7 @@
           "topic",
           "parentType",
           "parentId",
+          "parent",
           "createdBy",
           "createdAt",
           "updatedAt",
@@ -2953,6 +2990,18 @@
             "type": "boolean"
           }
         }
+      },
+      "MarkChannelReadInput": {
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          }
+        },
+        "required": [
+          "messageId"
+        ]
       },
       "CreateDmInput": {
         "type": "object",
@@ -3341,6 +3390,154 @@
           "reactions"
         ]
       },
+      "MentionResolvedDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "user",
+              "all",
+              "task",
+              "milestone",
+              "document",
+              "note"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "accessible": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "accessible"
+        ]
+      },
+      "MentionResolveInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "all",
+                    "task",
+                    "milestone",
+                    "document",
+                    "note"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "type",
+                "id"
+              ]
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "MentionSearchResponse": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "all",
+                    "task",
+                    "milestone",
+                    "document",
+                    "note"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "label": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "id",
+                "label"
+              ]
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "all",
+                    "task",
+                    "milestone",
+                    "document",
+                    "note"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "label": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "id",
+                "label"
+              ]
+            }
+          }
+        },
+        "required": [
+          "users",
+          "items"
+        ]
+      },
       "NotificationPage": {
         "type": "object",
         "properties": {
@@ -3591,6 +3788,38 @@
         },
         "required": [
           "publicKey"
+        ]
+      },
+      "PushSubscriptionSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          },
+          "userAgent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deviceLabel": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "current": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "userAgent",
+          "deviceLabel",
+          "createdAt",
+          "current"
         ]
       },
       "PushSubscriptionDto": {
@@ -6472,7 +6701,7 @@
         "tags": [
           "channels"
         ],
-        "summary": "Channels the actor belongs to, with placeholder unread counters",
+        "summary": "Channels the actor belongs to, with unread and mention counts",
         "parameters": [
           {
             "schema": {
@@ -6718,6 +6947,39 @@
         "responses": {
           "204": {
             "description": "Left"
+          }
+        }
+      }
+    },
+    "/api/v1/channels/{id}/read": {
+      "post": {
+        "tags": [
+          "channels"
+        ],
+        "summary": "Advance the read pointer monotonically",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkChannelReadInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Read pointer updated or already newer"
           }
         }
       }
@@ -7048,6 +7310,112 @@
         }
       }
     },
+    "/api/v1/mentions/resolve": {
+      "post": {
+        "tags": [
+          "mentions"
+        ],
+        "summary": "Resolve mention labels for the viewer (batch, max 100)",
+        "description": "Applies the viewer permission rules. Items the viewer cannot read return `accessible: false` with no label or URL (`AUTH_AND_PERMISSIONS.md` §9).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MentionResolveInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolved mentions in request order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MentionResolvedDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Invalid input"
+          }
+        }
+      }
+    },
+    "/api/v1/mentions/search": {
+      "get": {
+        "tags": [
+          "mentions"
+        ],
+        "summary": "Autocomplete candidates valid for a channel",
+        "description": "Returns active channel members first, then readable items grouped by type. Every candidate passes the same validation rules used at send time. `types` is a comma-separated subset of user, task, milestone, document, note.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "channelId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "required": false,
+            "name": "types",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Candidates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentionSearchResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Channel not found"
+          },
+          "422": {
+            "description": "Invalid query"
+          }
+        }
+      }
+    },
     "/api/v1/notifications": {
       "get": {
         "tags": [
@@ -7319,6 +7687,27 @@
       }
     },
     "/api/v1/push/subscriptions": {
+      "get": {
+        "tags": [
+          "push"
+        ],
+        "summary": "List the current user's subscribed devices",
+        "responses": {
+          "200": {
+            "description": "Active subscriptions, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PushSubscriptionSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "push"

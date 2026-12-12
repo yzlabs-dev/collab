@@ -35,6 +35,7 @@ function listProps(documents: DocumentDto[], overrides: Record<string, unknown> 
     onmove: vi.fn(),
     ondelete: vi.fn(),
     onpublish: vi.fn(),
+    onchat: vi.fn(),
     ...overrides,
   };
 }
@@ -99,15 +100,28 @@ describe('DocumentList', () => {
     expect(props.ondelete).toHaveBeenCalledWith(props.documents[0]);
   });
 
-  it('hides edit actions in read-only mode but keeps downloads', () => {
+  it('keeps chat and downloads in read-only mode without edit actions', async () => {
+    const user = userEvent.setup();
     render(DocumentList, {
       props: listProps([document('d1')], { readOnly: true }),
     });
 
-    expect(
-      screen.queryByRole('button', { name: 'Actions for report.pdf' }),
-    ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download report.pdf' })).toBeVisible();
+    await openActions(user);
+    expect(screen.getByText('Chat')).toBeInTheDocument();
+    expect(screen.getByText('Download')).toBeInTheDocument();
+    expect(screen.queryByText('Rename')).not.toBeInTheDocument();
+    expect(screen.queryByText('Delete')).not.toBeInTheDocument();
+  });
+
+  it('starts a side chat from the document menu', async () => {
+    const user = userEvent.setup();
+    const props = listProps([document('d1')]);
+    render(DocumentList, { props });
+
+    await openActions(user);
+    await user.click(screen.getByText('Chat'));
+    expect(props.onchat).toHaveBeenCalledWith(props.documents[0]);
   });
 
   it('renders the same items as grid cards', async () => {

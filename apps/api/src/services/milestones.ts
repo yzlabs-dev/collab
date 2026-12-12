@@ -332,16 +332,21 @@ export async function getProjectProgressMany(
 ): Promise<Map<string, number>> {
   if (projectIds.length === 0) return new Map();
   const db = createDb(env.DB);
-  const rows = await db.all<{ project_id: string; total: number; completed: number }>(
-    sql`select project_id, count(*) as total,
-          sum(case when status = 'completed' then 1 else 0 end) as completed
-        from milestones
-        where deleted_at is null and project_id in (${sql.join(
-          projectIds.map((projectId) => sql`${projectId}`),
-          sql`, `,
-        )})
-        group by project_id`,
-  );
-  const map = new Map(rows.map((row) => [row.project_id, percentOf(row.completed, row.total)]));
+  const map = new Map<string, number>();
+  // D1 allows at most 100 bound parameters per statement.
+  for (let index = 0; index < projectIds.length; index += 90) {
+    const chunk = projectIds.slice(index, index + 90);
+    const rows = await db.all<{ project_id: string; total: number; completed: number }>(
+      sql`select project_id, count(*) as total,
+            sum(case when status = 'completed' then 1 else 0 end) as completed
+          from milestones
+          where deleted_at is null and project_id in (${sql.join(
+            chunk.map((projectId) => sql`${projectId}`),
+            sql`, `,
+          )})
+          group by project_id`,
+    );
+    for (const row of rows) map.set(row.project_id, percentOf(row.completed, row.total));
+  }
   return new Map(projectIds.map((projectId) => [projectId, map.get(projectId) ?? 0]));
 }

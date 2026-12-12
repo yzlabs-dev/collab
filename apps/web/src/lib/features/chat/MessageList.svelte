@@ -7,9 +7,12 @@
 <script lang="ts">
   import type { ChannelKind, ChannelMemberSummary, MessageDto } from '@collab/shared';
   import type { PendingMessage } from '$lib/stores/messages.svelte';
+  import { SvelteMap } from 'svelte/reactivity';
   import { dayKey, dayLabel } from './format';
   import MessageItem from './MessageItem.svelte';
   import PendingMessageItem from './PendingMessageItem.svelte';
+  import SeenBy from './read/SeenBy.svelte';
+  import { read } from './read/store.svelte';
 
   export interface MessageListProps {
     items: MessageDto[];
@@ -18,16 +21,24 @@
     viewerId: string;
     viewerIsAdmin?: boolean;
     channelKind: ChannelKind;
+    channelId?: string;
     announce: boolean;
     hasMoreBefore: boolean;
     loadingOlder: boolean;
     aroundId?: string | null;
+    /** Viewer's read pointer when the channel opened; null means never read. */
+    viewerLastReadId?: string | null;
+    /** Keeps the unread divider visible for the visit, even after marking read. */
+    showReadDivider?: boolean;
+    /** Receipts are limited to DMs and channels with at most ten members. */
+    receiptsEnabled?: boolean;
     onloadolder: () => Promise<void> | void;
     onjumplatest: () => Promise<void> | void;
     onretry: (clientMsgId: string) => void;
     onreact: (messageId: string, emoji: string) => Promise<void> | void;
     onedit: (messageId: string, body: string) => Promise<void> | void;
     ondelete: (messageId: string) => Promise<void> | void;
+    onread?: (messageId: string) => Promise<void> | void;
   }
 
   let {
@@ -37,20 +48,26 @@
     viewerId,
     viewerIsAdmin = false,
     channelKind,
+    channelId = '',
     announce,
     hasMoreBefore,
     loadingOlder,
     aroundId = null,
+    viewerLastReadId = null,
+    showReadDivider = false,
+    receiptsEnabled = false,
     onloadolder,
     onjumplatest,
     onretry,
     onreact,
     onedit,
     ondelete,
+    onread = () => {},
   }: MessageListProps = $props();
 
   type Row =
     | { kind: 'day'; key: string; label: string }
+    | { kind: 'unread'; key: string }
     | {
         kind: 'message';
         key: string;
@@ -58,12 +75,40 @@
         showHeader: boolean;
         highlight: boolean;
       }
+    | { kind: 'seen'; key: string; users: ChannelMemberSummary[] }
     | { kind: 'pending'; key: string; pending: PendingMessage; showHeader: boolean };
 
   const memberMap = $derived(new Map(members.map((member) => [member.userId, member])));
   const pendingSorted = $derived(
     pending.toSorted((left, right) => left.createdAt - right.createdAt),
   );
+
+  const dividerBeforeId = $derived.by(() => {
+    if (!showReadDivider) return null;
+    const firstUnread = items.find(
+      (message) =>
+        !message.deleted &&
+        message.authorId !== viewerId &&
+        (viewerLastReadId === null || message.id > viewerLastReadId),
+    );
+    return firstUnread?.id ?? null;
+  });
+
+  /** messageId → members whose latest read position is that message. */
+  const seenBy = $derived.by(() => {
+    const map = new SvelteMap<string, ChannelMemberSummary[]>();
+    if (!receiptsEnabled) return map;
+    const pointers = read.pointers.get(channelId);
+    for (const member of members) {
+      if (member.userId === viewerId) continue;
+      const pointer = pointers?.get(member.userId) ?? member.lastReadMessageId;
+      if (!pointer) continue;
+      const list = map.get(pointer) ?? [];
+      list.push(member);
+      map.set(pointer, list);
+    }
+    return map;
+  });
 
   const rows = $derived.by(() => {
     const result: Row[] = [];
@@ -86,6 +131,9 @@
       const author = message.authorId ?? 'system';
       const showHeader =
         author !== lastAuthor || message.createdAt - lastTime > 5 * 60_000 || message.deleted;
+      if (message.id === dividerBeforeId) {
+        result.push({ kind: 'unread', key: `unread-${message.id}` });
+      }
       result.push({
         kind: 'message',
         key: message.id,
@@ -93,6 +141,8 @@
         showHeader,
         highlight: aroundId === message.id,
       });
+      const seen = seenBy.get(message.id);
+      if (seen) result.push({ kind: 'seen', key: `seen-${message.id}`, users: seen });
       lastAuthor = author;
       lastTime = message.createdAt;
     }
@@ -183,6 +233,43 @@
     target.scrollIntoView({ block: 'center' });
   });
 
+  let lastReadSent = '';
+  let lastReadChannel = '';
+
+  function maybeMarkRead(): void {
+    const latest = items.at(-1)?.id;
+    if (!channelId || !latest || !atBottom) return;
+    if (
+      typeof document === 'undefined' ||
+      document.visibilityState !== 'visible' ||
+      !document.hasFocus()
+    ) {
+      return;
+    }
+    if (lastReadSent === latest) return;
+    lastReadSent = latest;
+    void onread(latest);
+  }
+
+  $effect(() => {
+    if (lastReadChannel !== channelId) {
+      lastReadChannel = channelId;
+      lastReadSent = '';
+    }
+    // Track the newest message and the scroll position.
+    void items.at(-1)?.id;
+    void atBottom;
+    maybeMarkRead();
+
+    const onActivity = (): void => maybeMarkRead();
+    window.addEventListener('focus', onActivity);
+    document.addEventListener('visibilitychange', onActivity);
+    return () => {
+      window.removeEventListener('focus', onActivity);
+      document.removeEventListener('visibilitychange', onActivity);
+    };
+  });
+
   async function jumpToLatest(): Promise<void> {
     await onjumplatest();
     atBottom = true;
@@ -235,6 +322,19 @@
               <span class="text-xs font-medium text-text-muted">{row.label}</span>
               <span class="h-px flex-1 bg-border"></span>
             </div>
+          {:else if row.kind === 'unread'}
+            <div
+              class="flex items-center gap-3 px-2 py-2"
+              role="separator"
+              aria-label="New messages"
+              data-testid="unread-divider"
+            >
+              <span class="h-px flex-1 bg-accent"></span>
+              <span class="text-xs font-semibold text-accent">New messages</span>
+              <span class="h-px flex-1 bg-accent"></span>
+            </div>
+          {:else if row.kind === 'seen'}
+            <SeenBy users={row.users} />
           {:else if row.kind === 'message'}
             <MessageItem
               message={row.message}
@@ -255,6 +355,7 @@
               authorName={authorName(row.pending.authorId)}
               authorAvatar={authorAvatar(row.pending.authorId)}
               showHeader={row.showHeader}
+              {viewerId}
               onretry={() => onretry(row.pending.clientMsgId)}
             />
           {/if}

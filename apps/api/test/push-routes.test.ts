@@ -67,7 +67,7 @@ async function call(
         ...(init.headers ?? {}),
       },
     }),
-    bindings,
+    { ...bindings, RATE_LIMIT_BYPASS: 'false' },
     {
       waitUntil: () => {},
       passThroughOnException: () => {},
@@ -233,6 +233,30 @@ describe('push routes', () => {
 
     expect((await call(owner, `/push/subscriptions/${id}`, { method: 'DELETE' })).status).toBe(204);
     expect(await subscriptionsFor(owner.user.id)).toHaveLength(0);
+  });
+
+  it('lists the caller’s active subscriptions without endpoints or keys', async () => {
+    const owner = await actor();
+    const other = await actor();
+    await call(owner, '/push/subscriptions', {
+      method: 'POST',
+      body: JSON.stringify(subscriptionBody()),
+    });
+
+    const response = await call(owner, '/push/subscriptions');
+    expect(response.status).toBe(200);
+    const list = (await response.json()) as Array<Record<string, unknown>>;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      userAgent: 'Test Browser',
+      deviceLabel: 'Browser',
+      current: true,
+    });
+    expect(list[0]).not.toHaveProperty('endpoint');
+    expect(list[0]).not.toHaveProperty('p256dh');
+    expect(list[0]).not.toHaveProperty('auth');
+
+    expect(await (await call(other, '/push/subscriptions')).json()).toEqual([]);
   });
 
   it('rate limits POST /push/test per user', async () => {

@@ -1,15 +1,24 @@
+import { createIdGenerator } from '@collab/shared';
 import { env } from 'cloudflare:test';
 import { and, eq, inArray } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { app } from '../src/app';
 import { reconcileChannels } from '../src/cron/reconcile-channels';
 import { createDb } from '../src/db/client';
-import { activityEvents, channelMembers, channels, projectMembers } from '../src/db/schema';
+import {
+  activityEvents,
+  channelMembers,
+  channels,
+  documents,
+  files,
+  projectMembers,
+} from '../src/db/schema';
 import type { Env } from '../src/env';
 import { createSession } from '../src/services/sessions';
 import { makeUser } from './factories/users';
 
 const db = createDb((env as unknown as Env).DB);
+const ids = createIdGenerator();
 const origin = 'http://localhost:8787';
 const bindings = {
   ...env,
@@ -61,6 +70,7 @@ interface Channel {
   topic: string;
   parentType: string | null;
   parentId: string | null;
+  parent: { type: string; id: string; title: string } | null;
   archivedAt: number | null;
   unreadCount: number;
   mentionCount: number;
@@ -382,6 +392,11 @@ describe('side chats', () => {
     expect(publicChat.kind).toBe('side');
     expect(publicChat.name).toBe('Public task');
     expect(publicChat.parentType).toBe('task');
+    expect(publicChat.parent).toEqual({
+      type: 'task',
+      id: publicTask.id,
+      title: 'Public task',
+    });
     expect(publicChat.members.map((member) => member.userId).sort()).toEqual(
       [memberA.id, memberB.id].sort(),
     );
@@ -412,11 +427,29 @@ describe('side chats', () => {
     const privateChat = await json<Channel>(
       await call(memberA.cookie, '/side-chats', {
         method: 'POST',
-        body: JSON.stringify({ parentType: 'task', parentId: privateTask.id, name: 'Secret' }),
+        body: JSON.stringify({ parentType: 'task', parentId: privateTask.id }),
       }),
     );
     expect(privateChat.members.map((member) => member.userId)).toEqual([memberA.id]);
+    expect(privateChat.name).toBe('Private task');
+    expect(privateChat.parent).toEqual({
+      type: 'task',
+      id: privateTask.id,
+      title: 'Private task',
+    });
     expect((await call(memberB.cookie, `/channels/${privateChat.id}`)).status).toBe(404);
+
+    // A non-member who somehow retains a row still gets no parent title.
+    await db.insert(channelMembers).values({
+      channelId: privateChat.id,
+      userId: memberB.id,
+      joinedAt: Date.now(),
+    });
+    const leaked = await json<Channel[]>(
+      await call(memberB.cookie, '/channels?kind=side&includeArchived=true'),
+    );
+    expect(leaked.find((item) => item.id === privateChat.id)?.parent).toBeNull();
+    expect(leaked.find((item) => item.id === privateChat.id)?.name).toBeNull();
 
     const personalTask = await createTask(memberA, {
       title: 'Personal task',
@@ -441,6 +474,11 @@ describe('side chats', () => {
     expect(milestoneChat.members.map((member) => member.userId).sort()).toEqual(
       [memberA.id, memberB.id].sort(),
     );
+    expect(milestoneChat.parent).toEqual({
+      type: 'milestone',
+      id: milestone.id,
+      title: 'Milestone',
+    });
 
     expect(
       (await call(memberA.cookie, `/tasks/${publicTask.id}`, { method: 'DELETE' })).status,
@@ -448,7 +486,11 @@ describe('side chats', () => {
     const archived = await json<Channel[]>(
       await call(memberA.cookie, `/channels?kind=side&includeArchived=true`),
     );
-    expect(archived.find((item) => item.id === publicChat.id)?.archivedAt).not.toBeNull();
+    const archivedPublic = archived.find((item) => item.id === publicChat.id);
+    expect(archivedPublic?.archivedAt).not.toBeNull();
+    // The deleted parent is unreadable, so neither the parent nor its copied name leaks.
+    expect(archivedPublic?.parent).toBeNull();
+    expect(archivedPublic?.name).toBeNull();
     const defaultList = await json<Channel[]>(await call(memberA.cookie, '/channels?kind=side'));
     expect(defaultList.some((item) => item.id === publicChat.id)).toBe(false);
 
@@ -461,6 +503,166 @@ describe('side chats', () => {
     expect(
       archivedAfterMilestone.find((item) => item.id === milestoneChat.id)?.archivedAt,
     ).not.toBeNull();
+  });
+
+  it('supports document parents and archives their side chats on delete', async () => {
+    const admin = await actor('admin');
+    const memberA = await actor();
+    const memberB = await actor();
+    const project = await createProject(admin, [memberA.id, memberB.id]);
+    const now = Date.now();
+
+    const publicFileId = ids.ulid();
+    const publicDocumentId = ids.ulid();
+    await db.insert(files).values({
+      id: publicFileId,
+      r2Key: `test/${publicFileId}`,
+      name: 'Public document',
+      mimeType: 'text/plain',
+      sizeBytes: 1,
+      uploadedBy: memberA.id,
+      createdAt: now,
+    });
+    await db.insert(documents).values({
+      id: publicDocumentId,
+      fileId: publicFileId,
+      projectId: project.id,
+      visibility: 'public',
+      name: 'Public document',
+      createdBy: memberA.id,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const projectChat = await json<Channel>(
+      await call(memberB.cookie, '/side-chats', {
+        method: 'POST',
+        body: JSON.stringify({ parentType: 'document', parentId: publicDocumentId }),
+      }),
+    );
+    expect(projectChat.parent).toEqual({
+      type: 'document',
+      id: publicDocumentId,
+      title: 'Public document',
+    });
+    expect(projectChat.members.map((member) => member.userId).sort()).toEqual(
+      [memberA.id, memberB.id].sort(),
+    );
+
+    const personalFileId = ids.ulid();
+    const personalDocumentId = ids.ulid();
+    await db.insert(files).values({
+      id: personalFileId,
+      r2Key: `test/${personalFileId}`,
+      name: 'Personal document',
+      mimeType: 'text/plain',
+      sizeBytes: 1,
+      uploadedBy: memberA.id,
+      createdAt: now,
+    });
+    await db.insert(documents).values({
+      id: personalDocumentId,
+      fileId: personalFileId,
+      projectId: null,
+      visibility: 'private',
+      name: 'Personal document',
+      createdBy: memberA.id,
+      createdAt: now,
+      updatedAt: now,
+    });
+    const personalChat = await json<Channel>(
+      await call(memberA.cookie, '/side-chats', {
+        method: 'POST',
+        body: JSON.stringify({ parentType: 'document', parentId: personalDocumentId }),
+      }),
+    );
+    expect(personalChat.projectId).toBeNull();
+    expect(personalChat.members.map((member) => member.userId)).toEqual([memberA.id]);
+    expect(personalChat.parent?.title).toBe('Personal document');
+
+    expect(
+      (await call(memberA.cookie, `/documents/${publicDocumentId}`, { method: 'DELETE' })).status,
+    ).toBe(204);
+    const archived = await json<Channel[]>(
+      await call(memberB.cookie, '/channels?kind=side&includeArchived=true'),
+    );
+    expect(archived.find((item) => item.id === projectChat.id)?.archivedAt).not.toBeNull();
+  });
+
+  it('lets the creator or an admin rename, archive, unarchive and delete a side chat', async () => {
+    const admin = await actor('admin');
+    const memberA = await actor();
+    const memberB = await actor();
+    const project = await createProject(admin, [memberA.id, memberB.id]);
+    const task = await createTask(memberA, { projectId: project.id, title: 'Lifecycle task' });
+    const chat = await json<Channel>(
+      await call(memberA.cookie, '/side-chats', {
+        method: 'POST',
+        body: JSON.stringify({ parentType: 'task', parentId: task.id }),
+      }),
+    );
+
+    for (const init of [
+      { method: 'PATCH', body: JSON.stringify({ name: 'Nope' }) },
+      { method: 'PATCH', body: JSON.stringify({ archived: true }) },
+      { method: 'DELETE' },
+    ]) {
+      expect((await call(memberB.cookie, `/channels/${chat.id}`, init)).status).toBe(403);
+    }
+
+    const renamed = await call(memberA.cookie, `/channels/${chat.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name: 'Renamed side chat' }),
+    });
+    expect(renamed.status).toBe(200);
+    expect((await json<Channel>(renamed)).name).toBe('Renamed side chat');
+
+    const archived = await json<Channel>(
+      await call(memberA.cookie, `/channels/${chat.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ archived: true }),
+      }),
+    );
+    expect(archived.archivedAt).not.toBeNull();
+    expect(
+      (await json<Channel[]>(await call(memberA.cookie, '/channels?kind=side'))).some(
+        (item) => item.id === chat.id,
+      ),
+    ).toBe(false);
+    expect(
+      (
+        await json<Channel[]>(
+          await call(memberA.cookie, '/channels?kind=side&includeArchived=true'),
+        )
+      ).some((item) => item.id === chat.id),
+    ).toBe(true);
+
+    const unarchived = await json<Channel>(
+      await call(memberA.cookie, `/channels/${chat.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ archived: false }),
+      }),
+    );
+    expect(unarchived.archivedAt).toBeNull();
+
+    // Admins manage a side chat they did not create once they can see it.
+    await db.insert(channelMembers).values({
+      channelId: chat.id,
+      userId: admin.id,
+      joinedAt: Date.now(),
+    });
+    expect(
+      (
+        await call(admin.cookie, `/channels/${chat.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ name: 'Admin renamed' }),
+        })
+      ).status,
+    ).toBe(200);
+    expect((await call(admin.cookie, `/channels/${chat.id}`, { method: 'DELETE' })).status).toBe(
+      204,
+    );
+    expect((await call(memberA.cookie, `/channels/${chat.id}`)).status).toBe(404);
   });
 });
 
@@ -558,6 +760,16 @@ describe('channel management permissions', () => {
         (item) => item.projectId === project.id,
       ),
     ).toBe(false);
+
+    // The side chat's creator also loses access once they leave the project.
+    expect(
+      (
+        await call(admin.cookie, `/projects/${project.id}/members/${memberA.id}`, {
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(204);
+    expect((await call(memberA.cookie, `/channels/${sideChat.id}`)).status).toBe(404);
   });
 });
 
@@ -647,6 +859,16 @@ describe('project membership rows stay in sync', () => {
         body: JSON.stringify({ parentType: 'task', parentId: privateTask.id }),
       }),
     );
+    const publicTask = await createTask(memberA, {
+      projectId: project.id,
+      title: 'Public side chat audience',
+    });
+    const publicChat = await json<Channel>(
+      await call(memberA.cookie, '/side-chats', {
+        method: 'POST',
+        body: JSON.stringify({ parentType: 'task', parentId: publicTask.id }),
+      }),
+    );
 
     const add = await call(admin.cookie, `/projects/${project.id}/members`, {
       method: 'POST',
@@ -683,5 +905,13 @@ describe('project membership rows stay in sync', () => {
       .from(channelMembers)
       .where(eq(channelMembers.channelId, privateChat.id));
     expect(privateChatMembers.map((row) => row.userId)).toEqual([memberA.id]);
+
+    const publicChatMembers = await db
+      .select({ userId: channelMembers.userId })
+      .from(channelMembers)
+      .where(eq(channelMembers.channelId, publicChat.id));
+    expect(publicChatMembers.map((row) => row.userId).sort()).toEqual(
+      [memberA.id, memberB.id].sort(),
+    );
   });
 });

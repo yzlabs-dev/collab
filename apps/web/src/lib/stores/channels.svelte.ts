@@ -1,11 +1,12 @@
 import type { ChannelDto } from '@collab/shared';
 import { chatApi } from '$lib/features/chat/api';
+import { chatUnreadTotal, setChatAppBadge } from '$lib/features/chat/read/badges';
 import { ws, type WsClient } from '$lib/ws/client';
 
 /**
  * Channel list shared by chat routes, the Home unread slot and WS events.
- * Unread counters are placeholder zeroes until T049 computes receipts; the
- * store already applies `unread.updated` so the wiring is complete.
+ * Unread and mention counters come from `GET /channels` and stay live through
+ * `unread.updated`.
  */
 export class ChannelsStore {
   items = $state<ChannelDto[]>([]);
@@ -43,6 +44,7 @@ export class ChannelsStore {
         this.items = channels;
       }
       this.loaded = true;
+      this.syncBadge();
       return this.items;
     } catch (cause) {
       if (request === this.#request) {
@@ -77,10 +79,12 @@ export class ChannelsStore {
       next[index] = channel;
       this.items = next;
     }
+    this.syncBadge();
   }
 
   remove(id: string): void {
     this.items = this.items.filter((channel) => channel.id !== id);
+    this.syncBadge();
   }
 
   applyUnread(channelId: string, unreadCount: number, mentionCount: number): void {
@@ -90,6 +94,7 @@ export class ChannelsStore {
     const current = next[index]!;
     next[index] = { ...current, unreadCount, mentionCount };
     this.items = next;
+    this.syncBadge();
   }
 
   async join(id: string): Promise<ChannelDto> {
@@ -114,6 +119,11 @@ export class ChannelsStore {
     this.items = [];
     this.loaded = false;
     this.error = '';
+    setChatAppBadge(0);
+  }
+
+  private syncBadge(): void {
+    setChatAppBadge(chatUnreadTotal(this.items));
   }
 }
 

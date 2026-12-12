@@ -35,6 +35,7 @@
     onmove: (document: DocumentDto) => void;
     ondelete: (document: DocumentDto) => void;
     onpublish: (document: DocumentDto) => void;
+    onchat: (document: DocumentDto) => void;
   }
 
   let {
@@ -50,6 +51,7 @@
     onmove,
     ondelete,
     onpublish,
+    onchat,
   }: DocumentItemProps = $props();
 
   const id = $props.id();
@@ -105,6 +107,7 @@
 
   function menuItems() {
     return [
+      { label: 'Chat', onSelect: () => onchat(doc) },
       { label: 'Download', onSelect: () => ondownload(doc) },
       ...(editable
         ? [
@@ -213,17 +216,15 @@
     <IconButton label={`Download ${doc.name}`} onclick={() => ondownload(doc)}>
       <Download size={16} aria-hidden="true" />
     </IconButton>
-    {#if !readOnly && (editable || publishable)}
-      <DropdownMenu
-        label="Document actions"
-        triggerLabel={`Actions for ${doc.name}`}
-        items={menuItems()}
-        class="z-50 min-w-44 rounded-md border border-border bg-surface-raised p-1 shadow-md"
-      >
-        {#snippet trigger()}
-          <MoreHorizontal size={16} aria-hidden="true" />
-        {/snippet}
-      </DropdownMenu>
-    {/if}
+    <DropdownMenu
+      label="Document actions"
+      triggerLabel={`Actions for ${doc.name}`}
+      items={menuItems()}
+      class="z-50 min-w-44 rounded-md border border-border bg-surface-raised p-1 shadow-md"
+    >
+      {#snippet trigger()}
+        <MoreHorizontal size={16} aria-hidden="true" />
+      {/snippet}
+    </DropdownMenu>
   </div>
 </li>

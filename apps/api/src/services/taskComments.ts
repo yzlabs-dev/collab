@@ -1,11 +1,4 @@
-import {
-  AppError,
-  createIdGenerator,
-  parseMentionTokens,
-  type CommentDto,
-  type CommentListDto,
-  type MentionToken,
-} from '@collab/shared';
+import { AppError, createIdGenerator, type CommentDto, type CommentListDto } from '@collab/shared';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { createDb, type Database } from '../db/client';
@@ -13,18 +6,12 @@ import { taskComments, tasks, users } from '../db/schema';
 import type { Env } from '../env';
 import { canRead, isAdmin } from '../policy';
 import { emitActivity, flushActivity } from './activity';
+import { validateCommentMentions } from './mentions';
 
 const ids = createIdGenerator();
 
 type Actor = { id: string; role: 'admin' | 'member' };
 type TaskRow = typeof tasks.$inferSelect;
-
-async function tableExists(db: Database, name: string): Promise<boolean> {
-  const row = await db.get<{ name: string }>(
-    sql`select name from sqlite_master where type = 'table' and name = ${name}`,
-  );
-  return Boolean(row);
-}
 
 async function hasProjectAccess(db: Database, actor: Actor, projectId: string): Promise<boolean> {
   if (isAdmin(actor)) return true;
@@ -58,64 +45,6 @@ async function loadReadableTask(db: Database, actor: Actor, taskId: string): Pro
     throw new AppError('not_found');
   }
   return task;
-}
-
-function invalidMentions(tokens: MentionToken[]): never {
-  throw new AppError('validation_failed', 'One or more mentions are not allowed', {
-    mentions: tokens.map((token) => `<@${token.type}:${token.id}>`),
-  });
-}
-
-async function validateMentions(db: Database, task: TaskRow, body: string): Promise<string[]> {
-  const tokens = parseMentionTokens(body);
-  if (tokens.length === 0) return [];
-  if (!task.projectId) invalidMentions(tokens);
-  const projectId = task.projectId;
-  const mentionedUsers: string[] = [];
-
-  for (const token of tokens) {
-    if (token.type === 'all') invalidMentions([token]);
-    if (token.type === 'user') {
-      const row = await db.get<{ id: string }>(
-        sql`select u.id from users u
-            join project_members pm on pm.user_id = u.id and pm.project_id = ${projectId}
-            where u.id = ${token.id} and u.status = 'active'`,
-      );
-      if (!row) invalidMentions([token]);
-      mentionedUsers.push(token.id);
-      continue;
-    }
-
-    if (token.type === 'task') {
-      const row = await db.get<{ id: string }>(
-        sql`select id from tasks
-            where id = ${token.id} and project_id = ${projectId}
-              and visibility = 'public' and deleted_at is null`,
-      );
-      if (!row) invalidMentions([token]);
-      continue;
-    }
-
-    if (token.type === 'milestone') {
-      const row = await db.get<{ id: string }>(
-        sql`select id from milestones
-            where id = ${token.id} and project_id = ${projectId} and deleted_at is null`,
-      );
-      if (!row) invalidMentions([token]);
-      continue;
-    }
-
-    const table = token.type === 'note' ? 'notes' : 'documents';
-    if (!(await tableExists(db, table))) invalidMentions([token]);
-    const row = await db.get<{ id: string }>(
-      sql`select id from ${sql.raw(table)}
-          where id = ${token.id} and project_id = ${projectId}
-            and visibility = 'public' and deleted_at is null`,
-    );
-    if (!row) invalidMentions([token]);
-  }
-
-  return [...new Set(mentionedUsers)];
 }
 
 type CommentWithAuthor = typeof taskComments.$inferSelect & {
@@ -184,7 +113,7 @@ export async function createComment(
   if (task.visibility !== 'public' || !task.projectId) {
     throw new AppError('validation_failed', 'Comments are only supported on public project tasks');
   }
-  const mentions = await validateMentions(db, task, body);
+  const mentions = await validateCommentMentions(db, task, actor, body);
 
   const now = Date.now();
   const comment = {
@@ -246,7 +175,7 @@ export async function updateComment(
   const db = createDb(env.DB);
   const { comment, task } = await loadComment(db, actor, id);
   if (comment.authorId !== actor.id) throw new AppError('forbidden');
-  await validateMentions(db, task, body);
+  await validateCommentMentions(db, task, actor, body);
   const updated = await db
     .update(taskComments)
     .set({ body, editedAt: Date.now() })

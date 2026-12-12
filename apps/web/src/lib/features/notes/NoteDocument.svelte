@@ -15,6 +15,7 @@
   import { formatUpdated } from '$lib/features/notes/format';
   import { NoteAutosave } from '$lib/features/notes/autosave.svelte';
   import { notesApi } from '$lib/features/notes/api';
+  import { unsavedDrafts } from '$lib/features/pwa/drafts.svelte';
   import { loadNoteEditor, type NoteEditorComponent } from '$lib/features/notes/editor/loader';
   import MarkdownView from '$lib/markdown/MarkdownView.svelte';
   import { session } from '$lib/stores/session.svelte';
@@ -55,6 +56,12 @@
 
   $effect(() => {
     if (injectedEditor) EditorComponent = injectedEditor;
+  });
+
+  $effect(() => {
+    const key = `note:${scope}:${noteId}`;
+    unsavedDrafts.set(key, autosave?.pending ?? false);
+    return () => unsavedDrafts.clear(key);
   });
 
   let reloadOpen = $state(false);

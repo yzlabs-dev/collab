@@ -14,6 +14,7 @@ import { createDb, type Database } from '../db/client';
 import {
   channelMembers,
   channels,
+  documents,
   milestones,
   projectMembers,
   projects,
@@ -33,6 +34,10 @@ import {
   type Actor,
 } from '../policy';
 import { emitActivity, flushActivity } from './activity';
+import { unreadCountsForChannel, unreadCountsForUser, type UnreadCounts } from './readState';
+import { resolveSideChatParents, type SideChatParentView } from './sideChats';
+
+export { archiveSideChatsForParent } from './sideChats';
 
 const ids = createIdGenerator();
 
@@ -81,6 +86,7 @@ function memberDto(row: {
   avatarUrl: string | null;
   joinedAt: number;
   muted: number;
+  lastReadMessageId: string | null;
 }): ChannelMemberSummary {
   return {
     userId: row.userId,
@@ -88,6 +94,7 @@ function memberDto(row: {
     avatarUrl: row.avatarUrl,
     joinedAt: row.joinedAt,
     muted: row.muted === 1,
+    lastReadMessageId: row.lastReadMessageId,
   };
 }
 
@@ -96,19 +103,35 @@ async function membersByChannel(
   channelIds: string[],
 ): Promise<Map<string, ChannelMemberSummary[]>> {
   if (channelIds.length === 0) return new Map();
-  const rows = await db
-    .select({
-      channelId: channelMembers.channelId,
-      userId: channelMembers.userId,
-      joinedAt: channelMembers.joinedAt,
-      muted: channelMembers.muted,
-      name: users.name,
-      avatarUrl: users.avatarUrl,
-    })
-    .from(channelMembers)
-    .innerJoin(users, eq(users.id, channelMembers.userId))
-    .where(inArray(channelMembers.channelId, channelIds))
-    .orderBy(channelMembers.joinedAt, users.name);
+  // D1 allows at most 100 bound parameters per statement.
+  const rows: {
+    channelId: string;
+    userId: string;
+    joinedAt: number;
+    muted: number;
+    lastReadMessageId: string | null;
+    name: string;
+    avatarUrl: string | null;
+  }[] = [];
+  for (let index = 0; index < channelIds.length; index += 90) {
+    const chunk = channelIds.slice(index, index + 90);
+    rows.push(
+      ...(await db
+        .select({
+          channelId: channelMembers.channelId,
+          userId: channelMembers.userId,
+          joinedAt: channelMembers.joinedAt,
+          muted: channelMembers.muted,
+          lastReadMessageId: channelMembers.lastReadMessageId,
+          name: users.name,
+          avatarUrl: users.avatarUrl,
+        })
+        .from(channelMembers)
+        .innerJoin(users, eq(users.id, channelMembers.userId))
+        .where(inArray(channelMembers.channelId, chunk))
+        .orderBy(channelMembers.joinedAt, users.name)),
+    );
+  }
 
   const map = new Map<string, ChannelMemberSummary[]>();
   for (const row of rows) {
@@ -119,22 +142,29 @@ async function membersByChannel(
   return map;
 }
 
-function toDto(channel: ChannelRow, members: ChannelMemberSummary[], muted = false): ChannelDto {
+function toDto(
+  channel: ChannelRow,
+  members: ChannelMemberSummary[],
+  muted = false,
+  counts: UnreadCounts = { unreadCount: 0, mentionCount: 0 },
+  sideView?: SideChatParentView,
+): ChannelDto {
   return {
     id: channel.id,
     kind: channel.kind,
     projectId: channel.projectId,
-    name: channel.name,
+    name: sideView ? sideView.name : channel.name,
     topic: channel.topic,
     parentType: channel.parentType,
     parentId: channel.parentId,
+    parent: sideView?.parent ?? null,
     createdBy: channel.createdBy,
     createdAt: channel.createdAt,
     updatedAt: channel.updatedAt,
     lastMessageId: channel.lastMessageId,
     archivedAt: channel.archivedAt,
-    unreadCount: 0,
-    mentionCount: 0,
+    unreadCount: counts.unreadCount,
+    mentionCount: counts.mentionCount,
     muted,
     members,
   };
@@ -184,10 +214,17 @@ async function channelMembersFor(db: Database, channelId: string): Promise<Chann
 export async function getChannel(env: Env, actor: Actor, id: string): Promise<ChannelDto> {
   const db = createDb(env.DB);
   const { channel, member } = await loadVisibleChannel(db, actor, id);
-  return toDto(channel, await channelMembersFor(db, channel.id), member.muted === 1);
+  const sideView = (await resolveSideChatParents(db, actor, [channel])).get(channel.id);
+  return toDto(
+    channel,
+    await channelMembersFor(db, channel.id),
+    member.muted === 1,
+    await unreadCountsForChannel(env, actor.id, channel.id),
+    sideView,
+  );
 }
 
-/** Every channel the actor belongs to, with placeholder unread counters. */
+/** Every channel the actor belongs to, with live unread and mention counts. */
 export async function listChannelsForUser(
   env: Env,
   actor: Actor,
@@ -216,7 +253,21 @@ export async function listChannelsForUser(
     db,
     rows.map((row) => row.channel.id),
   );
-  return rows.map((row) => toDto(row.channel, members.get(row.channel.id) ?? [], row.muted === 1));
+  const counts = await unreadCountsForUser(env, actor.id);
+  const sideViews = await resolveSideChatParents(
+    db,
+    actor,
+    rows.map((row) => row.channel),
+  );
+  return rows.map((row) =>
+    toDto(
+      row.channel,
+      members.get(row.channel.id) ?? [],
+      row.muted === 1,
+      counts.get(row.channel.id),
+      sideViews.get(row.channel.id),
+    ),
+  );
 }
 
 /** Workspace channels the actor has not joined yet. */
@@ -425,7 +476,12 @@ export async function getOrCreateDm(
 
   await notifyMembershipChanged(env, channel.id);
   const member = await membership(db, channel.id, actor.id);
-  return toDto(channel, await channelMembersFor(db, channel.id), member?.muted === 1);
+  return toDto(
+    channel,
+    await channelMembersFor(db, channel.id),
+    member?.muted === 1,
+    await unreadCountsForChannel(env, actor.id, channel.id),
+  );
 }
 
 interface SideChatParent {
@@ -436,19 +492,26 @@ interface SideChatParent {
   deletedAt: number | null;
 }
 
-/**
- * Side-chat create is limited to tasks and milestones until T032 adds the
- * `documents` table. T032 must reuse the same audience rule and call
- * `archiveSideChatsForParent(env, 'document', documentId)` from its delete path.
- */
+/** Loads a live, readable-at-creation parent for a new side chat. */
 async function loadSideChatParent(
   db: Database,
   parentType: CreateSideChatInput['parentType'],
   parentId: string,
 ): Promise<SideChatParent> {
   if (parentType === 'document') {
-    // QUESTION(T040): documents arrive with T032; until then no document exists.
-    throw new AppError('not_found');
+    const row = await db
+      .select()
+      .from(documents)
+      .where(and(eq(documents.id, parentId), isNull(documents.deletedAt)))
+      .get();
+    if (!row) throw new AppError('not_found');
+    return {
+      title: row.name,
+      projectId: row.projectId,
+      visibility: row.visibility,
+      createdBy: row.createdBy,
+      deletedAt: row.deletedAt,
+    };
   }
   if (parentType === 'task') {
     const row = await db
@@ -529,8 +592,6 @@ export async function createSideChat(
     for (const userId of await projectMemberIds(db, parent.projectId)) {
       audience.add(userId);
     }
-  } else {
-    audience.add(parent.createdBy);
   }
 
   const now = Date.now();
@@ -557,29 +618,6 @@ export async function createSideChat(
 
   await notifyMembershipChanged(env, channelId);
   return getChannel(env, actor, channelId);
-}
-
-/** Archives every live side chat of a parent; called from parent delete paths. */
-export async function archiveSideChatsForParent(
-  env: Env,
-  parentType: 'task' | 'milestone' | 'document',
-  parentId: string,
-  now = Date.now(),
-): Promise<number> {
-  const result = await createDb(env.DB)
-    .update(channels)
-    .set({ archivedAt: now, updatedAt: now })
-    .where(
-      and(
-        eq(channels.kind, 'side'),
-        eq(channels.parentType, parentType),
-        eq(channels.parentId, parentId),
-        isNull(channels.deletedAt),
-        isNull(channels.archivedAt),
-      ),
-    )
-    .run();
-  return result.meta.changes ?? 0;
 }
 
 /** Rename, topic, archive or unarchive. DMs and `#general` are never editable. */
@@ -750,11 +788,9 @@ async function desiredAudience(
     if (!parent) return new Set();
     desired = new Set(projectMembersSet);
   } else {
-    // Documents arrive with T032; a document side chat mirrors project members.
+    // A document side chat mirrors project members.
     desired = new Set(projectMembersSet);
   }
 
-  // The creator keeps access even when they are an admin outside the project.
-  desired.add(channel.createdBy);
   return desired;
 }

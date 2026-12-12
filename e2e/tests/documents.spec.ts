@@ -36,15 +36,15 @@ test('documents: upload into a folder, preview, move, reject and private persona
     const dialog = page.getByRole('dialog', { name: 'New folder' });
     await dialog.getByLabel('Folder name').fill(name);
     await dialog.getByRole('button', { name: 'Create folder' }).click();
-    await expect(page.getByRole('treeitem', { name })).toBeVisible();
+    await expect(page.getByRole('treeitem', { name }).first()).toBeVisible();
   }
 
   // The selected folder scopes both the list and uploads.
-  await page.getByRole('treeitem', { name: contracts }).click();
+  await page.getByRole('treeitem', { name: contracts }).first().click();
   await expect(page).toHaveURL(/folder=/);
-  await expect(page.getByRole('heading', { name: 'This folder is empty' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'This folder is empty' }).first()).toBeVisible();
 
-  await page.locator('input[type=file]').setInputFiles({
+  await page.locator('input[type=file]').first().setInputFiles({
     name: imageName,
     mimeType: 'image/png',
     buffer: PIXEL_PNG,
@@ -71,17 +71,20 @@ test('documents: upload into a folder, preview, move, reject and private persona
   await moveDialog.getByRole('radio', { name: new RegExp(archive) }).check();
   await moveDialog.getByRole('button', { name: 'Move', exact: true }).click();
   await expect(page.getByText(`Document “${imageName}” moved.`)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'This folder is empty' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'This folder is empty' }).first()).toBeVisible();
 
-  await page.getByRole('treeitem', { name: archive }).click();
+  await page.getByRole('treeitem', { name: archive }).first().click();
   await expect(page.getByRole('button', { name: imageName, exact: true })).toBeVisible();
 
   // Blocked extensions never leave the browser.
-  await page.locator('input[type=file]').setInputFiles({
-    name: `payload-${stamp}.exe`,
-    mimeType: 'application/octet-stream',
-    buffer: Buffer.from('MZ'),
-  });
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({
+      name: `payload-${stamp}.exe`,
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.from('MZ'),
+    });
   await expect(page.getByRole('alert')).toContainText('blocked file type');
   await expect(
     page.getByRole('button', { name: `Actions for payload-${stamp}.exe` }),
@@ -92,11 +95,14 @@ test('documents: upload into a folder, preview, move, reject and private persona
   await expect(page.getByRole('heading', { name: 'My documents' })).toBeVisible();
   await expect(page.getByText('Private to you')).toBeVisible();
   const personalName = `private-${stamp}.txt`;
-  await page.locator('input[type=file]').setInputFiles({
-    name: personalName,
-    mimeType: 'text/plain',
-    buffer: Buffer.from('only I can read this'),
-  });
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({
+      name: personalName,
+      mimeType: 'text/plain',
+      buffer: Buffer.from('only I can read this'),
+    });
   await expect(page.getByRole('button', { name: personalName, exact: true })).toBeVisible();
   await expect(page.getByText('Private', { exact: true }).first()).toBeVisible();
   await expectNoSeriousA11yViolations(page);

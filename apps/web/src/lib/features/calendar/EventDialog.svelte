@@ -86,7 +86,7 @@
   });
 
   $effect(() => {
-    if (open && !fixedProjectId && !projects.loaded && !projects.loading) {
+    if (open && !fixedProjectId && !projects.loaded && !projects.loading && !projects.error) {
       void projects.load();
     }
   });

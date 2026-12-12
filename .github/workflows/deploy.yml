@@ -1,0 +1,159 @@
+name: Deploy production
+
+# Runs once CI has succeeded on main. `workflow_run` is required because a job
+# cannot depend on a workflow in another file, and it keeps the production
+# environment (and its secrets) away from pull requests entirely.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+
+concurrency:
+  # Never let two production deploys overlap. Queue them instead of cancelling:
+  # a cancelled migration or deploy is harder to reason about than a waiting one.
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://collab.yzlabs.dev
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
+    env:
+      DEPLOY_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Checkout the tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.ref }}
+          fetch-depth: 1
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check production configuration
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CLOUDFLARE_API_TOKEN}" || -z "${CLOUDFLARE_ACCOUNT_ID}" ]]; then
+            echo "::error title=Missing environment secrets::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID on the production environment."
+            exit 1
+          fi
+          if grep -nE '"[^"]*REPLACE_WITH_[^"]*"' apps/api/wrangler.jsonc; then
+            echo "::error title=Unfilled production configuration::Follow docs/RUNBOOK.md section 1 and replace every REPLACE_WITH_ value in apps/api/wrangler.jsonc."
+            exit 1
+          fi
+          if ! grep -qE '"ENVIRONMENT"[[:space:]]*:[[:space:]]*"production"' apps/api/wrangler.jsonc; then
+            echo "::error title=Wrong environment configuration::env.production.vars.ENVIRONMENT must be \"production\"."
+            exit 1
+          fi
+          pnpm --filter @collab/api exec wrangler whoami
+
+      - name: Build
+        run: pnpm build
+
+      - name: Apply D1 migrations
+        id: migrate
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # Non-interactive: wrangler skips the confirmation prompt in CI.
+          # Migrations are forward-only; a failing migration is rolled back by
+          # D1 and this step fails, so the deploy below never runs.
+          pnpm --filter @collab/api exec wrangler d1 migrations apply collab --remote
+
+      - name: Deploy Worker
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm --filter @collab/api exec wrangler deploy \
+            --env production \
+            --tag "${DEPLOY_SHA}" \
+            --message "GitHub Actions deploy ${DEPLOY_SHA}"
+
+      - name: Smoke test
+        id: smoke
+        env:
+          BASE_URL: https://collab.yzlabs.dev
+          SMOKE_RETRIES: '12'
+          SMOKE_DELAY_SECONDS: '10'
+          SMOKE_EXPECT_PRODUCTION: '1'
+        run: ./scripts/ops/smoke.sh
+
+      - name: Post rollback guidance
+        if: failure()
+        run: |
+          # Backticks in the echoed Markdown are literal; they are not commands.
+          # shellcheck disable=SC2016
+          {
+            echo '## Production deployment failed'
+            echo ''
+            echo "- Commit: \`${DEPLOY_SHA}\`"
+            echo "- Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "- Migrations: ${{ steps.migrate.outcome }}"
+            echo "- Worker deploy: ${{ steps.deploy.outcome }}"
+            echo "- Smoke test: ${{ steps.smoke.outcome }}"
+            echo ''
+            echo 'If the configuration or build step failed, nothing was deployed; fix it and re-run. The sections below apply only when a migration, deploy or smoke step ran.'
+            echo ''
+            echo '### If the migration step failed'
+            echo ''
+            echo 'The workflow stopped before `wrangler deploy`. D1 rolls back the failed migration and leaves earlier migrations applied. Fix forward with a new migration; never edit or reorder an applied migration. Re-run the workflow when the PR is merged.'
+            echo ''
+            echo '### If the deploy or smoke test failed'
+            echo ''
+            echo '1. Read the failure above and the Worker logs: Workers & Pages -> collab-api -> Observability.'
+            echo '2. Roll back code and static assets to the previous version:'
+            echo ''
+            echo '   ```sh'
+            echo '   cd apps/api'
+            echo '   pnpm exec wrangler versions list --name collab-api'
+            echo '   pnpm exec wrangler rollback --name collab-api'
+            echo '   ```'
+            echo ''
+            echo '   `wrangler rollback` with no version ID selects the version uploaded before the current one. To pick a specific version, pass its ID before `--name`. The dashboard path is Workers & Pages -> collab-api -> Deployments -> Rollback.'
+            echo '3. Re-run the smoke test: `BASE_URL=https://collab.yzlabs.dev ./scripts/ops/smoke.sh`.'
+            echo ''
+            echo '### Data is not rolled back'
+            echo ''
+            echo 'A Worker rollback does **not** revert D1 schema or data, R2 objects, KV values, Durable Object storage, or queue messages. Migrations already applied stay applied. If the schema or data is the problem, inspect D1 Time Travel before restoring:'
+            echo ''
+            echo '   ```sh'
+            echo '   cd apps/api'
+            echo '   pnpm exec wrangler d1 info collab'
+            echo '   pnpm exec wrangler d1 time-travel info collab'
+            echo '   # pnpm exec wrangler d1 time-travel restore collab --timestamp=<UNIX_SECONDS>'
+            echo '   ```'
+            echo ''
+            echo 'Time Travel keeps 30 days on Workers Paid (7 days on Free). A restore is destructive and overwrites the database in place: writes after the restore point are lost, in-flight queries are cancelled, and there is a limit of 10 restores per 10 minutes per database. See `docs/RUNBOOK.md` section 8.'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -168,11 +168,13 @@ function channelStub(env: Env, channelId: string) {
 function unwrap<T>(result: ChannelMutationResult<T>): T {
   if (result.ok) return result.data as T;
   const code = ErrorCode.safeParse(result.error.code);
-  throw new AppError(
-    code.success ? code.data : 'internal',
-    result.error.message,
-    result.error.retryAfter === undefined ? undefined : { retryAfter: result.error.retryAfter },
-  );
+  const details =
+    result.error.details !== undefined
+      ? result.error.details
+      : result.error.retryAfter === undefined
+        ? undefined
+        : { retryAfter: result.error.retryAfter };
+  throw new AppError(code.success ? code.data : 'internal', result.error.message, details);
 }
 
 /** REST fallback for `message.send`; the DO enforces rules and fan-out. */

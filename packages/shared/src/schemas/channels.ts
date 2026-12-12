@@ -10,12 +10,24 @@ export const ChannelMemberSummary = z.object({
   avatarUrl: z.string().nullable(),
   joinedAt: UnixMs,
   muted: z.boolean(),
+  /** Latest message this member has read; drives unread dividers and "seen by". */
+  lastReadMessageId: Ulid.nullable(),
 });
 export type ChannelMemberSummary = z.infer<typeof ChannelMemberSummary>;
 
+/** Parent of a side chat, with the title resolved for the current viewer. */
+export const ChannelParent = z.object({
+  type: ChannelParentType,
+  id: z.string().min(1),
+  title: z.string(),
+});
+export type ChannelParent = z.infer<typeof ChannelParent>;
+
 /**
- * Channel as returned by the management API. Unread counters are placeholders
- * until T042/T049 compute them from `messages` and read receipts.
+ * Channel as returned by the management API. Unread counters are computed from
+ * `messages`, read receipts and `message_mentions` (`REALTIME_CHAT.md` §5).
+ * `parent` is `null` for other channel kinds and for parents the viewer cannot
+ * read, so unreadable titles never leak.
  */
 export const ChannelDto = z.object({
   id: z.string().min(1),
@@ -25,6 +37,7 @@ export const ChannelDto = z.object({
   topic: z.string(),
   parentType: ChannelParentType.nullable(),
   parentId: z.string().nullable(),
+  parent: ChannelParent.nullable(),
   createdBy: z.string().min(1),
   createdAt: UnixMs,
   updatedAt: UnixMs,

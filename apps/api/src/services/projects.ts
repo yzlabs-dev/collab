@@ -30,16 +30,23 @@ export async function isProjectMember(db: Database, projectId: string, userId: s
 
 async function membersOf(db: Database, projectIds: string[]) {
   if (projectIds.length === 0) return new Map<string, ProjectMemberSummary[]>();
-  const rows = await db
-    .select({
-      projectId: projectMembers.projectId,
-      id: users.id,
-      name: users.name,
-      avatarUrl: users.avatarUrl,
-    })
-    .from(projectMembers)
-    .innerJoin(users, eq(users.id, projectMembers.userId))
-    .where(inArray(projectMembers.projectId, projectIds));
+  // D1 allows at most 100 bound parameters per statement.
+  const rows: { projectId: string; id: string; name: string; avatarUrl: string | null }[] = [];
+  for (let index = 0; index < projectIds.length; index += 90) {
+    const chunk = projectIds.slice(index, index + 90);
+    rows.push(
+      ...(await db
+        .select({
+          projectId: projectMembers.projectId,
+          id: users.id,
+          name: users.name,
+          avatarUrl: users.avatarUrl,
+        })
+        .from(projectMembers)
+        .innerJoin(users, eq(users.id, projectMembers.userId))
+        .where(inArray(projectMembers.projectId, chunk))),
+    );
+  }
 
   const map = new Map<string, ProjectMemberSummary[]>();
   for (const row of rows) {

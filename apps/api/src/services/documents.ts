@@ -22,6 +22,7 @@ import {
   locateProject,
 } from './folders';
 import { deleteR2Object, sanitizeFilename, streamFileResponse, type StoredUpload } from './files';
+import { archiveSideChatsForParent } from './sideChats';
 
 const ids = createIdGenerator();
 
@@ -389,6 +390,7 @@ export async function deleteDocument(env: Env, actor: Actor, id: string): Promis
     .set({ deletedAt: now, updatedAt: now })
     .where(eq(documents.id, id))
     .run();
+  await archiveSideChatsForParent(env, 'document', id, now);
 }
 
 /** Authorized download/preview for `/documents/:id/*`. */

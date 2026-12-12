@@ -13,6 +13,7 @@
   import Input from '$lib/components/ui/Input.svelte';
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
   import Toast from '$lib/components/ui/Toast.svelte';
+  import SideChatsDialog from '$lib/features/chat/sidechats/SideChatsDialog.svelte';
   import DocumentList from '$lib/features/documents/DocumentList.svelte';
   import DocumentPreviewDialog from '$lib/features/documents/DocumentPreviewDialog.svelte';
   import UploadPanel from '$lib/features/documents/UploadPanel.svelte';
@@ -80,6 +81,9 @@
 
   let previewOpen = $state(false);
   let previewTarget = $state<DocumentDto | null>(null);
+
+  let chatOpen = $state(false);
+  let chatTarget = $state<DocumentDto | null>(null);
 
   let requestSeq = 0;
   let loadedKey = '';
@@ -409,6 +413,11 @@
     previewOpen = true;
   }
 
+  function openChat(document: DocumentDto): void {
+    chatTarget = document;
+    chatOpen = true;
+  }
+
   function download(item: DocumentDto): void {
     const link = document.createElement('a');
     link.href = documentsApi.downloadUrl(item.id);
@@ -669,6 +678,7 @@
             onmove={openMoveDocument}
             ondelete={openDeleteDocument}
             onpublish={openPublish}
+            onchat={openChat}
           />
           {#if nextCursor}
             <Button variant="secondary" loading={listLoading} onclick={() => void loadMore()}>
@@ -779,5 +789,15 @@
   uploaderName={previewTarget ? (uploaders.get(previewTarget.createdBy) ?? 'Unknown member') : ''}
   ondownload={download}
 />
+
+{#if chatTarget}
+  <SideChatsDialog
+    bind:open={chatOpen}
+    parentType="document"
+    parentId={chatTarget.id}
+    parentTitle={chatTarget.name}
+    {readOnly}
+  />
+{/if}
 
 <Toast {message} tone={messageTone} />
