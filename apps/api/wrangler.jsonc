@@ -1,0 +1,64 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "collab-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-12",
+  "dev": {
+    "port": 8787,
+  },
+  // Local development uses emulated bindings. D1, R2, KV and Queues are
+  // created under .wrangler/ on first run; no remote resources are required.
+  "vars": {
+    "APP_ORIGIN": "http://localhost:8787",
+    "APP_NAME": "collab",
+    "ENVIRONMENT": "development",
+    "ESCALATION_DELAY_MINUTES": "10",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "collab",
+      // Placeholder for local development; T073 replaces it with the real id.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "drizzle",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "collab-files",
+    },
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "KV",
+      // Placeholder for local development; T073 replaces it with the real id.
+      "id": "00000000000000000000000000000000",
+    },
+  ],
+  "queues": {
+    "producers": [
+      { "binding": "Q_EVENTS", "queue": "collab-events" },
+      { "binding": "Q_PUSH", "queue": "collab-push" },
+      { "binding": "Q_EMAIL", "queue": "collab-email" },
+    ],
+    "consumers": [
+      { "queue": "collab-events", "max_batch_size": 10, "max_batch_timeout": 5 },
+      { "queue": "collab-push", "max_batch_size": 10, "max_batch_timeout": 5 },
+      { "queue": "collab-email", "max_batch_size": 10, "max_batch_timeout": 5 },
+    ],
+  },
+  // Durable Object classes are added in T041. Their methods do not exist yet,
+  // so declaring the namespaces now makes `wrangler dev` fail at startup
+  // ("not exported in your entrypoint"). Enable this block together with the
+  // class exports from src/index.ts and the migration below when T041 lands.
+  // "durable_objects": {
+  //   "bindings": [
+  //     { "name": "CHANNEL_DO", "class_name": "ChannelDO" },
+  //     { "name": "USER_DO", "class_name": "UserDO" }
+  //   ]
+  // },
+  // "migrations": [
+  //   { "tag": "v1", "new_sqlite_classes": ["ChannelDO", "UserDO"] }
+  // ]
+}

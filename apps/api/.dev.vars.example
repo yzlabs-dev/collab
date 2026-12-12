@@ -1,13 +1,29 @@
-# Local development secrets for `wrangler dev`.
-# Copy to `.dev.vars` (git-ignored) and fill in.
-# Values here must never be committed.
+# Local secrets and overrides for `wrangler dev` / the Workers test pool.
+# Copy to `.dev.vars` (git-ignored) and fill in. Never commit real values.
 
-# Session cookie signing / hashing pepper
-# SESSION_SECRET=
+# Runtime
+APP_ORIGIN=http://localhost:8787
+APP_NAME=collab
+ENVIRONMENT=development
+ESCALATION_DELAY_MINUTES=10
 
-# Google OAuth credentials
-# GOOGLE_CLIENT_ID=
-# GOOGLE_CLIENT_SECRET=
+# Bootstrap admin (AUTH: T011)
+BOOTSTRAP_ADMIN_EMAIL=
 
-# Email provider API key
-# EMAIL_API_KEY=
+# Google OAuth (AUTH: T014)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+COOKIE_SIGNING_SECRET=
+# Used only when ENVIRONMENT is development or test (OAuth stub)
+GOOGLE_OAUTH_BASE_URL=
+GOOGLE_JWKS_URL=
+
+# Email sending (T012)
+RESEND_API_KEY=
+EMAIL_FROM=
+EMAIL_REPLY_TO=
+
+# Web Push (T061)
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=

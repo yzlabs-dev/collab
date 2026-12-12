@@ -1,0 +1,53 @@
+import { APP_NAME, AppError } from '@collab/shared';
+import { OpenAPIHono } from '@hono/zod-openapi';
+import type { AppEnv } from './env';
+import { bodyLimit } from './middleware/body-limit';
+import { resolveConfig } from './middleware/config';
+import { errorHandler, notFoundHandler } from './middleware/error-handler';
+import { structuredLogger } from './middleware/logger';
+import { requestId } from './middleware/request-id';
+import { routeRegistrars } from './routes';
+
+const api = new OpenAPIHono<AppEnv>({
+  defaultHook: (result) => {
+    if (!result.success) {
+      throw result.error;
+    }
+  },
+});
+
+export const app = new OpenAPIHono<AppEnv>({
+  defaultHook: (result) => {
+    if (!result.success) {
+      throw result.error;
+    }
+  },
+});
+
+app.use('*', requestId());
+app.use('*', structuredLogger());
+app.use('*', resolveConfig());
+app.use('*', bodyLimit());
+
+for (const register of routeRegistrars) {
+  register(api);
+}
+
+app.route('/api/v1', api);
+
+app.get('/api/v1/openapi.json', (c) => {
+  if (c.env.ENVIRONMENT === 'production') {
+    throw new AppError('not_found');
+  }
+  return c.json(
+    app.getOpenAPI31Document({
+      openapi: '3.1.0',
+      info: { title: `${APP_NAME} API`, version: '0.1.0' },
+    }),
+  );
+});
+
+app.onError(errorHandler);
+app.notFound(notFoundHandler);
+
+export type AppType = typeof app;
