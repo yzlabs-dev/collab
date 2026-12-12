@@ -22,6 +22,7 @@ import {
   setProjectArchived,
   updateProject,
 } from '../services/projects';
+import { getMemberProgress, getTaskCounts } from '../services/tasks';
 import type { RouteRegistrar } from './types';
 
 const ProjectDtoSchema = z.object(ProjectDto.shape).openapi('ProjectDto');
@@ -160,7 +161,7 @@ const overviewRoute = createRoute({
   method: 'get',
   path: '/projects/{id}/overview',
   tags: ['projects'],
-  summary: 'Project overview (counts are zero until milestones and tasks land)',
+  summary: 'Project overview with progress and member task counts',
   request: { params: z.object({ id: z.string().min(1) }) },
   responses: {
     200: { description: 'Overview', content: { 'application/json': { schema: OverviewSchema } } },
@@ -235,8 +236,8 @@ export const registerProjectRoutes: RouteRegistrar = (app) => {
       project,
       progress: project.progress,
       milestoneCounts: await getProjectMilestoneCounts(c.env, id),
-      taskCounts: { total: 0, done: 0 },
-      memberProgress: [],
+      taskCounts: await getTaskCounts(c.env, id),
+      memberProgress: await getMemberProgress(c.env, id),
       upcomingEvents: [],
     };
     return c.json(overview, 200);

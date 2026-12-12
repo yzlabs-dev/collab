@@ -23,7 +23,7 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T019 | Activity events and event bus | T003, T005 | done | |
 | T020 | Policy module, projects and membership API | T010, T019 | done | |
 | T021 | Milestones API | T020 | done | |
-| T022 | Tasks API | T021 | todo | |
+| T022 | Tasks API | T021 | done | |
 | T023 | Task comments API | T022 | todo | |
 | T024 | Todos API | T022 | todo | |
 | T025 | Projects UI | T015, T020 | todo | |

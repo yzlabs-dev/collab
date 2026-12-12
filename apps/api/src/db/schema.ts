@@ -177,6 +177,71 @@ export const milestones = sqliteTable(
 
 export type MilestoneRow = typeof milestones.$inferSelect;
 
+export const tasks = sqliteTable(
+  'tasks',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id').references(() => projects.id),
+    milestoneId: text('milestone_id').references(() => milestones.id),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    status: text('status', { enum: ['todo', 'in_progress', 'in_review', 'done'] })
+      .notNull()
+      .default('todo'),
+    priority: text('priority', { enum: ['urgent', 'high', 'medium', 'low'] })
+      .notNull()
+      .default('medium'),
+    assigneeId: text('assignee_id').references(() => users.id),
+    dueDate: text('due_date'),
+    position: text('position').notNull(),
+    visibility: text('visibility', { enum: ['private', 'public'] })
+      .notNull()
+      .default('public'),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    version: integer('version').notNull().default(1),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    completedAt: integer('completed_at'),
+    deletedAt: integer('deleted_at'),
+  },
+  (table) => [
+    index('ix_tasks_project_status')
+      .on(table.projectId, table.status, table.position)
+      .where(sql`deleted_at IS NULL`),
+    index('ix_tasks_assignee')
+      .on(table.assigneeId, table.status)
+      .where(sql`deleted_at IS NULL`),
+    index('ix_tasks_milestone')
+      .on(table.milestoneId)
+      .where(sql`deleted_at IS NULL`),
+    index('ix_tasks_owner')
+      .on(table.createdBy, table.projectId)
+      .where(sql`deleted_at IS NULL`),
+    index('ix_tasks_due')
+      .on(table.dueDate)
+      .where(sql`deleted_at IS NULL AND due_date IS NOT NULL`),
+    check('ck_tasks_status', sql`${table.status} IN ('todo','in_progress','in_review','done')`),
+    check('ck_tasks_priority', sql`${table.priority} IN ('urgent','high','medium','low')`),
+    check('ck_tasks_visibility', sql`${table.visibility} IN ('private','public')`),
+    check(
+      'ck_tasks_project_or_private',
+      sql`${table.projectId} IS NOT NULL OR ${table.visibility} = 'private'`,
+    ),
+    check(
+      'ck_tasks_milestone_project',
+      sql`${table.milestoneId} IS NULL OR ${table.projectId} IS NOT NULL`,
+    ),
+    check(
+      'ck_tasks_private_assignee',
+      sql`${table.visibility} = 'public' OR ${table.assigneeId} IS NULL OR ${table.assigneeId} = ${table.createdBy}`,
+    ),
+  ],
+);
+
+export type TaskRow = typeof tasks.$inferSelect;
+
 // Activity events: the internal "something happened" record. `project_id` gets
 // its foreign key when the projects table lands in T020.
 export const activityEvents = sqliteTable(

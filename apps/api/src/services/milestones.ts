@@ -298,13 +298,19 @@ export async function deleteMilestone(env: Env, actor: Actor, id: string): Promi
   assertWritable(project, actor, true);
 
   const now = Date.now();
-  const statements: BatchItem<'sqlite'>[] = [
-    db.update(milestones).set({ deletedAt: now, updatedAt: now }).where(eq(milestones.id, id)),
+  const statements = [
+    env.DB.prepare('update milestones set deleted_at = ?, updated_at = ? where id = ?').bind(
+      now,
+      now,
+      id,
+    ),
   ];
   if (await tasksTableExists(db)) {
-    statements.push(db.run(sql`update tasks set milestone_id = null where milestone_id = ${id}`));
+    statements.push(
+      env.DB.prepare('update tasks set milestone_id = null where milestone_id = ?').bind(id),
+    );
   }
-  await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
+  await env.DB.batch(statements);
 }
 
 /** Completed milestones over non-deleted milestones; zero milestones → 0. */

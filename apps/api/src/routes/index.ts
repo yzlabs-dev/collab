@@ -5,6 +5,7 @@ import { registerHealthRoutes } from './health';
 import { registerInviteRoutes } from './invites';
 import { registerMeRoutes } from './me';
 import { registerMilestoneRoutes } from './milestones';
+import { registerTaskRoutes } from './tasks';
 import { registerProjectRoutes } from './projects';
 import { registerMeSessionRoutes } from './me-sessions';
 import { registerUserRoutes } from './users';
@@ -22,6 +23,7 @@ export const routeRegistrars: RouteRegistrar[] = [
   registerMeSessionRoutes,
   registerProjectRoutes,
   registerMilestoneRoutes,
+  registerTaskRoutes,
   registerUserRoutes,
   registerAdminUserRoutes,
   registerAdminInviteRoutes,
