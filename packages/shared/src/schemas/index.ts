@@ -5,5 +5,6 @@ export * from './admin';
 export * from './invites';
 export * from './milestones';
 export * from './tasks';
+export * from './todos';
 export * from './projects';
 export * from './me';

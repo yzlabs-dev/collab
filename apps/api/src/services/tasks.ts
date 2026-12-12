@@ -194,17 +194,13 @@ function slotFor(task: { projectId: string | null; createdBy: string }): string 
   return task.projectId ?? `p:${task.createdBy}`;
 }
 
-async function loadTask(
-  db: Database,
-  actor: Actor,
-  id: string,
-): Promise<{ row: TaskWithAssignee; hasAccessToProject: boolean }> {
+async function readableTaskRow(db: Database, actor: Actor, id: string): Promise<TaskRow | null> {
   const row = await db
     .select()
     .from(tasks)
     .where(and(eq(tasks.id, id), sql`${tasks.deletedAt} is null`))
     .get();
-  if (!row) throw new AppError('not_found');
+  if (!row) return null;
   const access = row.projectId ? await hasAccess(db, actor, row.projectId) : false;
   const readable = canRead(
     actor,
@@ -217,7 +213,22 @@ async function loadTask(
     },
     access,
   );
-  if (!readable) throw new AppError('not_found');
+  return readable ? row : null;
+}
+
+/** Readability check for callers that only need a yes/no (e.g. attach rules). */
+export async function isTaskReadable(env: Env, actor: Actor, id: string): Promise<boolean> {
+  return (await readableTaskRow(createDb(env.DB), actor, id)) !== null;
+}
+
+async function loadTask(
+  db: Database,
+  actor: Actor,
+  id: string,
+): Promise<{ row: TaskWithAssignee; hasAccessToProject: boolean }> {
+  const row = await readableTaskRow(db, actor, id);
+  if (!row) throw new AppError('not_found');
+  const access = row.projectId ? await hasAccess(db, actor, row.projectId) : false;
   const [withPerson] = await attachAssignees(db, [row]);
   return { row: withPerson!, hasAccessToProject: access };
 }

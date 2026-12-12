@@ -262,6 +262,32 @@ export const taskComments = sqliteTable(
 
 export type TaskCommentRow = typeof taskComments.$inferSelect;
 
+export const todos = sqliteTable(
+  'todos',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id),
+    taskId: text('task_id').references(() => tasks.id),
+    text: text('text').notNull(),
+    done: integer('done', { mode: 'boolean' }).notNull().default(false),
+    dueDate: text('due_date'),
+    position: text('position').notNull(),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    doneAt: integer('done_at'),
+    deletedAt: integer('deleted_at'),
+  },
+  (table) => [
+    index('ix_todos_owner')
+      .on(table.ownerId, table.taskId, table.position)
+      .where(sql`deleted_at IS NULL`),
+  ],
+);
+
+export type TodoRow = typeof todos.$inferSelect;
+
 // Activity events: the internal "something happened" record. `project_id` gets
 // its foreign key when the projects table lands in T020.
 export const activityEvents = sqliteTable(

@@ -57,6 +57,13 @@
       "when": 1797089069588,
       "tag": "20261212152429_clean_rogue",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797089562945,
+      "tag": "20261212153242_crazy_stranger",
+      "breakpoints": true
     }
   ]
 }

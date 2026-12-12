@@ -25,7 +25,7 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T021 | Milestones API | T020 | done | |
 | T022 | Tasks API | T021 | done | |
 | T023 | Task comments API | T022 | done | |
-| T024 | Todos API | T022 | todo | |
+| T024 | Todos API | T022 | done | |
 | T025 | Projects UI | T015, T020 | todo | |
 | T026 | Milestones UI | T021, T025 | todo | |
 | T027 | Kanban and list UI | T022, T025 | todo | |
