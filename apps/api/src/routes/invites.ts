@@ -1,6 +1,7 @@
 import { AppError, InviteCheckDto } from '@collab/shared';
 import { createRoute, z } from '@hono/zod-openapi';
 import { createDb } from '../db/client';
+import { rateLimits } from '../middleware/rateLimit';
 import { maskedInviteEmail, validateInviteToken } from '../services/invites';
 import type { RouteRegistrar } from './types';
 
@@ -30,6 +31,8 @@ const checkRoute = createRoute({
 });
 
 export const registerInviteRoutes: RouteRegistrar = (app) => {
+  app.use('/auth/invites/:token', rateLimits.invite);
+
   app.openapi(checkRoute, async (c) => {
     const { token } = c.req.valid('param');
     const valid = await validateInviteToken(createDb(c.env.DB), token);

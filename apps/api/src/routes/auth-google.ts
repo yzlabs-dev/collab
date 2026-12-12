@@ -1,5 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { setSessionCookie } from '../lib/cookies';
+import { rateLimits } from '../middleware/rateLimit';
 import { beginGoogleSignIn, completeGoogleSignIn } from '../services/oauth/google';
 import {
   clearOAuthStateCookie,
@@ -38,6 +39,9 @@ const callbackRoute = createRoute({
 });
 
 export const registerGoogleAuthRoutes: RouteRegistrar = (app) => {
+  app.use('/auth/google/start', rateLimits.auth);
+  app.use('/auth/google/callback', rateLimits.auth);
+
   app.openapi(startRoute, async (c) => {
     const { invite, next } = c.req.valid('query');
     const result = await beginGoogleSignIn(c.env, c.var.config, {

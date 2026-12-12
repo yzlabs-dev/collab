@@ -2,6 +2,7 @@ import { AppError } from '@collab/shared';
 import type { MiddlewareHandler } from 'hono';
 import { createDb } from '../db/client';
 import { readSessionToken } from '../lib/cookies';
+import { rateLimits } from './rateLimit';
 import { ensureBootstrap } from '../services/bootstrap';
 import { validateSession } from '../services/sessions';
 import type { AppEnv } from '../env';
@@ -26,5 +27,8 @@ export const auth = (): MiddlewareHandler<AppEnv> => async (c, next) => {
 
   c.set('user', validated.user);
   c.set('session', validated.session);
-  await next();
+
+  // Everything else: 300 requests per minute per authenticated user. Stricter
+  // presets run in addition on the routes listed in §10.
+  await rateLimits.default(c, next);
 };

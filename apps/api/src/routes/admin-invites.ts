@@ -4,6 +4,7 @@ import { desc } from 'drizzle-orm';
 import { createDb } from '../db/client';
 import { emailLog } from '../db/schema';
 import { auth } from '../middleware/auth';
+import { rateLimits } from '../middleware/rateLimit';
 import { requireAdmin } from '../middleware/require-admin';
 import { createInvite, listInvites, resendInvite, revokeInvite } from '../services/invites';
 import type { RouteRegistrar } from './types';
@@ -97,6 +98,9 @@ const emailLogRoute = createRoute({
 
 export const registerAdminInviteRoutes: RouteRegistrar = (app) => {
   app.use('/admin/*', auth(), requireAdmin());
+  // 20 invites/resends per hour per admin, in addition to the default bucket.
+  app.use('/admin/invites', rateLimits.adminInvite);
+  app.use('/admin/invites/:id/resend', rateLimits.adminInvite);
 
   app.openapi(listRoute, async (c) => {
     const { status } = c.req.valid('query');
