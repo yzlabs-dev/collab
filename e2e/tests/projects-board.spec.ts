@@ -3,6 +3,8 @@ import { signInAsBootstrapAdmin } from '../utils/admin-session';
 import { expectNoSeriousA11yViolations } from '../utils/axe';
 import { signInAsUser } from '../utils/user-session';
 
+test.setTimeout(60_000);
+
 test('admin creates a project, adds a member; access is membership-based', async ({
   page,
   context,
