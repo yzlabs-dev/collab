@@ -65,3 +65,15 @@ export const NOTE_BODY_MAX_BYTES = 500 * 1024;
 
 /** At most one `note.updated` activity per author and note in this window. */
 export const NOTE_UPDATE_ACTIVITY_THROTTLE_MS = 10 * 60 * 1000;
+
+/** Maximum calendar range span (`API_SPEC.md` §12). */
+export const CALENDAR_RANGE_MAX_DAYS = 62;
+
+/** Maximum reminders configured per calendar event. */
+export const CALENDAR_MAX_REMINDERS = 3;
+
+/** Default reminder offsets in minutes when the creator does not choose any. */
+export const CALENDAR_DEFAULT_REMINDER_OFFSETS = [15] as const;
+
+/** Largest reminder offset allowed by the schema, in minutes (one week). */
+export const CALENDAR_MAX_REMINDER_OFFSET_MINUTES = 10_080;

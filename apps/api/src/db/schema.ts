@@ -361,6 +361,114 @@ export const notes = sqliteTable(
 
 export type NoteRow = typeof notes.$inferSelect;
 
+/** Project or personal calendar events (`DATA_MODEL.md` §6). */
+export const calendarEvents = sqliteTable(
+  'calendar_events',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id').references(() => projects.id),
+    visibility: text('visibility', { enum: ['private', 'public'] })
+      .notNull()
+      .default('public'),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    location: text('location').notNull().default(''),
+    meetingUrl: text('meeting_url'),
+    startsAt: integer('starts_at').notNull(),
+    endsAt: integer('ends_at').notNull(),
+    allDay: integer('all_day', { mode: 'boolean' }).notNull().default(false),
+    timezone: text('timezone').notNull().default('UTC'),
+    status: text('status', { enum: ['scheduled', 'cancelled'] })
+      .notNull()
+      .default('scheduled'),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    version: integer('version').notNull().default(1),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    cancelledAt: integer('cancelled_at'),
+    deletedAt: integer('deleted_at'),
+  },
+  (table) => [
+    index('ix_events_range')
+      .on(table.startsAt, table.endsAt)
+      .where(sql`deleted_at IS NULL`),
+    index('ix_events_project')
+      .on(table.projectId, table.startsAt)
+      .where(sql`deleted_at IS NULL`),
+    check('ck_calendar_events_visibility', sql`${table.visibility} IN ('private','public')`),
+    check('ck_calendar_events_status', sql`${table.status} IN ('scheduled','cancelled')`),
+    check('ck_calendar_events_range', sql`${table.endsAt} >= ${table.startsAt}`),
+    check(
+      'ck_calendar_events_project_or_private',
+      sql`${table.projectId} IS NOT NULL OR ${table.visibility} = 'private'`,
+    ),
+  ],
+);
+
+export type CalendarEventRow = typeof calendarEvents.$inferSelect;
+
+export const calendarEventAttendees = sqliteTable(
+  'calendar_event_attendees',
+  {
+    eventId: text('event_id')
+      .notNull()
+      .references(() => calendarEvents.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    response: text('response', { enum: ['pending', 'accepted', 'declined'] })
+      .notNull()
+      .default('pending'),
+    respondedAt: integer('responded_at'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.eventId, table.userId] }),
+    check(
+      'ck_calendar_event_attendees_response',
+      sql`${table.response} IN ('pending','accepted','declined')`,
+    ),
+  ],
+);
+
+export type CalendarEventAttendeeRow = typeof calendarEventAttendees.$inferSelect;
+
+export const calendarEventReminders = sqliteTable(
+  'calendar_event_reminders',
+  {
+    eventId: text('event_id')
+      .notNull()
+      .references(() => calendarEvents.id, { onDelete: 'cascade' }),
+    offsetMinutes: integer('offset_minutes').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.eventId, table.offsetMinutes] }),
+    check('ck_calendar_event_reminders_offset', sql`${table.offsetMinutes} BETWEEN 0 AND 10080`),
+  ],
+);
+
+export type CalendarEventReminderRow = typeof calendarEventReminders.$inferSelect;
+
+/** Dispatch log that prevents duplicate reminders (T066). */
+export const calendarReminderDispatches = sqliteTable(
+  'calendar_reminder_dispatches',
+  {
+    eventId: text('event_id').notNull(),
+    userId: text('user_id').notNull(),
+    offsetMinutes: integer('offset_minutes').notNull(),
+    startsAtSnapshot: integer('starts_at_snapshot').notNull(),
+    sentAt: integer('sent_at').notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.eventId, table.userId, table.offsetMinutes, table.startsAtSnapshot],
+    }),
+  ],
+);
+
+export type CalendarReminderDispatchRow = typeof calendarReminderDispatches.$inferSelect;
+
 // Activity events: the internal "something happened" record. `project_id` gets
 // its foreign key when the projects table lands in T020.
 export const activityEvents = sqliteTable(

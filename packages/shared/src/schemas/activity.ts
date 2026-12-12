@@ -61,9 +61,27 @@ export const ACTIVITY_PAYLOAD_SCHEMAS = {
   'note.created': z.object({ title: z.string().min(1).max(500) }).strict(),
   'note.updated': z.object({ title: z.string().min(1).max(500) }).strict(),
   'document.uploaded': z.object({ name: z.string().min(1).max(500) }).strict(),
-  'event.created': z.object({ title: z.string().min(1).max(500), startsAt: UnixMs }).strict(),
-  'event.updated': z.object({ title: z.string().min(1).max(500), startsAt: UnixMs }).strict(),
-  'event.cancelled': z.object({ title: z.string().min(1).max(500), startsAt: UnixMs }).strict(),
+  'event.created': z
+    .object({
+      title: z.string().min(1).max(500),
+      startsAt: UnixMs,
+      attendeeIds: z.array(z.string().min(1)).max(50).optional(),
+    })
+    .strict(),
+  'event.updated': z
+    .object({
+      title: z.string().min(1).max(500),
+      startsAt: UnixMs,
+      attendeeIds: z.array(z.string().min(1)).max(50).optional(),
+    })
+    .strict(),
+  'event.cancelled': z
+    .object({
+      title: z.string().min(1).max(500),
+      startsAt: UnixMs,
+      attendeeIds: z.array(z.string().min(1)).max(50).optional(),
+    })
+    .strict(),
   'channel.created': z.object({ name: z.string().min(1).max(200) }).strict(),
   'invite.created': z.object({ email: z.string().max(320) }).strict(),
   'invite.accepted': z.object({ email: z.string().max(320) }).strict(),

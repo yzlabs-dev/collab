@@ -1,6 +1,7 @@
 import { registerAdminInviteRoutes } from './admin-invites';
 import { registerAdminUserRoutes } from './admin-users';
 import { registerGoogleAuthRoutes } from './auth-google';
+import { registerCalendarRoutes } from './calendar';
 import { registerHealthRoutes } from './health';
 import { registerInviteRoutes } from './invites';
 import { registerMeRoutes } from './me';
@@ -28,6 +29,7 @@ export const routeRegistrars: RouteRegistrar[] = [
   registerMeSessionRoutes,
   registerProjectRoutes,
   registerMilestoneRoutes,
+  registerCalendarRoutes,
   registerTaskRoutes,
   registerTodoRoutes,
   registerCommentRoutes,

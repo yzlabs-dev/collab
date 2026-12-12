@@ -51,7 +51,7 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T061 | Web push | T060 | todo | |
 | T062 | Critical email escalation | T012, T060 | todo | |
 | T063 | Notification preferences and center UI | T015, T060, T061 | todo | |
-| T064 | Calendar API | T019, T020 | todo | |
+| T064 | Calendar API | T019, T020 | done | |
 | T065 | Calendar UI | T025, T064 | todo | |
 | T066 | Event reminders and notifications | T060, T064 | todo | |
 | T067 | Activity feed | T019, T025 | todo | |

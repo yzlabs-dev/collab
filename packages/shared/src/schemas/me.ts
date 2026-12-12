@@ -21,7 +21,7 @@ export const MeDto = z.object({
 });
 export type MeDto = z.infer<typeof MeDto>;
 
-const IANA_TIMEZONE = z.string().refine(
+export const IANA_TIMEZONE = z.string().refine(
   (value) => {
     try {
       new Intl.DateTimeFormat('en-US', { timeZone: value });
