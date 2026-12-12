@@ -1,11 +1,21 @@
 const encoder = new TextEncoder();
 
-function toBase64Url(bytes: Uint8Array): string {
+export function base64UrlEncodeBytes(bytes: Uint8Array): string {
   let binary = '';
   for (const byte of bytes) {
     binary += String.fromCharCode(byte);
   }
   return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+export function base64UrlDecodeBytes(value: string): Uint8Array {
+  const padded = value.replaceAll('-', '+').replaceAll('_', '/');
+  const binary = atob(padded.padEnd(Math.ceil(padded.length / 4) * 4, '='));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  return base64UrlEncodeBytes(bytes);
 }
 
 /** Cryptographically random bytes, base64url without padding. */

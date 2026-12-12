@@ -11,6 +11,13 @@ export default defineConfig({
         bindings: {
           TEST_MIGRATIONS: migrations,
           BOOTSTRAP_ADMIN_EMAIL: 'bootstrap@example.com',
+          GOOGLE_CLIENT_ID: 'test-client',
+          GOOGLE_CLIENT_SECRET: 'test-client-secret',
+          COOKIE_SIGNING_SECRET: 'test-cookie-secret',
+          GOOGLE_OAUTH_BASE_URL: 'https://oauth.test',
+          GOOGLE_JWKS_URL: 'https://oauth.test/jwks',
+          EMAIL_FROM: 'notifications@example.com',
+          EMAIL_REPLY_TO: 'admin@example.com',
         },
         assets: {
           directory: './test/fixtures/assets',
