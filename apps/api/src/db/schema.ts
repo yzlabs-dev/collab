@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnySQLiteColumn,
   check,
   index,
   integer,
@@ -287,6 +288,78 @@ export const todos = sqliteTable(
 );
 
 export type TodoRow = typeof todos.$inferSelect;
+
+/** Shared folder tree for notes and documents (`DATA_MODEL.md` §4, D37). */
+export const folders = sqliteTable(
+  'folders',
+  {
+    id: text('id').primaryKey(),
+    kind: text('kind', { enum: ['note', 'document'] }).notNull(),
+    projectId: text('project_id').references(() => projects.id),
+    parentId: text('parent_id').references((): AnySQLiteColumn => folders.id),
+    name: text('name').notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    deletedAt: integer('deleted_at'),
+  },
+  (table) => [
+    index('ix_folders_scope')
+      .on(table.kind, table.projectId, table.parentId)
+      .where(sql`deleted_at IS NULL`),
+    index('ix_folders_owner')
+      .on(table.kind, table.createdBy)
+      .where(sql`deleted_at IS NULL`),
+    check('ck_folders_kind', sql`${table.kind} IN ('note','document')`),
+    check('ck_folders_parent', sql`${table.parentId} IS NULL OR ${table.parentId} <> ${table.id}`),
+  ],
+);
+
+export type FolderRow = typeof folders.$inferSelect;
+
+export const notes = sqliteTable(
+  'notes',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id').references(() => projects.id),
+    folderId: text('folder_id').references(() => folders.id),
+    visibility: text('visibility', { enum: ['private', 'public'] })
+      .notNull()
+      .default('public'),
+    title: text('title').notNull(),
+    bodyMd: text('body_md').notNull().default(''),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    lastEditedBy: text('last_edited_by')
+      .notNull()
+      .references(() => users.id),
+    version: integer('version').notNull().default(1),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    deletedAt: integer('deleted_at'),
+  },
+  (table) => [
+    index('ix_notes_project')
+      .on(table.projectId, table.updatedAt)
+      .where(sql`deleted_at IS NULL`),
+    index('ix_notes_folder')
+      .on(table.folderId, table.updatedAt)
+      .where(sql`deleted_at IS NULL`),
+    index('ix_notes_owner')
+      .on(table.createdBy, table.updatedAt)
+      .where(sql`deleted_at IS NULL`),
+    check('ck_notes_visibility', sql`${table.visibility} IN ('private','public')`),
+    check(
+      'ck_notes_project_or_private',
+      sql`${table.projectId} IS NOT NULL OR ${table.visibility} = 'private'`,
+    ),
+  ],
+);
+
+export type NoteRow = typeof notes.$inferSelect;
 
 // Activity events: the internal "something happened" record. `project_id` gets
 // its foreign key when the projects table lands in T020.

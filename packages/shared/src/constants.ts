@@ -51,3 +51,13 @@ export type Visibility = z.infer<typeof Visibility>;
 /** Channel kind. DM and side-chat names are derived, not user-editable. */
 export const ChannelKind = z.enum(['project', 'workspace', 'dm', 'side']);
 export type ChannelKind = z.infer<typeof ChannelKind>;
+
+/** Content kind a folder tree organizes (`DATA_MODEL.md` §4). */
+export const FolderKind = z.enum(['note', 'document']);
+export type FolderKind = z.infer<typeof FolderKind>;
+
+/** Maximum Markdown body size for a note, in UTF-8 bytes (500 KB). */
+export const NOTE_BODY_MAX_BYTES = 500 * 1024;
+
+/** At most one `note.updated` activity per author and note in this window. */
+export const NOTE_UPDATE_ACTIVITY_THROTTLE_MS = 10 * 60 * 1000;

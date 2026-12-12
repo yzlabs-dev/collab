@@ -4,6 +4,7 @@ export * from './activity';
 export * from './admin';
 export * from './invites';
 export * from './milestones';
+export * from './notes';
 export * from './tasks';
 export * from './todos';
 export * from './projects';
