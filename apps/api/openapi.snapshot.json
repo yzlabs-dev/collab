@@ -2460,6 +2460,119 @@
           "version"
         ]
       },
+      "SearchResponse": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "projects",
+                    "tasks",
+                    "notes",
+                    "documents",
+                    "messages"
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "projects",
+                          "tasks",
+                          "notes",
+                          "documents",
+                          "messages"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "snippet": {
+                        "type": "string"
+                      },
+                      "projectId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "projectName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "folderId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "channelId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "channelName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "updatedAt": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "title",
+                      "snippet",
+                      "projectId",
+                      "projectName",
+                      "folderId",
+                      "channelId",
+                      "channelName",
+                      "updatedAt"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "type",
+                "items"
+              ]
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "q",
+          "groups",
+          "total"
+        ]
+      },
       "FileDto": {
         "type": "object",
         "properties": {
@@ -5795,6 +5908,80 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Grouped global search",
+        "description": "Searches accessible projects, tasks, notes, documents and messages. `types` is a comma-separated subset of projects, tasks, notes, documents, messages. Results are permission-filtered and ordered by most recently updated. Snippets are HTML-escaped with private-use highlight markers.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "required": false,
+            "name": "types",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "projectId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grouped results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Invalid query"
+          },
+          "429": {
+            "description": "Rate limited"
           }
         }
       }

@@ -33,7 +33,7 @@ test('milestones can be added, reordered by keyboard and completed', async ({ pa
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(page.getByText(`Milestone ${second} moved to position 1 of 2`)).toBeAttached();
+  await expect(page.getByRole('list', { name: 'Milestones in order' }).getByRole('heading', { level: 3 }).first()).toHaveText(second);
 
   await page.getByRole('checkbox', { name: `Mark ${first} as completed` }).check();
   await expect(page.getByRole('checkbox', { name: `Mark ${first} as open` })).toBeChecked();

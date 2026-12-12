@@ -347,12 +347,19 @@ export async function listMessages(
   };
 }
 
-/** Escapes user input for an FTS5 `MATCH` expression. */
+/**
+ * Escapes user input for an FTS5 `MATCH` expression: only letters, digits and
+ * underscores become terms (so operators never leak through), every term is
+ * quoted, and the last term is a prefix so search works as the user types.
+ */
 function ftsMatch(query: string): string {
-  return query
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((term) => `"${term.replaceAll('"', '""')}"`)
+  const terms = query.normalize('NFKC').match(/[\p{L}\p{N}_]+/gu) ?? [];
+  if (terms.length === 0) return '""';
+  return terms
+    .map((term, index) => {
+      const quoted = `"${term.replaceAll('"', '""')}"`;
+      return index === terms.length - 1 ? `${quoted}*` : quoted;
+    })
     .join(' ');
 }
 
@@ -361,15 +368,16 @@ function ftsMatch(query: string): string {
  * grant, so admins see no DM or channel they have not joined. Deleted messages
  * never appear because the trigger removes them from `messages_fts`.
  *
- * T034: enable the `messages` branch by calling this from the grouped search
- * and mapping `MessageSearchHit` into its result shape. No other change is
- * needed here.
+ * T034 calls this from the grouped search and maps `MessageSearchHit` into its
+ * result shape. `projectId` restricts to that project's channels before the
+ * limit is applied.
  */
 export async function searchMessages(
   env: Env,
   actor: Actor,
   query: string,
   limit = 10,
+  projectId?: string,
 ): Promise<MessageSearchHit[]> {
   if (query.trim().length < 2) return [];
   const { results } = await env.DB.prepare(
@@ -381,10 +389,11 @@ export async function searchMessages(
        join channels c on c.id = m.channel_id and c.deleted_at is null
        join channel_members cm on cm.channel_id = m.channel_id and cm.user_id = ?
       where messages_fts match ? and m.deleted_at is null
+        and (? is null or c.project_id = ?)
       order by m.id desc
       limit ?`,
   )
-    .bind(actor.id, ftsMatch(query), limit)
+    .bind(actor.id, ftsMatch(query), projectId ?? null, projectId ?? null, limit)
     .all<MessageSearchHit>();
   return results;
 }

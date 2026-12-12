@@ -11,6 +11,7 @@ export * from './notes';
 export * from './tasks';
 export * from './todos';
 export * from './projects';
+export * from './search';
 export * from './me';
 export * from './messages';
 export * from './notifications';

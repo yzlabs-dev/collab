@@ -50,6 +50,13 @@ export default tseslint.config(
     },
   },
   {
+    // Search builds item links from API DTOs and query strings at runtime.
+    files: ['apps/web/src/lib/features/search/**', 'apps/web/src/routes/(app)/search/**'],
+    rules: {
+      'svelte/no-navigation-without-resolve': ['error', { ignoreGoto: true, ignoreLinks: true }],
+    },
+  },
+  {
     // Note links append the selected `?folder=` query to resolve() output.
     files: ['apps/web/src/lib/features/notes/**'],
     rules: {

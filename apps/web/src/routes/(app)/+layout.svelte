@@ -6,6 +6,7 @@
   import Avatar from '$lib/components/ui/Avatar.svelte';
   import DropdownMenu from '$lib/components/ui/DropdownMenu.svelte';
   import { projects } from '$lib/features/projects/store.svelte';
+  import SearchBox from '$lib/features/search/SearchBox.svelte';
   import { session } from '$lib/stores/session.svelte';
   import {
     Bell,
@@ -14,7 +15,6 @@
     Home,
     Mail,
     MessageSquare,
-    Search,
     Settings,
     SquareCheckBig,
     Users,
@@ -39,6 +39,7 @@
     ['/projects', 'Projects'],
     ['/chat', 'Chat'],
     ['/calendar', 'Calendar'],
+    ['/search', 'Search'],
     ['/settings', 'Settings'],
     ['/admin/members', 'Members'],
     ['/admin/invites', 'Invites'],
@@ -158,19 +159,7 @@
     >
       <a href={resolve('/')} class="text-lg font-semibold lg:hidden">collab</a>
 
-      <div class="relative ml-auto w-full max-w-48 sm:max-w-xs">
-        <Search
-          size={16}
-          aria-hidden="true"
-          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
-        />
-        <input
-          type="search"
-          aria-label="Search"
-          placeholder="Search"
-          class="min-h-11 w-full rounded-md border border-border bg-surface pl-9 pr-3 text-sm text-text placeholder:text-text-muted"
-        />
-      </div>
+      <SearchBox class="ml-auto w-full max-w-48 sm:max-w-xs" />
 
       <button
         type="button"
