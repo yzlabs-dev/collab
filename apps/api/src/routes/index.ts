@@ -2,6 +2,7 @@ import { registerAdminInviteRoutes } from './admin-invites';
 import { registerGoogleAuthRoutes } from './auth-google';
 import { registerHealthRoutes } from './health';
 import { registerInviteRoutes } from './invites';
+import { registerMeRoutes } from './me';
 import type { RouteRegistrar } from './types';
 
 /**
@@ -12,6 +13,7 @@ export const routeRegistrars: RouteRegistrar[] = [
   registerHealthRoutes,
   registerInviteRoutes,
   registerGoogleAuthRoutes,
+  registerMeRoutes,
   registerAdminInviteRoutes,
 ];
 

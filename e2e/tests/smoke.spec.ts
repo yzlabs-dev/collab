@@ -8,8 +8,8 @@ test('health endpoint responds and the app shell renders', async ({ page, reques
   expect(body.ok).toBe(true);
   expect(Number.isInteger(body.time)).toBe(true);
 
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'Sign in to collab' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeAttached();
   await expectNoSeriousA11yViolations(page);
 });

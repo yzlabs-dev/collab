@@ -36,6 +36,13 @@ export default tseslint.config(
     },
   },
   {
+    // OAuth endpoints are not app routes; these pages still resolve internal links.
+    files: ['apps/web/src/routes/login/**', 'apps/web/src/routes/invite/**'],
+    rules: {
+      'svelte/no-navigation-without-resolve': ['error', { ignoreLinks: true }],
+    },
+  },
+  {
     files: ['**/*.svelte.ts'],
     languageOptions: {
       parser: tseslint.parser,

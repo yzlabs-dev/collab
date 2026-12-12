@@ -42,6 +42,64 @@
           "valid"
         ]
       },
+      "MeDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+              },
+              "email": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "avatarUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uri"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "admin",
+                  "member"
+                ]
+              },
+              "timezone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "email",
+              "name",
+              "avatarUrl",
+              "role",
+              "timezone"
+            ]
+          },
+          "unreadNotifications": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "preferencesSummary": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "user",
+          "unreadNotifications",
+          "preferencesSummary"
+        ]
+      },
       "InviteDto": {
         "type": "object",
         "properties": {
@@ -281,6 +339,42 @@
         "responses": {
           "302": {
             "description": "Redirect into the app"
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Current user and lightweight session data",
+        "responses": {
+          "200": {
+            "description": "Current user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Revoke the current session",
+        "responses": {
+          "204": {
+            "description": "Signed out"
           }
         }
       }

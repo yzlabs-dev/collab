@@ -23,6 +23,7 @@ export default defineConfig({
           command: 'pnpm dev',
           url: `http://localhost:${APP_PORT}/api/v1/health`,
           cwd: '..',
+          env: { BOOTSTRAP_ADMIN_EMAIL: 'e2e-admin@example.com' },
           reuseExistingServer: !process.env.CI,
           timeout: 240_000,
         },
