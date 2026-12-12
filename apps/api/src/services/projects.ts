@@ -14,6 +14,7 @@ import type { Env } from '../env';
 import { assertProjectWritable, canAccessProject, requireAdmin, type Actor } from '../policy';
 import { projectAccessSql } from '../policy/sql';
 import { emitActivity, flushActivity } from './activity';
+import { getProjectProgress, getProjectProgressMany } from './milestones';
 
 const ids = createIdGenerator();
 
@@ -48,7 +49,11 @@ async function membersOf(db: Database, projectIds: string[]) {
   return map;
 }
 
-function toDto(project: typeof projects.$inferSelect, members: ProjectMemberSummary[]): ProjectDto {
+function toDto(
+  project: typeof projects.$inferSelect,
+  members: ProjectMemberSummary[],
+  progress = 0,
+): ProjectDto {
   return {
     id: project.id,
     name: project.name,
@@ -58,17 +63,17 @@ function toDto(project: typeof projects.$inferSelect, members: ProjectMemberSumm
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
     archivedAt: project.archivedAt,
-    // Milestones and tasks arrive in T021/T022; progress is zero until then.
-    progress: 0,
+    progress,
     members,
   };
 }
 
 export async function listProjects(
-  db: Database,
+  env: Env,
   actor: Actor,
   includeArchived: boolean,
 ): Promise<ProjectDto[]> {
+  const db = createDb(env.DB);
   const conditions = [projectAccessSql(actor.id, actor.role === 'admin', sql`projects.id`)];
   if (!includeArchived) {
     conditions.push(sql`projects.status = 'active'`);
@@ -82,7 +87,11 @@ export async function listProjects(
     db,
     rows.map((row) => row.id),
   );
-  return rows.map((row) => toDto(row, members.get(row.id) ?? []));
+  const progress = await getProjectProgressMany(
+    env,
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) => toDto(row, members.get(row.id) ?? [], progress.get(row.id) ?? 0));
 }
 
 /** Returns the project or throws 404 for non-members (admins may always read). */
@@ -103,9 +112,22 @@ export async function projectDetail(
   db: Database,
   actor: Actor,
   projectId: string,
+  env: Env,
 ): Promise<ProjectDto> {
   const { project, members } = await getAccessibleProject(db, actor, projectId);
-  return toDto(project, members);
+  return toDto(project, members, await getProjectProgress(env, projectId));
+}
+
+export async function getProjectMilestoneCounts(
+  env: Env,
+  projectId: string,
+): Promise<{ total: number; completed: number }> {
+  const row = await createDb(env.DB).get<{ total: number; completed: number }>(
+    sql`select count(*) as total,
+          sum(case when status = 'completed' then 1 else 0 end) as completed
+        from milestones where project_id = ${projectId} and deleted_at is null`,
+  );
+  return { total: row?.total ?? 0, completed: row?.completed ?? 0 };
 }
 
 /**
@@ -206,7 +228,7 @@ export async function createProject(
   await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
   await flushActivity(env, ctx, [activity.id]);
 
-  return projectDetail(db, actor, projectId);
+  return projectDetail(db, actor, projectId, env);
 }
 
 export async function updateProject(
@@ -230,7 +252,7 @@ export async function updateProject(
     })
     .where(eq(projects.id, projectId))
     .run();
-  return projectDetail(db, actor, projectId);
+  return projectDetail(db, actor, projectId, env);
 }
 
 export async function setProjectArchived(

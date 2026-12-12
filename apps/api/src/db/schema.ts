@@ -147,6 +147,36 @@ export const projectMembers = sqliteTable(
 export type ProjectRow = typeof projects.$inferSelect;
 export type ProjectMemberRow = typeof projectMembers.$inferSelect;
 
+export const milestones = sqliteTable(
+  'milestones',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    dueDate: text('due_date'),
+    status: text('status', { enum: ['open', 'completed'] })
+      .notNull()
+      .default('open'),
+    completedAt: integer('completed_at'),
+    position: text('position').notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    deletedAt: integer('deleted_at'),
+  },
+  (table) => [
+    index('ix_milestones_project').on(table.projectId, table.deletedAt, table.position),
+    check('ck_milestones_status', sql`${table.status} IN ('open','completed')`),
+  ],
+);
+
+export type MilestoneRow = typeof milestones.$inferSelect;
+
 // Activity events: the internal "something happened" record. `project_id` gets
 // its foreign key when the projects table lands in T020.
 export const activityEvents = sqliteTable(

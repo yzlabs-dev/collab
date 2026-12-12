@@ -15,6 +15,7 @@ import {
   createProject,
   ensureAdminChannelAccess,
   getAccessibleProject,
+  getProjectMilestoneCounts,
   listProjects,
   projectDetail,
   removeProjectMember,
@@ -173,7 +174,7 @@ export const registerProjectRoutes: RouteRegistrar = (app) => {
 
   app.openapi(listRoute, async (c) => {
     const { includeArchived } = c.req.valid('query');
-    return c.json(await listProjects(createDb(c.env.DB), c.var.user, includeArchived), 200);
+    return c.json(await listProjects(c.env, c.var.user, includeArchived), 200);
   });
 
   app.openapi(createProjectRoute, async (c) => {
@@ -184,7 +185,7 @@ export const registerProjectRoutes: RouteRegistrar = (app) => {
   app.openapi(getRoute, async (c) => {
     const { id } = c.req.valid('param');
     await ensureAdminChannelAccess(c.env, c.var.user, id);
-    return c.json(await projectDetail(createDb(c.env.DB), c.var.user, id), 200);
+    return c.json(await projectDetail(createDb(c.env.DB), c.var.user, id, c.env), 200);
   });
 
   app.openapi(updateProjectRoute, async (c) => {
@@ -229,11 +230,11 @@ export const registerProjectRoutes: RouteRegistrar = (app) => {
   app.openapi(overviewRoute, async (c) => {
     const { id } = c.req.valid('param');
     const db = createDb(c.env.DB);
-    const project = await projectDetail(db, c.var.user, id);
+    const project = await projectDetail(db, c.var.user, id, c.env);
     const overview: z.infer<typeof OverviewSchema> = {
       project,
-      progress: 0,
-      milestoneCounts: { total: 0, completed: 0 },
+      progress: project.progress,
+      milestoneCounts: await getProjectMilestoneCounts(c.env, id),
       taskCounts: { total: 0, done: 0 },
       memberProgress: [],
       upcomingEvents: [],
