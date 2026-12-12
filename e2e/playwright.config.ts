@@ -5,6 +5,9 @@ const APP_PORT = 8787;
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
+  // Local D1 rejects concurrent writes (SQLITE_BUSY) while several tests seed
+  // users through wrangler; one worker keeps the suite deterministic.
+  workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI

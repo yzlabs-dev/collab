@@ -1,5 +1,19 @@
 <script lang="ts">
-  import ComingSoon from '$lib/features/projects/ComingSoon.svelte';
+  import CalendarView from '$lib/features/calendar/CalendarView.svelte';
+  import { PROJECT_CONTEXT } from '$lib/features/projects/context';
+  import type { ProjectDto } from '@collab/shared';
+  import { page } from '$app/state';
+  import { getContext } from 'svelte';
+
+  const { project } = getContext<{
+    project: ProjectDto | null;
+    refresh(): Promise<void>;
+  }>(PROJECT_CONTEXT);
+
+  const projectId = $derived(project?.id ?? '');
+  const eventId = $derived(page.url.searchParams.get('event'));
 </script>
 
-<ComingSoon title="Calendar" />
+{#if projectId}
+  <CalendarView {projectId} heading="Calendar" headingLevel={2} initialEventId={eventId} />
+{/if}

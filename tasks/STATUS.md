@@ -32,12 +32,12 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T028 | Task detail, comments and todos UI | T023, T024, T027 | done | |
 | T029 | Personal workspace UI | T015, T022, T024 | done | |
 | T030 | Notes API | T020 | done | |
-| T031 | Notes editor UI | T025, T030 | todo | |
-| T032 | Files and documents API | T020, T030 | todo | |
+| T031 | Notes editor UI | T025, T030 | done | |
+| T032 | Files and documents API | T020, T030 | done | |
 | T033 | Documents UI | T025, T031, T032 | todo | |
 | T034 | Global search | T022, T030, T032 | todo | |
 | T040 | Channels and membership API | T020 | done | |
-| T041 | Durable Objects and WebSocket gateway | T010, T040 | todo | |
+| T041 | Durable Objects and WebSocket gateway | T010, T040 | done | |
 | T042 | Messages API | T041 | todo | |
 | T043 | Chat UI core | T015, T042 | todo | |
 | T044 | Mentions | T043 | todo | |
@@ -52,7 +52,7 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T062 | Critical email escalation | T012, T060 | todo | |
 | T063 | Notification preferences and center UI | T015, T060, T061 | todo | |
 | T064 | Calendar API | T019, T020 | done | |
-| T065 | Calendar UI | T025, T064 | todo | |
+| T065 | Calendar UI | T025, T064 | done | |
 | T066 | Event reminders and notifications | T060, T064 | todo | |
 | T067 | Activity feed | T019, T025 | done | |
 | T070 | PWA | T004, T061 | todo | |

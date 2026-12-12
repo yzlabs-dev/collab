@@ -8,6 +8,7 @@
   import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
   import ActivityFeed from '$lib/features/activity/ActivityFeed.svelte';
+  import HomeEvents from '$lib/features/calendar/HomeEvents.svelte';
   import { loadMyTasks, loadProjects } from '$lib/features/personal/api';
   import {
     dateOnlyInDays,
@@ -166,9 +167,17 @@
 
     <div class="grid gap-4 lg:grid-cols-3">
       <section aria-labelledby="events-heading">
-        <h2 id="events-heading" class="text-base font-semibold">Upcoming events</h2>
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="events-heading" class="text-base font-semibold">Today’s events</h2>
+          <a
+            href={resolve('/(app)/calendar')}
+            class="text-sm text-accent underline-offset-2 hover:underline"
+          >
+            Calendar
+          </a>
+        </div>
         <div id="home-events-slot" class="mt-2">
-          <EmptyState title="No events yet" description="Calendar events will appear here." />
+          <HomeEvents />
         </div>
       </section>
       <section aria-labelledby="chat-heading">

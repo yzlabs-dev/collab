@@ -3,12 +3,12 @@
   import Avatar from '$lib/components/ui/Avatar.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Dialog from '$lib/components/ui/Dialog.svelte';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import Input from '$lib/components/ui/Input.svelte';
   import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
   import Toast from '$lib/components/ui/Toast.svelte';
   import ActivityFeed from '$lib/features/activity/ActivityFeed.svelte';
+  import CalendarSummaryList from '$lib/features/calendar/CalendarSummaryList.svelte';
   import { PROJECT_CONTEXT } from '$lib/features/projects/context';
   import { projectsApi } from '$lib/features/projects/api';
   import { session } from '$lib/stores/session.svelte';
@@ -46,6 +46,9 @@
     ),
   );
   const progressLabel = $derived(`Overall progress for ${project?.name ?? 'this project'}`);
+  const viewerTimezone = $derived(
+    session.user?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+  );
 
   onMount(() => {
     void load();
@@ -223,25 +226,15 @@
       aria-labelledby="events-heading"
     >
       <h2 id="events-heading" class="text-base font-semibold">Upcoming events</h2>
-      {#if overview.upcomingEvents.length === 0}
-        <EmptyState
-          title="No upcoming events"
-          description="Calendar events will appear here once the calendar lands."
-          class="mt-3 border-0 bg-transparent py-6"
+      <div class="mt-3">
+        <CalendarSummaryList
+          events={overview.upcomingEvents}
+          {viewerTimezone}
+          calendarHref={resolve('/(app)/projects/[id]/calendar', { id: projectId })}
+          emptyTitle="No upcoming events"
+          emptyDescription="Create an event from the project calendar."
         />
-      {:else}
-        <ul class="mt-3 list-none space-y-2 p-0 text-sm">
-          {#each overview.upcomingEvents as event (event.id)}
-            <li>
-              {event.title} ·
-              {new Date(event.startsAt).toLocaleString(undefined, {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
-            </li>
-          {/each}
-        </ul>
-      {/if}
+      </div>
     </section>
 
     <section
