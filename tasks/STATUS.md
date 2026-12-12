@@ -14,7 +14,7 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T010 | Sessions, auth middleware, CSRF | T005 | done | |
 | T011 | Bootstrap admin | T005 | done | |
 | T012 | Email provider and email queue | T003, T005 | done | |
-| T013 | Invite API | T010, T012 | todo | |
+| T013 | Invite API | T010, T012 | done | |
 | T014 | Google OAuth flow | T010, T011, T013 | todo | |
 | T015 | Auth UI and route guards | T004, T014 | todo | |
 | T016 | Account, profile and devices | T010, T015 | todo | |
