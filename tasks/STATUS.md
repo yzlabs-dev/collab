@@ -8,7 +8,7 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T002 | Shared package foundations | T001 | done | |
 | T003 | API scaffold | T001, T002 | done | |
 | T004 | Web scaffold | T001, T002 | done | |
-| T005 | D1, Drizzle and auth tables | T003 | todo | |
+| T005 | D1, Drizzle and auth tables | T003 | done | |
 | T006 | CI pipeline and test harness | T003, T004 | todo | |
 | T007 | Single-Worker routing and deploy config | T003, T004 | todo | |
 | T010 | Sessions, auth middleware, CSRF | T005 | todo | |

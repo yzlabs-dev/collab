@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797074061628,
+      "tag": "20261212111421_sturdy_firedrake",
+      "breakpoints": true
+    }
+  ]
+}

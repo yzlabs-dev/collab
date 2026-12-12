@@ -15,8 +15,8 @@
     "test:web": "pnpm --filter @collab/web --if-present test",
     "e2e": "echo \"e2e not configured\" && exit 0",
     "build": "pnpm -r --if-present build",
-    "db:generate": "echo \"db:generate not configured\" && exit 0",
-    "db:migrate:local": "echo \"db:migrate:local not configured\" && exit 0",
+    "db:generate": "pnpm --filter @collab/api db:generate",
+    "db:migrate:local": "pnpm --filter @collab/api db:migrate:local",
     "openapi:snapshot": "echo \"openapi:snapshot not configured\" && exit 0"
   },
   "devDependencies": {
