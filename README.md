@@ -19,6 +19,22 @@ If you are the **project owner**, read in this order:
 3. `docs/ARCHITECTURE.md` — how it fits together on Cloudflare
 4. `docs/ROADMAP.md` — phases and task order
 
+## Development
+
+Local equivalents of every CI job (see `.github/workflows/ci.yml`):
+
+| CI job | Local command |
+|---|---|
+| Lint and typecheck | `pnpm lint && pnpm typecheck` |
+| Tests | `pnpm test` |
+| Bundle-guard unit test | `pnpm test:scripts` |
+| Coverage (API policy ≥95%, services ≥80%) | `pnpm test:coverage` |
+| OpenAPI snapshot | `pnpm openapi:snapshot` (then commit `apps/api/openapi.snapshot.json`) |
+| Build and bundle guard | `pnpm build && pnpm check:bundle` |
+| E2E smoke | `pnpm e2e` (first run: `pnpm --filter @collab/e2e exec playwright install --with-deps chromium`) |
+
+`pnpm e2e` builds the web app, starts `wrangler dev` with local bindings, and runs Playwright against a static preview that proxies `/api`. Until T007 serves the SPA from the Worker, this two-server setup is the temporary single-origin arrangement.
+
 ## Contents
 
 | File | Purpose |

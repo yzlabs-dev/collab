@@ -35,16 +35,17 @@ for (const register of routeRegistrars) {
 
 app.route('/api/v1', api);
 
+/** Static OpenAPI metadata shared by the live document and the snapshot script. */
+export const openApiDocumentConfig = {
+  openapi: '3.1.0',
+  info: { title: `${APP_NAME} API`, version: '0.1.0' },
+};
+
 app.get('/api/v1/openapi.json', (c) => {
   if (c.env.ENVIRONMENT === 'production') {
     throw new AppError('not_found');
   }
-  return c.json(
-    app.getOpenAPI31Document({
-      openapi: '3.1.0',
-      info: { title: `${APP_NAME} API`, version: '0.1.0' },
-    }),
-  );
+  return c.json(app.getOpenAPI31Document(openApiDocumentConfig));
 });
 
 app.onError(errorHandler);

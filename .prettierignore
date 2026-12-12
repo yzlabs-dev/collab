@@ -14,3 +14,4 @@ CLAUDE.md
 README.md
 
 .svelte-kit/
+apps/api/openapi.snapshot.json

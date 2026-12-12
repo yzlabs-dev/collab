@@ -9,15 +9,18 @@
   },
   "scripts": {
     "lint": "eslint . && prettier --check .",
-    "typecheck": "tsc -b && pnpm --filter @collab/web check",
+    "typecheck": "tsc -b && pnpm --filter @collab/web check && pnpm --filter @collab/e2e check",
     "test": "pnpm -r --if-present test",
     "test:api": "pnpm --filter @collab/api --if-present test",
     "test:web": "pnpm --filter @collab/web --if-present test",
-    "e2e": "echo \"e2e not configured\" && exit 0",
+    "e2e": "pnpm --filter @collab/e2e test:e2e",
     "build": "pnpm -r --if-present build",
     "db:generate": "pnpm --filter @collab/api db:generate",
     "db:migrate:local": "pnpm --filter @collab/api db:migrate:local",
-    "openapi:snapshot": "echo \"openapi:snapshot not configured\" && exit 0"
+    "openapi:snapshot": "tsx scripts/ci/openapi-snapshot.ts",
+    "check:bundle": "node scripts/ci/check-no-test-routes.mjs",
+    "test:scripts": "node --test scripts/ci/*.test.mjs",
+    "test:coverage": "pnpm --filter @collab/api test:coverage"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -29,6 +32,7 @@
     "svelte": "^5.60.2",
     "svelte-eslint-parser": "^1.13.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.75.0",
+    "tsx": "^4.23.15"
   }
 }
