@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { apiFetch } from '$lib/api/request';
   import type { SessionDto } from '@collab/shared';
   import { normalizeApiError } from '$lib/api/errors';
   import Badge from '$lib/components/ui/Badge.svelte';
@@ -19,7 +20,7 @@
   async function load(): Promise<void> {
     error = null;
     try {
-      const response = await fetch('/api/v1/me/sessions', {
+      const response = await apiFetch('/api/v1/me/sessions', {
         headers: HEADERS,
         credentials: 'same-origin',
       });
@@ -38,7 +39,7 @@
     status = null;
     error = null;
     try {
-      const response = await fetch(`/api/v1/me/sessions/${encodeURIComponent(id)}`, {
+      const response = await apiFetch(`/api/v1/me/sessions/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: HEADERS,
         credentials: 'same-origin',
@@ -61,7 +62,7 @@
     status = null;
     error = null;
     try {
-      const response = await fetch('/api/v1/me/sessions/revoke-others', {
+      const response = await apiFetch('/api/v1/me/sessions/revoke-others', {
         method: 'POST',
         headers: HEADERS,
         credentials: 'same-origin',

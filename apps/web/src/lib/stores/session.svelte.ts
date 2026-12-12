@@ -1,3 +1,4 @@
+import { apiFetch } from '$lib/api/request';
 import type { MeDto, MeUserDto } from '@collab/shared';
 import { normalizeApiError } from '$lib/api/errors';
 
@@ -30,7 +31,7 @@ class SessionStore {
     this.isLoading = true;
     this.error = null;
     try {
-      const response = await fetch('/api/v1/me', {
+      const response = await apiFetch('/api/v1/me', {
         headers: API_HEADERS,
         credentials: 'same-origin',
       });
@@ -63,7 +64,7 @@ class SessionStore {
 
   async logout(): Promise<void> {
     try {
-      await fetch('/api/v1/auth/logout', {
+      await apiFetch('/api/v1/auth/logout', {
         method: 'POST',
         headers: API_HEADERS,
         credentials: 'same-origin',

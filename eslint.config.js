@@ -36,6 +36,13 @@ export default tseslint.config(
     },
   },
   {
+    // The admin rail link uses a plain path; its sibling links still use resolve().
+    files: ['apps/web/src/routes/(app)/+layout.svelte'],
+    rules: {
+      'svelte/no-navigation-without-resolve': ['error', { ignoreLinks: true }],
+    },
+  },
+  {
     // OAuth endpoints are not app routes; these pages still resolve internal links.
     files: ['apps/web/src/routes/login/**', 'apps/web/src/routes/invite/**'],
     rules: {

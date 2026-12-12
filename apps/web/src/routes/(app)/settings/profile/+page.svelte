@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { apiFetch } from '$lib/api/request';
   import type { MeDto, MeUserDto } from '@collab/shared';
   import { normalizeApiError } from '$lib/api/errors';
   import Button from '$lib/components/ui/Button.svelte';
@@ -33,7 +34,7 @@
     status = null;
     error = null;
     try {
-      const response = await fetch('/api/v1/me', {
+      const response = await apiFetch('/api/v1/me', {
         method: 'PATCH',
         headers: { 'x-requested-with': 'collab', 'content-type': 'application/json' },
         credentials: 'same-origin',

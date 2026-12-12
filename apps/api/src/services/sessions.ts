@@ -224,3 +224,10 @@ export interface SessionRevokedEvent {
  * exist there is nothing to notify; callers can already await this seam.
  */
 export async function notifySessionRevoked(_env: Env, _event: SessionRevokedEvent): Promise<void> {}
+
+export interface DisconnectAllEvent {
+  userId: string;
+}
+
+/** T041 fills this with `UserDO.disconnectAll()`. No-op until then. */
+export async function notifyDisconnectAll(_env: Env, _event: DisconnectAllEvent): Promise<void> {}

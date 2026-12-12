@@ -13,6 +13,7 @@ export interface MakeUserOptions {
   status?: 'active' | 'disabled';
   timezone?: string;
   createdAt?: number;
+  lastLoginAt?: number;
 }
 
 /** Inserts a user through the normalizer and returns the stored row. */
@@ -32,6 +33,7 @@ export async function makeUser(db: Database, options: MakeUserOptions = {}): Pro
       timezone: options.timezone ?? 'UTC',
       createdAt: now,
       updatedAt: now,
+      lastLoginAt: options.lastLoginAt ?? null,
     })
     .run();
 

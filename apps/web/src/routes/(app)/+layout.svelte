@@ -11,27 +11,33 @@
     Calendar,
     FolderKanban,
     Home,
+    Mail,
     MessageSquare,
     Search,
     Settings,
+    Users,
   } from 'lucide-svelte';
   import type { Snippet } from 'svelte';
 
   let { data, children }: { data: { user: MeUserDto }; children: Snippet } = $props();
 
-  const navigation = [
-    { href: '/', label: 'Home', icon: Home },
-    { href: '/chat', label: 'Chat', icon: MessageSquare },
-    { href: '/projects', label: 'Projects', icon: FolderKanban },
-    { href: '/calendar', label: 'Calendar', icon: Calendar },
-    { href: '/settings', label: 'Settings', icon: Settings },
+  const baseNavigation = [
+    { href: '/', match: '/', label: 'Home', icon: Home },
+    { href: '/(app)/chat', match: '/chat', label: 'Chat', icon: MessageSquare },
+    { href: '/(app)/projects', match: '/projects', label: 'Projects', icon: FolderKanban },
+    { href: '/(app)/calendar', match: '/calendar', label: 'Calendar', icon: Calendar },
+    { href: '/(app)/settings', match: '/settings', label: 'Settings', icon: Settings },
   ] as const;
+
+  const navigation = baseNavigation;
 
   const titles: ReadonlyArray<readonly [string, string]> = [
     ['/projects', 'Projects'],
     ['/chat', 'Chat'],
     ['/calendar', 'Calendar'],
     ['/settings', 'Settings'],
+    ['/admin/members', 'Members'],
+    ['/admin/invites', 'Invites'],
     ['/', 'Home'],
   ];
 
@@ -77,7 +83,7 @@
       {#each navigation as item (item.href)}
         <a
           href={resolve(item.href)}
-          aria-current={isCurrent(item.href) ? 'page' : undefined}
+          aria-current={isCurrent(item.match) ? 'page' : undefined}
           class="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm text-text-muted hover:bg-surface-raised hover:text-text aria-[current=page]:bg-surface-raised aria-[current=page]:text-text"
         >
           <item.icon size={18} aria-hidden="true" />
@@ -85,6 +91,27 @@
         </a>
       {/each}
     </nav>
+    {#if session.isAdmin}
+      <nav aria-label="Admin" class="mt-auto flex flex-col gap-1 border-t border-border p-2">
+        <p class="px-3 py-1 text-xs font-medium tracking-wide text-text-muted uppercase">Admin</p>
+        <a
+          href={resolve('/(app)/admin/members')}
+          aria-current={currentPath.startsWith('/admin/members') ? 'page' : undefined}
+          class="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm text-text-muted hover:bg-surface-raised hover:text-text aria-[current=page]:bg-surface-raised aria-[current=page]:text-text"
+        >
+          <Users size={18} aria-hidden="true" />
+          Members
+        </a>
+        <a
+          href="/admin/invites"
+          aria-current={currentPath.startsWith('/admin/invites') ? 'page' : undefined}
+          class="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm text-text-muted hover:bg-surface-raised hover:text-text aria-[current=page]:bg-surface-raised aria-[current=page]:text-text"
+        >
+          <Mail size={18} aria-hidden="true" />
+          Invites
+        </a>
+      </nav>
+    {/if}
   </aside>
 
   <div class="flex min-h-dvh flex-col pb-20 lg:pb-0">
@@ -131,10 +158,10 @@
     aria-label="Mobile"
     class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-surface lg:hidden"
   >
-    {#each navigation as item (item.href)}
+    {#each baseNavigation as item (item.href)}
       <a
         href={resolve(item.href)}
-        aria-current={isCurrent(item.href) ? 'page' : undefined}
+        aria-current={isCurrent(item.match) ? 'page' : undefined}
         class="flex min-h-14 flex-col items-center justify-center gap-1 text-xs text-text-muted aria-[current=page]:text-text"
       >
         <item.icon size={18} aria-hidden="true" />
