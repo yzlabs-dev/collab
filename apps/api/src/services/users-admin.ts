@@ -77,7 +77,6 @@ export async function updateAdminUser(
   if (status === 'disabled' && target.status !== 'disabled') {
     await revokeAllForUser(db, targetId);
     await notifyDisconnectAll(env, { userId: targetId });
-    // TODO(T055): disable push subscriptions once the table exists.
   }
 
   // TODO(T019): emit user.role_changed / user.disabled / user.enabled events.

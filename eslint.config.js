@@ -57,6 +57,13 @@ export default tseslint.config(
     },
   },
   {
+    // Chat links are built from channel DTOs; attachment links are API endpoints.
+    files: ['apps/web/src/lib/features/chat/**'],
+    rules: {
+      'svelte/no-navigation-without-resolve': ['error', { ignoreGoto: true, ignoreLinks: true }],
+    },
+  },
+  {
     // Note links append the selected `?folder=` query to resolve() output.
     files: ['apps/web/src/lib/features/notes/**'],
     rules: {

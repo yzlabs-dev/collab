@@ -285,6 +285,43 @@ describe('calendar API', () => {
     expect((await call(creator.cookie, `/calendar/events/${second.id}`)).status).toBe(404);
   });
 
+  it('records newly added attendees on the update activity', async () => {
+    const admin = await actor('admin');
+    const creator = await actor();
+    const member = await actor();
+    const added = await actor();
+    const project = await projectFor(admin.cookie, [
+      creator.user.id,
+      member.user.id,
+      added.user.id,
+    ]);
+
+    const event = await createEvent(creator.cookie, {
+      projectId: project.id,
+      title: 'Planning',
+      startsAt: Date.UTC(2026, 5, 14, 9),
+      endsAt: Date.UTC(2026, 5, 14, 10),
+      attendeeIds: [member.user.id],
+    });
+    const response = await call(creator.cookie, `/calendar/events/${event.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        version: 1,
+        attendeeIds: [member.user.id, added.user.id],
+      }),
+    });
+    expect(response.status).toBe(200);
+
+    const updated = await activities('event.updated', event.id);
+    expect(updated).toHaveLength(1);
+    expect(JSON.parse(updated[0]?.payload ?? '{}')).toEqual({
+      title: 'Planning',
+      startsAt: Date.UTC(2026, 5, 14, 9),
+      attendeeIds: [member.user.id, added.user.id],
+      addedAttendeeIds: [added.user.id],
+    });
+  });
+
   it('reports range and overlay visibility with a 62-day cap', async () => {
     const admin = await actor('admin');
     const memberA = await actor();

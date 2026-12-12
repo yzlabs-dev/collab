@@ -460,6 +460,8 @@ export async function updateEvent(
   const attendeeSetChanged =
     nextAttendeeIds.length !== currentAttendeeIds.length ||
     nextAttendeeIds.some((value) => !currentAttendeeIds.includes(value));
+  const removedAttendeeIds = currentAttendeeIds.filter((value) => !nextAttendeeIds.includes(value));
+  const addedAttendeeIds = nextAttendeeIds.filter((value) => !currentAttendeeIds.includes(value));
 
   const title = input.title ?? row.title;
   const description = input.description ?? row.description;
@@ -509,23 +511,23 @@ export async function updateEvent(
 
   const statements: BatchItem<'sqlite'>[] = [];
   if (attendeeIds !== null) {
-    const removed = currentAttendeeIds.filter((value) => !attendeeIds.includes(value));
-    const added = attendeeIds.filter((value) => !currentAttendeeIds.includes(value));
-    if (removed.length > 0) {
+    if (removedAttendeeIds.length > 0) {
       statements.push(
         db
           .delete(calendarEventAttendees)
           .where(
             and(
               eq(calendarEventAttendees.eventId, id),
-              inArray(calendarEventAttendees.userId, removed),
+              inArray(calendarEventAttendees.userId, removedAttendeeIds),
             ),
           ),
       );
     }
-    if (added.length > 0) {
+    if (addedAttendeeIds.length > 0) {
       statements.push(
-        db.insert(calendarEventAttendees).values(added.map((userId) => ({ eventId: id, userId }))),
+        db
+          .insert(calendarEventAttendees)
+          .values(addedAttendeeIds.map((userId) => ({ eventId: id, userId }))),
       );
     }
   }
@@ -564,7 +566,10 @@ export async function updateEvent(
       projectId: row.projectId,
       entityType: 'calendar_event',
       entityId: id,
-      payload: createdActivityPayload(updated.title, updated.startsAt, nextAttendeeIds),
+      payload: {
+        ...createdActivityPayload(updated.title, updated.startsAt, nextAttendeeIds),
+        ...(addedAttendeeIds.length > 0 ? { addedAttendeeIds } : {}),
+      },
     });
     statements.push(activity.insert);
   }

@@ -3,6 +3,10 @@ import { and, desc, eq, gt, isNull, lt, ne } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { sessions, users, type UserRow } from '../db/schema';
 import { randomToken, sha256Hex } from '../lib/crypto';
+import {
+  disablePushSubscriptionsForSession,
+  disablePushSubscriptionsForUser,
+} from '../lib/push/subscriptions';
 import type { Env } from '../env';
 
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -219,16 +223,22 @@ export interface SessionRevokedEvent {
   sessionId: string;
 }
 
-/** Tells the user's `UserDO` to send `session.revoked` and close that socket. */
+/**
+ * Tells the user's `UserDO` to send `session.revoked` and close that socket,
+ * and disables the push subscriptions bound to the revoked session so a
+ * signed-out device stops receiving notifications.
+ */
 export async function notifySessionRevoked(env: Env, event: SessionRevokedEvent): Promise<void> {
   await env.USER_DO.get(env.USER_DO.idFromName(event.userId)).disconnectSession(event.sessionId);
+  await disablePushSubscriptionsForSession(env, event.sessionId);
 }
 
 export interface DisconnectAllEvent {
   userId: string;
 }
 
-/** Tells the user's `UserDO` to close every socket (disable flow). */
+/** Closes every socket (disable flow) and disables all of the user’s push subscriptions. */
 export async function notifyDisconnectAll(env: Env, event: DisconnectAllEvent): Promise<void> {
   await env.USER_DO.get(env.USER_DO.idFromName(event.userId)).disconnectAll();
+  await disablePushSubscriptionsForUser(env, event.userId);
 }

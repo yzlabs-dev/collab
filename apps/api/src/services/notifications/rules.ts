@@ -2,8 +2,6 @@ import { defaultPrefs, type ActivityEventType, type NotificationType } from '@co
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Database } from '../../db/client';
 import {
-  calendarEventAttendees,
-  calendarEvents,
   channelMembers,
   channels,
   invites,
@@ -16,6 +14,7 @@ import {
   tasks,
   users,
 } from '../../db/schema';
+import { eventNotificationRules } from './rules/events';
 
 /**
  * The activity-event fields recipient rules read. Structurally compatible
@@ -396,83 +395,6 @@ async function resolveProjectMemberAdded({
   ];
 }
 
-type CalendarKind = 'invited' | 'updated' | 'cancelled';
-
-async function resolveCalendarEvent(
-  context: NotificationRuleContext,
-  kind: CalendarKind,
-): Promise<NotificationDraft[]> {
-  const { db, event } = context;
-  const row = await db
-    .select()
-    .from(calendarEvents)
-    .where(and(eq(calendarEvents.id, event.entityId), isNull(calendarEvents.deletedAt)))
-    .get();
-  if (!row) return [];
-
-  const attendees = await db
-    .select({ userId: calendarEventAttendees.userId })
-    .from(calendarEventAttendees)
-    .where(eq(calendarEventAttendees.eventId, row.id));
-  const recipients = uniqueUserIds([
-    ...attendees.map((attendee) => attendee.userId),
-    ...payloadStringArray(event.payload, 'attendeeIds'),
-  ]).filter((userId) => userId !== row.createdBy);
-
-  const title =
-    kind === 'invited'
-      ? 'Calendar invite'
-      : kind === 'updated'
-        ? 'Event updated'
-        : 'Event cancelled';
-  return recipients.map((userId) =>
-    draft({
-      userId,
-      type: `event.${kind}`,
-      title,
-      body: row.title,
-      url: `/calendar?event=${row.id}`,
-      dedupeKey: `event.${kind}:${row.id}:${row.version}`,
-      projectId: row.projectId,
-      entityType: 'calendar_event',
-      entityId: row.id,
-      actorId: event.actorId,
-    }),
-  );
-}
-
-/** `event.reminder`: one event per attendee, addressed to that attendee. */
-async function resolveEventReminder({
-  db,
-  event,
-}: NotificationRuleContext): Promise<NotificationDraft[]> {
-  const userId = event.audienceUserId;
-  if (!userId) return [];
-  const row = await db
-    .select()
-    .from(calendarEvents)
-    .where(and(eq(calendarEvents.id, event.entityId), isNull(calendarEvents.deletedAt)))
-    .get();
-  if (!row) return [];
-  const offset = event.payload.offsetMinutes;
-  const offsetMinutes = typeof offset === 'number' ? offset : 0;
-
-  return [
-    draft({
-      userId,
-      type: 'event.reminder',
-      title: 'Event reminder',
-      body: row.title,
-      url: `/calendar?event=${row.id}`,
-      dedupeKey: `event.reminder:${row.id}:${offsetMinutes}:${row.startsAt}`,
-      projectId: row.projectId,
-      entityType: 'calendar_event',
-      entityId: row.id,
-      actorId: null,
-    }),
-  ];
-}
-
 /** `reminder.due`: the reminder owner. */
 async function resolveReminderDue({
   event,
@@ -530,10 +452,7 @@ export const notificationRules: Partial<Record<ActivityEventType, NotificationRu
   'task.status_changed': resolveTaskStatusChanged,
   'milestone.completed': resolveMilestoneCompleted,
   'project.member_added': resolveProjectMemberAdded,
-  'event.created': (context) => resolveCalendarEvent(context, 'invited'),
-  'event.updated': (context) => resolveCalendarEvent(context, 'updated'),
-  'event.cancelled': (context) => resolveCalendarEvent(context, 'cancelled'),
-  'event.reminder': resolveEventReminder,
+  ...eventNotificationRules,
   'reminder.due': resolveReminderDue,
   'invite.accepted': resolveInviteAccepted,
 };

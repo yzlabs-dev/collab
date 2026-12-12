@@ -1,0 +1,91 @@
+import {
+  buildPushPayload,
+  type PushMessage,
+  type PushSubscription,
+} from '@block65/webcrypto-web-push';
+import type { Env } from '../../env';
+import { readVapidConfig, type VapidConfig } from './config';
+import type { PushGateway, PushSendResult, PushSubscriptionTarget } from './types';
+
+/** Notifications older than a day are not worth waking a device for. */
+export const PUSH_TTL_SECONDS = 24 * 60 * 60;
+
+export type PushFetch = (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+) => Promise<Pick<Response, 'status'>>;
+
+/**
+ * RFC 8291 aes128gcm + RFC 8292 VAPID sender. Encryption and JWT signing use
+ * WebCrypto only; `@block65/webcrypto-web-push` is maintained for Workers and
+ * pads every payload to 4096 bytes so its length does not leak.
+ */
+export class WebPushGateway implements PushGateway {
+  constructor(
+    private readonly vapid: VapidConfig,
+    private readonly fetchImpl: PushFetch = fetch,
+  ) {}
+
+  async send(target: PushSubscriptionTarget, payload: string): Promise<PushSendResult> {
+    const subscription: PushSubscription = {
+      endpoint: target.endpoint,
+      expirationTime: null,
+      keys: { p256dh: target.p256dh, auth: target.auth },
+    };
+    const message: PushMessage = {
+      // Sending a string keeps the already-serialized JSON payload byte-exact.
+      data: payload,
+      options: { ttl: PUSH_TTL_SECONDS, urgency: 'normal' },
+    };
+    const request = await buildPushPayload(message, subscription, this.vapid);
+    const response = await this.fetchImpl(target.endpoint, {
+      method: 'POST',
+      headers: request.headers,
+      body: request.body,
+    });
+    return { status: response.status };
+  }
+}
+
+/** Creates the production gateway, or null when VAPID keys are absent. */
+export function createPushGateway(env: Env, fetchImpl?: PushFetch): PushGateway | null {
+  const vapid = readVapidConfig(env);
+  return vapid ? new WebPushGateway(vapid, fetchImpl) : null;
+}
+
+export interface FakePushCall {
+  target: PushSubscriptionTarget;
+  payload: string;
+}
+
+interface ScriptedResponse {
+  status?: number;
+  error?: Error;
+}
+
+/**
+ * In-memory gateway for tests. Responses are scripted per endpoint; the
+ * default for any unscripted send is `201`. It records the plaintext payload
+ * so tests can assert on it without decrypting.
+ */
+export class FakePushGateway implements PushGateway {
+  readonly calls: FakePushCall[] = [];
+  private readonly scripted = new Map<string, ScriptedResponse[]>();
+
+  /** Queues responses (or thrown errors) for one endpoint, in order. */
+  respond(endpoint: string, ...responses: ScriptedResponse[]): this {
+    const queue = this.scripted.get(endpoint) ?? [];
+    queue.push(...responses);
+    this.scripted.set(endpoint, queue);
+    return this;
+  }
+
+  async send(target: PushSubscriptionTarget, payload: string): Promise<PushSendResult> {
+    this.calls.push({ target, payload });
+    const next = this.scripted.get(target.endpoint)?.shift();
+    if (next?.error) {
+      throw next.error;
+    }
+    return { status: next?.status ?? 201 };
+  }
+}

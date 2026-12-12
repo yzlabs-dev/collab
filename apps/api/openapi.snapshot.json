@@ -3070,6 +3070,38 @@
                       "userIds"
                     ]
                   }
+                },
+                "attachments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "fileId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "mimeType": {
+                        "type": "string"
+                      },
+                      "sizeBytes": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "previewable": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "fileId",
+                      "name",
+                      "mimeType",
+                      "sizeBytes",
+                      "previewable"
+                    ]
+                  }
                 }
               },
               "required": [
@@ -3082,7 +3114,8 @@
                 "createdAt",
                 "editedAt",
                 "deleted",
-                "reactions"
+                "reactions",
+                "attachments"
               ]
             }
           },
@@ -3172,6 +3205,38 @@
                 "userIds"
               ]
             }
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fileId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "type": "string"
+                },
+                "mimeType": {
+                  "type": "string"
+                },
+                "sizeBytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "previewable": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "fileId",
+                "name",
+                "mimeType",
+                "sizeBytes",
+                "previewable"
+              ]
+            }
           }
         },
         "required": [
@@ -3184,7 +3249,8 @@
           "createdAt",
           "editedAt",
           "deleted",
-          "reactions"
+          "reactions",
+          "attachments"
         ]
       },
       "SendMessageInput": {
@@ -3513,6 +3579,81 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "VapidPublicKeyDto": {
+        "type": "object",
+        "properties": {
+          "publicKey": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "publicKey"
+        ]
+      },
+      "PushSubscriptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "PushSubscriptionInput": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri"
+          },
+          "keys": {
+            "type": "object",
+            "properties": {
+              "p256dh": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[A-Za-z0-9_-]+={0,2}$"
+              },
+              "auth": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[A-Za-z0-9_-]+={0,2}$"
+              }
+            },
+            "required": [
+              "p256dh",
+              "auth"
+            ]
+          },
+          "userAgent": {
+            "type": "string",
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "endpoint",
+          "keys"
+        ]
+      },
+      "PushTestResultDto": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "sent"
         ]
       },
       "UserSummaryDto": {
@@ -5992,7 +6133,7 @@
           "files"
         ],
         "summary": "Upload an unattached file for a chat attachment",
-        "description": "multipart/form-data with a single `file` part. The file stays readable only by the uploader until T048 attaches it to a message.",
+        "description": "multipart/form-data with a single `file` part. The file stays readable only by the uploader until it is attached to a message.",
         "responses": {
           "201": {
             "description": "Created",
@@ -7150,6 +7291,118 @@
           },
           "404": {
             "description": "Project not found or not accessible"
+          }
+        }
+      }
+    },
+    "/api/v1/push/vapid-public-key": {
+      "get": {
+        "tags": [
+          "push"
+        ],
+        "summary": "VAPID public key for PushManager.subscribe()",
+        "responses": {
+          "200": {
+            "description": "The application server public key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VapidPublicKeyDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Push is not configured on this deployment"
+          }
+        }
+      }
+    },
+    "/api/v1/push/subscriptions": {
+      "post": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Create or update the current device subscription",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSubscriptionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Subscription stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSubscriptionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint belongs to another user"
+          },
+          "422": {
+            "description": "Malformed subscription keys"
+          }
+        }
+      }
+    },
+    "/api/v1/push/subscriptions/{id}": {
+      "delete": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Delete one of the current user's subscriptions",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Subscription deleted"
+          },
+          "404": {
+            "description": "Subscription not found for this user"
+          }
+        }
+      }
+    },
+    "/api/v1/push/test": {
+      "post": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Send a test notification to the caller’s devices",
+        "responses": {
+          "200": {
+            "description": "Test notification delivery count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushTestResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Push is not configured on this deployment"
+          },
+          "429": {
+            "description": "Rate limited"
           }
         }
       }

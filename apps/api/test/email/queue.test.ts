@@ -131,7 +131,7 @@ describe('email queue consumer', () => {
     expect(provider.messages).toHaveLength(1);
   });
 
-  it('ignores job types without a renderer yet', async () => {
+  it('ignores a digest job whose email_log row is missing', async () => {
     const testEnv = makeEnv(baseOverrides);
     const provider = new FakeEmailProvider();
     expect(
@@ -142,6 +142,7 @@ describe('email queue consumer', () => {
           userId: 'user',
           to: 'user@example.com',
           notificationIds: [],
+          overflowCount: 0,
         },
         testEnv,
         provider,

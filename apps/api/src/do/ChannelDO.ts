@@ -1,6 +1,5 @@
 import {
   AppError,
-  MESSAGE_MAX_ATTACHMENTS,
   createIdGenerator,
   type MessageDto,
   type MessageReactionState,
@@ -14,7 +13,6 @@ import { createDb, type Database } from '../db/client';
 import {
   channelMembers,
   channels,
-  messageAttachments,
   messageReactions,
   messages,
   projects,
@@ -27,6 +25,11 @@ import type { ChannelMutationError, ChannelMutationResult } from './types';
 import { consumeRateLimit, rateLimitPresets } from '../middleware/rateLimit';
 import { canEditMessage, canModerateMessage, type Actor } from '../policy';
 import { emitActivity, flushActivity } from '../services/activity';
+import {
+  attachmentStatements,
+  attachmentsForMessage,
+  prepareMessageAttachments,
+} from '../services/attachments';
 import { normalizeMessageBody, reactionsForMessage, toMessageDto } from '../services/messages';
 
 /** Member list cache TTL from `docs/REALTIME_CHAT.md` §2. */
@@ -153,19 +156,25 @@ export class ChannelDO extends DurableObject<Env> {
         )
         .get();
       if (duplicate) {
-        return toMessageDto(duplicate, await reactionsForMessage(db, duplicate.id));
+        return toMessageDto(
+          duplicate,
+          await reactionsForMessage(db, duplicate.id),
+          await attachmentsForMessage(db, duplicate.id),
+        );
       }
 
-      // Attachment rows are linked in T048; these ids only relax the empty-body
-      // rule for attachment-only messages until then.
-      const attachmentCount =
-        (input.attachmentFileIds?.length ?? 0) + (input.shareDocumentIds?.length ?? 0);
-      if (attachmentCount > MESSAGE_MAX_ATTACHMENTS) {
-        throw new AppError('validation_failed', 'Too many attachments', {
-          field: 'attachmentFileIds',
-        });
+      const actor: Actor = { id: actorId, role: 'member' };
+      if ((input.shareDocumentIds?.length ?? 0) > 0) {
+        const user = await db
+          .select({ role: users.role })
+          .from(users)
+          .where(eq(users.id, actorId))
+          .get();
+        if (!user) throw new AppError('not_found');
+        actor.role = user.role;
       }
-      const body = normalizeMessageBody(input.body, attachmentCount > 0);
+      const attachments = await prepareMessageAttachments(db, actor, channel, input);
+      const body = normalizeMessageBody(input.body, attachments.dtos.length > 0);
 
       if (!options.skipRateLimit) {
         const decision = await consumeRateLimit(
@@ -198,6 +207,7 @@ export class ChannelDO extends DurableObject<Env> {
       };
       const statements: BatchItem<'sqlite'>[] = [
         db.insert(messages).values(row),
+        ...attachmentStatements(db, id, attachments.rows),
         db
           .update(channels)
           .set({ lastMessageId: id, updatedAt: now })
@@ -233,7 +243,7 @@ export class ChannelDO extends DurableObject<Env> {
         this.ctx.waitUntil(flushActivity(this.env, undefined, [activityId]));
       }
 
-      const dto = toMessageDto(row);
+      const dto = toMessageDto(row, [], attachments.dtos);
       await this.broadcast({ t: 'message.created', message: dto }, { awaitDelivery: true });
       return dto;
     });
@@ -251,15 +261,8 @@ export class ChannelDO extends DurableObject<Env> {
       if (!row || row.deletedAt !== null) throw new AppError('not_found');
       if (!canEditMessage({ id: actorId }, row)) throw new AppError('forbidden');
 
-      const hasAttachments = Boolean(
-        await db
-          .select({ messageId: messageAttachments.messageId })
-          .from(messageAttachments)
-          .where(eq(messageAttachments.messageId, row.id))
-          .limit(1)
-          .get(),
-      );
-      const body = normalizeMessageBody(input.body, hasAttachments);
+      const attachments = await attachmentsForMessage(db, row.id);
+      const body = normalizeMessageBody(input.body, attachments.length > 0);
       const now = Date.now();
       await db
         .update(messages)
@@ -267,7 +270,7 @@ export class ChannelDO extends DurableObject<Env> {
         .where(and(eq(messages.id, row.id), eq(messages.channelId, this.channelId)));
 
       const updated = { ...row, body, editedAt: now };
-      const dto = toMessageDto(updated, await reactionsForMessage(db, row.id));
+      const dto = toMessageDto(updated, await reactionsForMessage(db, row.id), attachments);
       await this.broadcast({ t: 'message.updated', message: dto }, { awaitDelivery: true });
       return dto;
     });

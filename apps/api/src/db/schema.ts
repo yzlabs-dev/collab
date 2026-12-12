@@ -667,7 +667,7 @@ export const messages = sqliteTable(
 export type MessageRow = typeof messages.$inferSelect;
 export type NewMessage = typeof messages.$inferInsert;
 
-/** Files and shared documents attached to a message (used from T048). */
+/** Files and shared documents attached to a message. */
 export const messageAttachments = sqliteTable(
   'message_attachments',
   {
@@ -805,6 +805,38 @@ export const projectMutes = sqliteTable(
 );
 
 export type ProjectMuteRow = typeof projectMutes.$inferSelect;
+
+/**
+ * Per-device Web Push subscriptions (`docs/DATA_MODEL.md` §7). The endpoint is
+ * globally unique; a revoked session or a disabled user disables the rows
+ * linked to it. Disabled rows are pruned after 30 days.
+ */
+export const pushSubscriptions = sqliteTable(
+  'push_subscriptions',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sessionId: text('session_id').references(() => sessions.id, { onDelete: 'set null' }),
+    endpoint: text('endpoint').notNull().unique(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    userAgent: text('user_agent'),
+    createdAt: integer('created_at').notNull(),
+    lastSuccessAt: integer('last_success_at'),
+    failureCount: integer('failure_count').notNull().default(0),
+    disabledAt: integer('disabled_at'),
+  },
+  (table) => [
+    index('ix_push_user')
+      .on(table.userId)
+      .where(sql`${table.disabledAt} is null`),
+  ],
+);
+
+export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
+export type NewPushSubscription = typeof pushSubscriptions.$inferInsert;
 
 /** Outbound email log (`docs/DATA_MODEL.md` §7); never stores bodies or tokens. */
 export const emailLog = sqliteTable(

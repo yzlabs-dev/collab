@@ -14,6 +14,16 @@ export const MessageReactionSummary = z.object({
 });
 export type MessageReactionSummary = z.infer<typeof MessageReactionSummary>;
 
+/** A file or shared document attached to a message. */
+export const MessageAttachmentDto = z.object({
+  fileId: z.string().min(1),
+  name: z.string(),
+  mimeType: z.string(),
+  sizeBytes: z.number().int().nonnegative(),
+  previewable: z.boolean(),
+});
+export type MessageAttachmentDto = z.infer<typeof MessageAttachmentDto>;
+
 /** A persisted message. Deleted messages keep their place with an empty body. */
 export const MessageDto = z.object({
   id: Ulid,
@@ -26,6 +36,7 @@ export const MessageDto = z.object({
   editedAt: UnixMs.nullable(),
   deleted: z.boolean(),
   reactions: z.array(MessageReactionSummary),
+  attachments: z.array(MessageAttachmentDto),
 });
 export type MessageDto = z.infer<typeof MessageDto>;
 

@@ -4,11 +4,11 @@
 -->
 <script lang="ts">
   import Button from '$lib/components/ui/Button.svelte';
-  import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
   import ActivityFeed from '$lib/features/activity/ActivityFeed.svelte';
   import HomeEvents from '$lib/features/calendar/HomeEvents.svelte';
+  import HomeUnreadChat from '$lib/features/chat/HomeUnreadChat.svelte';
   import { loadMyTasks, loadProjects } from '$lib/features/personal/api';
   import {
     dateOnlyInDays,
@@ -183,7 +183,7 @@
       <section aria-labelledby="chat-heading">
         <h2 id="chat-heading" class="text-base font-semibold">Unread chat</h2>
         <div id="home-chat-slot" class="mt-2">
-          <EmptyState title="No unread chat" description="New messages will appear here." />
+          <HomeUnreadChat />
         </div>
       </section>
       <section aria-labelledby="activity-heading">

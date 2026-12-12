@@ -20,7 +20,8 @@ export async function signInAsUser(
 ): Promise<SeededUser> {
   const role = user.role ?? 'member';
   const now = Date.now();
-  const id = `01E2E${randomBytes(8).toString('hex').toUpperCase()}`;
+  // User ids are ULIDs in the app; API inputs such as CreateDmInput validate that.
+  const id = `01E2E${randomBytes(11).toString('hex').toUpperCase().slice(0, 21)}`;
   const token = randomBytes(32).toString('base64url');
   const hash = createHash('sha256').update(token).digest('hex');
   const sessionId = `01E2ES${now.toString(36).toUpperCase().padStart(20, '0').slice(0, 20)}`;

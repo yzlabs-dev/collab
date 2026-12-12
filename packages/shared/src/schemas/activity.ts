@@ -73,6 +73,7 @@ export const ACTIVITY_PAYLOAD_SCHEMAS = {
       title: z.string().min(1).max(500),
       startsAt: UnixMs,
       attendeeIds: z.array(z.string().min(1)).max(50).optional(),
+      addedAttendeeIds: z.array(z.string().min(1)).max(50).optional(),
     })
     .strict(),
   'event.cancelled': z
@@ -94,7 +95,12 @@ export const ACTIVITY_PAYLOAD_SCHEMAS = {
     .strict(),
   'dm.message': z.object({ channelId: z.string().min(1), messageId: z.string().min(1) }).strict(),
   'reminder.due': empty,
-  'event.reminder': z.object({ offsetMinutes: z.number().int().nonnegative() }).strict(),
+  'event.reminder': z
+    .object({
+      offsetMinutes: z.number().int().nonnegative(),
+      startsAt: UnixMs.optional(),
+    })
+    .strict(),
 } satisfies Record<ActivityEventType, z.ZodTypeAny>;
 
 /** Payload keys each type may carry. Used by the project-audience guard. */

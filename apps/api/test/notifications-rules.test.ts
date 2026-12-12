@@ -815,6 +815,36 @@ describe('calendar and reminder rules', () => {
     expect(await rowsFor(member.id)).toHaveLength(2);
   });
 
+  it('invites only newly added attendees on an update', async () => {
+    const { actor, member, outsider, projectId } = await fixture();
+    await db.insert(projectMembers).values({
+      projectId,
+      userId: outsider.id,
+      addedBy: actor.id,
+      addedAt: NOW,
+    });
+    const event = await seedEvent(projectId, actor.id, [actor.id, member.id, outsider.id]);
+    const result = await processWith(
+      activity('event.updated', {
+        actorId: actor.id,
+        projectId,
+        entityType: 'calendar_event',
+        entityId: event.id,
+        payload: {
+          title: event.title,
+          startsAt: event.startsAt,
+          attendeeIds: [actor.id, member.id, outsider.id],
+          addedAttendeeIds: [outsider.id],
+        },
+      }),
+    );
+
+    expect((await rowsFor(member.id)).map((row) => row.type)).toEqual(['event.updated']);
+    expect((await rowsFor(outsider.id)).map((row) => row.type)).toEqual(['event.invited']);
+    expect(await rowsFor(actor.id)).toHaveLength(0);
+    expect(result.created).toHaveLength(2);
+  });
+
   it('sets an escalation deadline for an event reminder when email is on', async () => {
     const { member, actor, projectId } = await fixture();
     const event = await seedEvent(projectId, actor.id, [member.id]);
@@ -833,6 +863,7 @@ describe('calendar and reminder rules', () => {
     expect(rows[0]).toMatchObject({
       type: 'event.reminder',
       critical: true,
+      title: 'Starts in 10 minutes: Planning',
       dedupeKey: `event.reminder:${event.id}:10:${event.startsAt}`,
       escalationDueAt: NOW + ESCALATION_MS,
     });

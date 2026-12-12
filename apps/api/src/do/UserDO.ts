@@ -165,9 +165,13 @@ export class UserDO extends DurableObject<Env> {
     await this.schedulePresenceAlarm();
   }
 
-  /** `notification pipeline`: true when the user has at least one live socket. */
+  /**
+   * `notification pipeline`: true when a socket reported activity within
+   * `PRESENCE_ACTIVE_WINDOW_MS`. Idle sockets do not suppress web push
+   * (`docs/NOTIFICATIONS_AND_EVENTS.md` §5.2).
+   */
   async hasActiveClient(): Promise<boolean> {
-    return this.liveSockets().length > 0;
+    return this.computePresence() === 'active';
   }
 
   /** Sends one server frame to every live socket; returns the socket count. */

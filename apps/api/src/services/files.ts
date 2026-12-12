@@ -732,7 +732,7 @@ function toFileDto(row: FileRow): FileDto {
   };
 }
 
-/** Persists an unattached upload for chat attachments (T048). */
+/** Persists an unattached upload for chat attachments. */
 export async function createUnattachedFile(
   env: Env,
   actor: FileActor,
@@ -763,13 +763,6 @@ async function attachmentGrantsAccess(
   actor: FileActor,
   fileId: string,
 ): Promise<boolean> {
-  // T048 adds attachments. Until then the table is absent and the branch is a
-  // no-op; the query is written for the final schema.
-  const tables = await db.get<{ count: number }>(
-    sql`select count(*) as count from sqlite_master
-        where type = 'table' and name in ('messages', 'message_attachments')`,
-  );
-  if ((tables?.count ?? 0) < 2) return false;
   const row = await db.get<{ ok: number }>(
     sql`select 1 as ok
         from message_attachments a

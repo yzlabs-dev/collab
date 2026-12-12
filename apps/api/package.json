@@ -14,6 +14,7 @@
     "check:bundle": "wrangler deploy --dry-run --outdir .wrangler/bundle"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
     "@collab/shared": "workspace:*",
     "@hono/zod-openapi": "^1.6.4",
     "drizzle-orm": "^0.45.4",
@@ -23,10 +24,10 @@
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.11.3",
     "@cloudflare/workers-types": "^5.20261210.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",
     "vitest": "^5.1.2",
-    "wrangler": "^4.173.1",
-    "@vitest/coverage-v8": "^5.1.2"
+    "wrangler": "^4.173.1"
   },
   "exports": {
     ".": {

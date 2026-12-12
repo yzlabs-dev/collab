@@ -3,6 +3,7 @@ import {
   ErrorCode,
   MESSAGE_MAX_CHARS,
   type EditMessageInput,
+  type MessageAttachmentDto,
   type MessageDto,
   type MessageHistoryQuery,
   type MessagePage,
@@ -23,6 +24,7 @@ import {
 import type { Env } from '../env';
 import type { ChannelMutationResult } from '../do/types';
 import { canReadChannel, type Actor } from '../policy';
+import { attachmentsByMessage } from './attachments';
 
 /**
  * Chat message service. Persistence and fan-out happen inside `ChannelDO`;
@@ -57,10 +59,11 @@ export function normalizeMessageBody(body: string, hasAttachments: boolean): str
   return trimmed;
 }
 
-/** Converts a row plus its reactions into the wire DTO. */
+/** Converts a row plus its reactions and attachments into the wire DTO. */
 export function toMessageDto(
   row: MessageRow,
   reactions: MessageReactionSummary[] = [],
+  attachments: MessageAttachmentDto[] = [],
 ): MessageDto {
   const deleted = row.deletedAt !== null;
   return {
@@ -74,6 +77,7 @@ export function toMessageDto(
     editedAt: row.editedAt,
     deleted,
     reactions: deleted ? [] : reactions,
+    attachments: deleted ? [] : attachments,
   };
 }
 
@@ -336,12 +340,15 @@ export async function listMessages(
     rows = fetched.slice(0, limit).reverse();
   }
 
-  const reactions = await reactionsByMessage(
-    db,
-    rows.filter((row) => row.deletedAt === null).map((row) => row.id),
-  );
+  const liveIds = rows.filter((row) => row.deletedAt === null).map((row) => row.id);
+  const [reactions, attachments] = await Promise.all([
+    reactionsByMessage(db, liveIds),
+    attachmentsByMessage(db, liveIds),
+  ]);
   return {
-    items: rows.map((row) => toMessageDto(row, reactions.get(row.id) ?? [])),
+    items: rows.map((row) =>
+      toMessageDto(row, reactions.get(row.id) ?? [], attachments.get(row.id) ?? []),
+    ),
     hasMoreBefore,
     hasMoreAfter,
   };

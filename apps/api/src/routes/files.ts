@@ -14,7 +14,7 @@ const uploadRoute = createRoute({
   tags: ['files'],
   summary: 'Upload an unattached file for a chat attachment',
   description:
-    'multipart/form-data with a single `file` part. The file stays readable only by the uploader until T048 attaches it to a message.',
+    'multipart/form-data with a single `file` part. The file stays readable only by the uploader until it is attached to a message.',
   responses: {
     201: { description: 'Created', content: { 'application/json': { schema: FileSchema } } },
   },

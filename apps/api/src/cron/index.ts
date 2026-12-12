@@ -1,7 +1,10 @@
 import type { Env } from '../env';
 import { purgeExpiredActivity } from './activity-retention';
 import { retryUnprocessedActivity } from './activity-retry';
+import { pruneDisabledPushSubscriptions } from '../lib/push/subscriptions';
 import { purgeExpiredNotifications } from './notifications-retention';
+import { escalateCriticalNotifications } from './escalation';
+import { dispatchEventReminders } from './eventReminders';
 import { deleteOrphanFiles } from './orphan-files';
 import { reconcileChannels } from './reconcile-channels';
 
@@ -16,9 +19,15 @@ export type CronHandler = (
  * here; unregistered schedules do nothing.
  */
 export const cronHandlers: Record<string, CronHandler> = {
+  // Critical email escalation (`docs/NOTIFICATIONS_AND_EVENTS.md` §6.3).
+  '* * * * *': async (_controller, env) => {
+    await escalateCriticalNotifications(env);
+    await dispatchEventReminders(env);
+  },
   '0 * * * *': async (_controller, env) => {
     await retryUnprocessedActivity(env);
     await deleteOrphanFiles(env);
+    await pruneDisabledPushSubscriptions(env);
   },
   // Daily channel membership reconciliation (`docs/REALTIME_CHAT.md` §8).
   '0 3 * * *': async (_controller, env) => {

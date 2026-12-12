@@ -1,3 +1,6 @@
+/** At most this many notifications are listed in one critical digest (§6.3). */
+export const MAX_DIGEST_ITEMS = 10;
+
 export interface EmailMessage {
   from: string;
   to: string;
@@ -32,13 +35,14 @@ export interface InviteEmailJob {
   expiresAt: number;
 }
 
-/** Consumed from T062; the registry has no renderer for it yet. */
 export interface CriticalDigestEmailJob {
   type: 'critical_digest';
   emailLogId: string;
   userId: string;
   to: string;
   notificationIds: string[];
+  /** Eligible notifications beyond the 10-item digest cap. */
+  overflowCount: number;
 }
 
 export type EmailJob = InviteEmailJob | CriticalDigestEmailJob;
