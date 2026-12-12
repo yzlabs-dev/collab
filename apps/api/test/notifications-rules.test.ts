@@ -24,6 +24,7 @@ import {
   projectMembers,
   projects,
   projectMutes,
+  reminders,
   taskComments,
   tasks,
   users,
@@ -312,6 +313,23 @@ async function processWith(
   const recorderState = recorder();
   const result = await processNotificationEvent(bindings, event, recorderState.deps);
   return { ...result, ...recorderState };
+}
+
+async function seedReminder(userId: string): Promise<string> {
+  const id = ids.ulid();
+  await db.insert(reminders).values({
+    id,
+    userId,
+    text: 'Check the deploy',
+    remindAt: NOW - 60_000,
+    status: 'sent',
+    sourceChannelId: null,
+    sourceMessageId: null,
+    createdAt: NOW - 120_000,
+    sentAt: NOW - 60_000,
+    acknowledgedAt: null,
+  });
+  return id;
 }
 
 async function rowsFor(userId: string) {
@@ -890,7 +908,7 @@ describe('calendar and reminder rules', () => {
 
   it('notifies the reminder owner', async () => {
     const { member } = await fixture();
-    const reminderId = ids.ulid();
+    const reminderId = await seedReminder(member.id);
     const result = await processWith(
       activity('reminder.due', {
         audience: 'user',
@@ -1188,7 +1206,8 @@ async function buildScenario(type: NotificationType): Promise<Scenario> {
         },
       };
     }
-    case 'reminder.due':
+    case 'reminder.due': {
+      const reminderId = await seedReminder(recipient);
       return {
         type,
         recipientId: recipient,
@@ -1198,12 +1217,13 @@ async function buildScenario(type: NotificationType): Promise<Scenario> {
           audience: 'user',
           audienceUserId: recipient,
           entityType: 'reminder',
-          entityId: ids.ulid(),
+          entityId: reminderId,
         }),
         revokeAccess: async () => {
           await db.update(users).set({ status: 'disabled' }).where(eq(users.id, recipient));
         },
       };
+    }
     case 'invite.accepted': {
       const inviteId = ids.ulid();
       await db.insert(invites).values({

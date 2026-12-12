@@ -1,6 +1,5 @@
 import {
   AppError,
-  ErrorCode,
   MESSAGE_MAX_CHARS,
   type EditMessageInput,
   type MessageAttachmentDto,
@@ -9,6 +8,7 @@ import {
   type MessagePage,
   type MessageReactionState,
   type MessageReactionSummary,
+  type PollDto,
   type SendMessageInput,
 } from '@collab/shared';
 import { and, asc, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm';
@@ -22,9 +22,10 @@ import {
   type MessageRow,
 } from '../db/schema';
 import type { Env } from '../env';
-import type { ChannelMutationResult } from '../do/types';
+import { channelStub, unwrapChannelResult } from '../do/proxy';
 import { canReadChannel, type Actor } from '../policy';
 import { attachmentsByMessage } from './attachments';
+import { loadPollsForMessages } from './polls';
 
 /**
  * Chat message service. Persistence and fan-out happen inside `ChannelDO`;
@@ -64,6 +65,7 @@ export function toMessageDto(
   row: MessageRow,
   reactions: MessageReactionSummary[] = [],
   attachments: MessageAttachmentDto[] = [],
+  poll: PollDto | null = null,
 ): MessageDto {
   const deleted = row.deletedAt !== null;
   return {
@@ -78,6 +80,7 @@ export function toMessageDto(
     deleted,
     reactions: deleted ? [] : reactions,
     attachments: deleted ? [] : attachments,
+    poll: deleted ? null : poll,
   };
 }
 
@@ -161,22 +164,6 @@ async function requireMessageChannelId(env: Env, messageId: string): Promise<str
   return channelId;
 }
 
-function channelStub(env: Env, channelId: string) {
-  return env.CHANNEL_DO.get(env.CHANNEL_DO.idFromName(channelId));
-}
-
-function unwrap<T>(result: ChannelMutationResult<T>): T {
-  if (result.ok) return result.data as T;
-  const code = ErrorCode.safeParse(result.error.code);
-  const details =
-    result.error.details !== undefined
-      ? result.error.details
-      : result.error.retryAfter === undefined
-        ? undefined
-        : { retryAfter: result.error.retryAfter };
-  throw new AppError(code.success ? code.data : 'internal', result.error.message, details);
-}
-
 /** REST fallback for `message.send`; the DO enforces rules and fan-out. */
 export async function sendMessage(
   env: Env,
@@ -195,7 +182,7 @@ export async function sendMessage(
       ),
     )
     .get();
-  const message = unwrap(
+  const message = unwrapChannelResult(
     await channelStub(env, channelId).postMessage(actor.id, input, { skipRateLimit: true }),
   );
   return { message, created: !existing };
@@ -212,7 +199,7 @@ export async function postSystemMessage(
   channelId: string,
   input: { body: string; clientMsgId: string },
 ): Promise<MessageDto> {
-  return unwrap(
+  return unwrapChannelResult(
     await channelStub(env, channelId).postMessage(actorId, input, {
       skipRateLimit: true,
       kind: 'system',
@@ -228,7 +215,7 @@ export async function editMessage(
   input: EditMessageInput,
 ): Promise<MessageDto> {
   const channelId = await requireMessageChannelId(env, messageId);
-  return unwrap(
+  return unwrapChannelResult(
     await channelStub(env, channelId).editMessage(actor.id, {
       messageId,
       body: input.body,
@@ -243,7 +230,7 @@ export async function deleteMessage(
   messageId: string,
 ): Promise<MessageDto> {
   const channelId = await requireMessageChannelId(env, messageId);
-  return unwrap(await channelStub(env, channelId).deleteMessage(actor.id, messageId));
+  return unwrapChannelResult(await channelStub(env, channelId).deleteMessage(actor.id, messageId));
 }
 
 /** Adds or removes one emoji reaction. Both directions are idempotent. */
@@ -255,7 +242,9 @@ export async function setReaction(
   on: boolean,
 ): Promise<MessageReactionState> {
   const channelId = await requireMessageChannelId(env, messageId);
-  return unwrap(await channelStub(env, channelId).setReaction(actor.id, { messageId, emoji, on }));
+  return unwrapChannelResult(
+    await channelStub(env, channelId).setReaction(actor.id, { messageId, emoji, on }),
+  );
 }
 
 async function existsBeyond(
@@ -362,13 +351,19 @@ export async function listMessages(
   }
 
   const liveIds = rows.filter((row) => row.deletedAt === null).map((row) => row.id);
-  const [reactions, attachments] = await Promise.all([
+  const [reactions, attachments, pollMap] = await Promise.all([
     reactionsByMessage(db, liveIds),
     attachmentsByMessage(db, liveIds),
+    loadPollsForMessages(db, liveIds, actor.id),
   ]);
   return {
     items: rows.map((row) =>
-      toMessageDto(row, reactions.get(row.id) ?? [], attachments.get(row.id) ?? []),
+      toMessageDto(
+        row,
+        reactions.get(row.id) ?? [],
+        attachments.get(row.id) ?? [],
+        pollMap.get(row.id) ?? null,
+      ),
     ),
     hasMoreBefore,
     hasMoreAfter,

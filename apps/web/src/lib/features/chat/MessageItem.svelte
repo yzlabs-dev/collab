@@ -13,6 +13,7 @@
   import AttachmentList from './attachments/AttachmentList.svelte';
   import PresenceDot from './presence/PresenceDot.svelte';
   import SystemMessageItem from './commands/SystemMessageItem.svelte';
+  import PollCard from './polls/PollCard.svelte';
 
   export interface MessageItemProps {
     message: MessageDto;
@@ -26,6 +27,9 @@
     onreact: (emoji: string) => Promise<void> | void;
     onedit: (body: string) => Promise<void> | void;
     ondelete: () => Promise<void> | void;
+    onpollvote?: (pollId: string, optionIds: string[]) => Promise<void> | void;
+    onpollclear?: (pollId: string) => Promise<void> | void;
+    onpollclose?: (pollId: string) => Promise<void> | void;
   }
 
   let {
@@ -40,10 +44,16 @@
     onreact,
     onedit,
     ondelete,
+    onpollvote = () => {},
+    onpollclear = () => {},
+    onpollclose = () => {},
   }: MessageItemProps = $props();
 
   const canEdit = $derived(
-    !message.deleted && message.authorId !== null && message.authorId === viewerId,
+    !message.deleted &&
+      message.kind !== 'poll' &&
+      message.authorId !== null &&
+      message.authorId === viewerId,
   );
   const canDelete = $derived(
     !message.deleted && (message.authorId === viewerId || (viewerIsAdmin && channelKind !== 'dm')),
@@ -209,6 +219,15 @@
               </button>
             </div>
           </div>
+        {:else if message.kind === 'poll' && message.poll}
+          <PollCard
+            poll={message.poll}
+            {viewerId}
+            {viewerIsAdmin}
+            onvote={(optionIds) => onpollvote(message.poll!.id, optionIds)}
+            onclear={() => onpollclear(message.poll!.id)}
+            onclose={() => onpollclose(message.poll!.id)}
+          />
         {:else}
           <MentionBody body={message.body} {viewerId} class="mt-0.5 text-sm" />
         {/if}

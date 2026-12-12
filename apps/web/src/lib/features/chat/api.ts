@@ -6,6 +6,7 @@ import type {
   MessageDto,
   MessagePage,
   MessageReactionState,
+  PollDto,
   SendMessageInput,
   UserSummaryDto,
 } from '@collab/shared';
@@ -83,6 +84,22 @@ export const chatApi = {
   },
   deleteMessage(messageId: string): Promise<void> {
     return apiVoid(`${base}/messages/${messageId}`, { method: 'DELETE' });
+  },
+  votePoll(pollId: string, optionIds: string[]): Promise<PollDto> {
+    return apiJson<PollDto>(`${base}/polls/${encodeURIComponent(pollId)}/votes`, {
+      method: 'POST',
+      body: JSON.stringify({ optionIds }),
+    });
+  },
+  clearPollVotes(pollId: string): Promise<PollDto> {
+    return apiJson<PollDto>(`${base}/polls/${encodeURIComponent(pollId)}/votes`, {
+      method: 'DELETE',
+    });
+  },
+  closePoll(pollId: string): Promise<PollDto> {
+    return apiJson<PollDto>(`${base}/polls/${encodeURIComponent(pollId)}/close`, {
+      method: 'POST',
+    });
   },
   setReaction(messageId: string, emoji: string, on: boolean): Promise<MessageReactionState> {
     return apiJson<MessageReactionState>(

@@ -1,6 +1,7 @@
 import {
   MessageDto,
   MessageReactionState,
+  PollDto,
   type AckFrame,
   type MessageAttachmentDto,
   type MessageDto as Message,
@@ -96,6 +97,9 @@ export class MessagesStore {
     client.on('message.updated', ({ message }) => this.receive(message));
     client.on('reaction.updated', ({ channelId, messageId, reactions }) => {
       this.setReactions(channelId, messageId, reactions);
+    });
+    client.on('poll.updated', ({ channelId, messageId, poll }) => {
+      this.applyPoll(channelId, messageId, poll);
     });
     client.on('channel.removed', ({ channelId }) => {
       this.threads.delete(channelId);
@@ -329,6 +333,35 @@ export class MessagesStore {
       }
       throw cause;
     }
+  }
+
+  /** Replaces one message's poll after a vote, close or live broadcast. */
+  applyPoll(channelId: string, messageId: string, poll: PollDto): void {
+    const thread = this.threads.get(channelId);
+    if (!thread) return;
+    const index = thread.items.findIndex((item) => item.id === messageId);
+    const current = index >= 0 ? thread.items[index]! : null;
+    if (!current) return;
+    const next = [...thread.items];
+    next[index] = { ...current, poll };
+    thread.items = next;
+  }
+
+  async votePoll(
+    channelId: string,
+    messageId: string,
+    pollId: string,
+    optionIds: string[],
+  ): Promise<void> {
+    this.applyPoll(channelId, messageId, await this.#api.votePoll(pollId, optionIds));
+  }
+
+  async clearPollVotes(channelId: string, messageId: string, pollId: string): Promise<void> {
+    this.applyPoll(channelId, messageId, await this.#api.clearPollVotes(pollId));
+  }
+
+  async closePoll(channelId: string, messageId: string, pollId: string): Promise<void> {
+    this.applyPoll(channelId, messageId, await this.#api.closePoll(pollId));
   }
 
   async toggleReaction(

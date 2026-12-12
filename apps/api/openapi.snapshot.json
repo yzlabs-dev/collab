@@ -3151,6 +3151,128 @@
                       "previewable"
                     ]
                   }
+                },
+                "poll": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                    },
+                    "messageId": {
+                      "type": "string",
+                      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                    },
+                    "question": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "multiChoice": {
+                      "type": "boolean"
+                    },
+                    "closesAt": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "closedAt": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "closed": {
+                      "type": "boolean"
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "voters": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "avatarUrl": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uri"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "avatarUrl"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "position",
+                          "count",
+                          "voters"
+                        ]
+                      }
+                    },
+                    "myVotes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "messageId",
+                    "question",
+                    "multiChoice",
+                    "closesAt",
+                    "closedAt",
+                    "closed",
+                    "createdBy",
+                    "options",
+                    "myVotes"
+                  ]
                 }
               },
               "required": [
@@ -3286,6 +3408,128 @@
                 "previewable"
               ]
             }
+          },
+          "poll": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+              },
+              "messageId": {
+                "type": "string",
+                "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+              },
+              "question": {
+                "type": "string",
+                "minLength": 1
+              },
+              "multiChoice": {
+                "type": "boolean"
+              },
+              "closesAt": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "closedAt": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "closed": {
+                "type": "boolean"
+              },
+              "createdBy": {
+                "type": "string",
+                "minLength": 1
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "position": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "voters": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "avatarUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uri"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "avatarUrl"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "position",
+                    "count",
+                    "voters"
+                  ]
+                }
+              },
+              "myVotes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "messageId",
+              "question",
+              "multiChoice",
+              "closesAt",
+              "closedAt",
+              "closed",
+              "createdBy",
+              "options",
+              "myVotes"
+            ]
           }
         },
         "required": [
@@ -3883,6 +4127,306 @@
         },
         "required": [
           "sent"
+        ]
+      },
+      "PollDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          },
+          "messageId": {
+            "type": "string",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "multiChoice": {
+            "type": "boolean"
+          },
+          "closesAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "closedAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "createdBy": {
+            "type": "string",
+            "minLength": 1
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "position": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "voters": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "avatarUrl": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "uri"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "avatarUrl"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "position",
+                "count",
+                "voters"
+              ]
+            }
+          },
+          "myVotes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "messageId",
+          "question",
+          "multiChoice",
+          "closesAt",
+          "closedAt",
+          "closed",
+          "createdBy",
+          "options",
+          "myVotes"
+        ]
+      },
+      "VotePollInput": {
+        "type": "object",
+        "properties": {
+          "optionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            },
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "optionIds"
+        ]
+      },
+      "ReminderListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "remindAt": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "sent",
+                    "acknowledged",
+                    "cancelled"
+                  ]
+                },
+                "sourceChannelId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1
+                },
+                "sourceMessageId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1
+                },
+                "createdAt": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "sentAt": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "acknowledgedAt": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "text",
+                "remindAt",
+                "status",
+                "sourceChannelId",
+                "sourceMessageId",
+                "createdAt",
+                "sentAt",
+                "acknowledgedAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ReminderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          },
+          "text": {
+            "type": "string"
+          },
+          "remindAt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "sent",
+              "acknowledged",
+              "cancelled"
+            ]
+          },
+          "sourceChannelId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "sourceMessageId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "createdAt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sentAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "acknowledgedAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "remindAt",
+          "status",
+          "sourceChannelId",
+          "sourceMessageId",
+          "createdAt",
+          "sentAt",
+          "acknowledgedAt"
+        ]
+      },
+      "CreateReminderInput": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "remindAt": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "text",
+          "remindAt"
         ]
       },
       "UserSummaryDto": {
@@ -7216,6 +7760,128 @@
                                   "previewable"
                                 ]
                               }
+                            },
+                            "poll": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                                },
+                                "messageId": {
+                                  "type": "string",
+                                  "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                                },
+                                "question": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "multiChoice": {
+                                  "type": "boolean"
+                                },
+                                "closesAt": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
+                                  "minimum": 0
+                                },
+                                "closedAt": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
+                                  "minimum": 0
+                                },
+                                "closed": {
+                                  "type": "boolean"
+                                },
+                                "createdBy": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "options": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                                      },
+                                      "label": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "position": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "count": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "voters": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "string",
+                                              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                                            },
+                                            "name": {
+                                              "type": "string",
+                                              "minLength": 1
+                                            },
+                                            "avatarUrl": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ],
+                                              "format": "uri"
+                                            }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "name",
+                                            "avatarUrl"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "label",
+                                      "position",
+                                      "count",
+                                      "voters"
+                                    ]
+                                  }
+                                },
+                                "myVotes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "messageId",
+                                "question",
+                                "multiChoice",
+                                "closesAt",
+                                "closedAt",
+                                "closed",
+                                "createdBy",
+                                "options",
+                                "myVotes"
+                              ]
                             }
                           },
                           "required": [
@@ -8037,6 +8703,264 @@
           },
           "429": {
             "description": "Rate limited"
+          }
+        }
+      }
+    },
+    "/api/v1/polls/{id}/votes": {
+      "post": {
+        "tags": [
+          "polls"
+        ],
+        "summary": "Replace your votes on a poll",
+        "description": "Single-choice polls reject more than one option. Closed or expired polls return 409 `poll_closed`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VotePollInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated poll",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PollDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Poll not found or not a channel member"
+          },
+          "409": {
+            "description": "Poll closed, channel or project archived"
+          },
+          "422": {
+            "description": "Unknown option or more than one choice in a single-choice poll"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "polls"
+        ],
+        "summary": "Clear your votes on a poll",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated poll",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PollDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Poll not found or not a channel member"
+          },
+          "409": {
+            "description": "Poll closed"
+          }
+        }
+      }
+    },
+    "/api/v1/polls/{id}/close": {
+      "post": {
+        "tags": [
+          "polls"
+        ],
+        "summary": "Close a poll (creator or admin)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Closed poll",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PollDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the poll creator and not an admin"
+          },
+          "404": {
+            "description": "Poll not found or not a channel member"
+          }
+        }
+      }
+    },
+    "/api/v1/reminders": {
+      "get": {
+        "tags": [
+          "reminders"
+        ],
+        "summary": "List your reminders",
+        "description": "Defaults to pending reminders. `past` returns sent, acknowledged and cancelled reminders so the management page can show history.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "past",
+                "all"
+              ],
+              "default": "pending"
+            },
+            "required": false,
+            "name": "scope",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your reminders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderListDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reminders"
+        ],
+        "summary": "Create a reminder for yourself",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReminderInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid time or text"
+          }
+        }
+      }
+    },
+    "/api/v1/reminders/{id}": {
+      "delete": {
+        "tags": [
+          "reminders"
+        ],
+        "summary": "Cancel a pending reminder",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Cancelled"
+          },
+          "404": {
+            "description": "Not your reminder"
+          },
+          "409": {
+            "description": "Already sent or cancelled"
+          }
+        }
+      }
+    },
+    "/api/v1/reminders/{id}/ack": {
+      "post": {
+        "tags": [
+          "reminders"
+        ],
+        "summary": "Mark a reminder done (clears notification escalation)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Acknowledged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not your reminder"
+          },
+          "409": {
+            "description": "Cancelled reminder"
           }
         }
       }

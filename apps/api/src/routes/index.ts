@@ -22,7 +22,9 @@ import { registerFolderRoutes } from './folders';
 import { registerNoteRoutes } from './notes';
 import { registerSearchRoutes } from './search';
 import { registerNotificationRoutes } from './notifications';
+import { registerPollRoutes } from './polls';
 import { registerPushRoutes } from './push';
+import { registerReminderRoutes } from './reminders';
 import { registerUserRoutes } from './users';
 import { registerWebSocketRoutes } from './ws';
 import type { RouteRegistrar } from './types';
@@ -55,6 +57,8 @@ export const routeRegistrars: RouteRegistrar[] = [
   registerMentionRoutes,
   registerNotificationRoutes,
   registerPushRoutes,
+  registerPollRoutes,
+  registerReminderRoutes,
   registerUserRoutes,
   registerAdminUserRoutes,
   registerAdminInviteRoutes,

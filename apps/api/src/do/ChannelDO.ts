@@ -3,6 +3,7 @@ import {
   createIdGenerator,
   type MessageDto,
   type MessageReactionState,
+  type PollDto,
   type SendMessageInput,
   type ServerToClientFrame,
 } from '@collab/shared';
@@ -15,6 +16,9 @@ import {
   channels,
   messageReactions,
   messages,
+  pollOptions,
+  pollVotes,
+  polls,
   projects,
   users,
   type ChannelRow,
@@ -31,6 +35,7 @@ import {
   prepareMessageAttachments,
 } from '../services/attachments';
 import { normalizeMessageBody, reactionsForMessage, toMessageDto } from '../services/messages';
+import { loadPoll } from '../services/polls';
 import { onChannelRead } from '../services/notifications/onChannelRead';
 import {
   advanceReadPointer,
@@ -52,6 +57,51 @@ export const CHANNEL_MEMBER_CACHE_TTL_MS = 60_000;
 interface MemberCache {
   ids: string[];
   loadedAt: number;
+}
+
+/** Poll data supplied with a `kind = 'poll'` command result. */
+export interface PollInput {
+  question: string;
+  options: string[];
+  multiChoice: boolean;
+  closesAt: number | null;
+}
+
+const MAX_POLL_OPTIONS = 10;
+const MIN_POLL_OPTIONS = 2;
+const MAX_POLL_DURATION_MS = 14 * 24 * 60 * 60 * 1000;
+
+function normalizePollInput(input: PollInput, now: number): PollInput {
+  const question = input.question.trim();
+  const options = input.options.map((option) => option.trim());
+  if (question.length === 0) {
+    throw new AppError('validation_failed', 'The poll question cannot be empty', {
+      field: 'poll',
+    });
+  }
+  if (options.length < MIN_POLL_OPTIONS || options.length > MAX_POLL_OPTIONS) {
+    throw new AppError(
+      'validation_failed',
+      `A poll needs ${MIN_POLL_OPTIONS} to ${MAX_POLL_OPTIONS} options`,
+      { field: 'poll' },
+    );
+  }
+  if (options.some((option) => option.length === 0)) {
+    throw new AppError('validation_failed', 'Poll options cannot be empty', { field: 'poll' });
+  }
+  if (input.closesAt !== null) {
+    if (input.closesAt <= now) {
+      throw new AppError('validation_failed', 'The poll close time must be in the future', {
+        field: 'poll',
+      });
+    }
+    if (input.closesAt - now > MAX_POLL_DURATION_MS) {
+      throw new AppError('validation_failed', 'Polls can stay open for at most 14 days', {
+        field: 'poll',
+      });
+    }
+  }
+  return { question, options, multiChoice: input.multiChoice, closesAt: input.closesAt };
 }
 
 const ULID_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -152,7 +202,7 @@ export class ChannelDO extends DurableObject<Env> {
   async postMessage(
     actorId: string,
     input: SendMessageInput,
-    options: { skipRateLimit?: boolean; kind?: 'user' | 'system' } = {},
+    options: { skipRateLimit?: boolean; kind?: 'user' | 'system' | 'poll'; poll?: PollInput } = {},
   ): Promise<ChannelMutationResult<MessageDto>> {
     const kind = options.kind ?? 'user';
     return this.run(async () => {
@@ -175,6 +225,7 @@ export class ChannelDO extends DurableObject<Env> {
           duplicate,
           await reactionsForMessage(db, duplicate.id),
           await attachmentsForMessage(db, duplicate.id),
+          duplicate.kind === 'poll' ? await loadPoll(db, duplicate.id, actorId) : null,
         );
       }
 
@@ -191,9 +242,12 @@ export class ChannelDO extends DurableObject<Env> {
       // System messages are server-authored: they carry no attachments and
       // skip mention validation/notifications. The invoker is only the author.
       const attachments =
-        kind === 'system'
+        kind === 'system' || kind === 'poll'
           ? { dtos: [], rows: [] }
           : await prepareMessageAttachments(db, actor, channel, input);
+      if (kind === 'poll' && !options.poll) {
+        throw new AppError('validation_failed', 'Poll data is required', { field: 'poll' });
+      }
       const body = normalizeMessageBody(input.body, attachments.dtos.length > 0);
       const mention =
         kind === 'system'
@@ -233,11 +287,38 @@ export class ChannelDO extends DurableObject<Env> {
         db.insert(messages).values(row),
         ...attachmentStatements(db, id, attachments.rows),
         ...messageMentionInsertStatements(db, id, mention.tokens),
+      ];
+      if (kind === 'poll' && options.poll) {
+        const poll = normalizePollInput(options.poll, now);
+        const pollId = this.ids.ulid();
+        statements.push(
+          db.insert(polls).values({
+            id: pollId,
+            messageId: id,
+            question: poll.question,
+            multiChoice: poll.multiChoice,
+            closesAt: poll.closesAt,
+            closedAt: null,
+            createdBy: actorId,
+          }),
+        );
+        for (const [position, label] of poll.options.entries()) {
+          statements.push(
+            db.insert(pollOptions).values({
+              id: this.ids.ulid(),
+              pollId,
+              label,
+              position,
+            }),
+          );
+        }
+      }
+      statements.push(
         db
           .update(channels)
           .set({ lastMessageId: id, updatedAt: now })
           .where(eq(channels.id, this.channelId)),
-      ];
+      );
 
       const activityIds: string[] = [];
       if (channel.kind === 'dm' && kind === 'user') {
@@ -279,7 +360,12 @@ export class ChannelDO extends DurableObject<Env> {
         this.ctx.waitUntil(flushActivity(this.env, undefined, activityIds));
       }
 
-      const dto = toMessageDto(row, [], attachments.dtos);
+      const dto = toMessageDto(
+        row,
+        [],
+        attachments.dtos,
+        kind === 'poll' ? await loadPoll(db, id, actorId) : null,
+      );
       await this.broadcast({ t: 'message.created', message: dto }, { awaitDelivery: true });
       // Unread counters are per recipient; refresh them without blocking the
       // sender (`docs/REALTIME_CHAT.md` §4 `unread.updated`).
@@ -298,6 +384,9 @@ export class ChannelDO extends DurableObject<Env> {
       const db = createDb(this.env.DB);
       const row = await this.messageRow(db, input.messageId);
       if (!row || row.deletedAt !== null) throw new AppError('not_found');
+      if (row.kind === 'poll') {
+        throw new AppError('forbidden', 'Polls cannot be edited after creation');
+      }
       if (!canEditMessage({ id: actorId }, row)) throw new AppError('forbidden');
 
       const attachments = await attachmentsForMessage(db, row.id);
@@ -496,15 +585,148 @@ export class ChannelDO extends DurableObject<Env> {
     }
   }
 
+  /** Replaces one user's votes; a single-choice poll accepts at most one. */
   async castVote(
-    _actorId: string,
-    _input: { pollId: string; optionIds: string[] },
-  ): Promise<ChannelMutationResult> {
-    return this.notImplemented('poll.vote');
+    actorId: string,
+    input: { pollId: string; optionIds: string[] },
+  ): Promise<ChannelMutationResult<PollDto>> {
+    return this.run(async () => {
+      await this.requireWritableChannel(actorId);
+      const db = createDb(this.env.DB);
+      const poll = await db
+        .select({
+          id: polls.id,
+          messageId: polls.messageId,
+          multiChoice: polls.multiChoice,
+          closesAt: polls.closesAt,
+          closedAt: polls.closedAt,
+          channelId: messages.channelId,
+          deletedAt: messages.deletedAt,
+        })
+        .from(polls)
+        .innerJoin(messages, eq(messages.id, polls.messageId))
+        .where(eq(polls.id, input.pollId))
+        .get();
+      if (!poll || poll.channelId !== this.channelId || poll.deletedAt !== null) {
+        throw new AppError('not_found');
+      }
+      const now = Date.now();
+      if (poll.closedAt !== null || (poll.closesAt !== null && poll.closesAt <= now)) {
+        throw new AppError('poll_closed');
+      }
+
+      const optionIds = [...new Set(input.optionIds)];
+      const options = await db
+        .select({ id: pollOptions.id })
+        .from(pollOptions)
+        .where(eq(pollOptions.pollId, poll.id));
+      const valid = new Set(options.map((option) => option.id));
+      if (optionIds.some((id) => !valid.has(id))) {
+        throw new AppError('validation_failed', 'That option is not part of this poll', {
+          field: 'optionIds',
+        });
+      }
+      if (!poll.multiChoice && optionIds.length > 1) {
+        throw new AppError('validation_failed', 'This poll allows one choice', {
+          field: 'optionIds',
+        });
+      }
+
+      const remove = db
+        .delete(pollVotes)
+        .where(and(eq(pollVotes.pollId, poll.id), eq(pollVotes.userId, actorId)));
+      if (optionIds.length === 0) {
+        await remove;
+      } else {
+        await db.batch([
+          remove,
+          ...optionIds.map((optionId) =>
+            db
+              .insert(pollVotes)
+              .values({ pollId: poll.id, optionId, userId: actorId, createdAt: now }),
+          ),
+        ]);
+      }
+
+      const viewerPoll = await loadPoll(db, poll.messageId, actorId);
+      const broadcastPoll = await loadPoll(db, poll.messageId, null);
+      if (viewerPoll && broadcastPoll) {
+        await this.broadcast({
+          t: 'poll.updated',
+          channelId: this.channelId,
+          messageId: poll.messageId,
+          poll: broadcastPoll,
+        });
+        return viewerPoll;
+      }
+      throw new AppError('internal');
+    });
   }
 
-  async closePoll(_actorId: string, _pollId: string): Promise<ChannelMutationResult> {
-    return this.notImplemented('poll.close');
+  /** Closes a poll; the creator or an admin may do so. Idempotent. */
+  async closePoll(
+    actorId: string,
+    role: 'admin' | 'member',
+    pollId: string,
+  ): Promise<ChannelMutationResult<PollDto>> {
+    return this.run(async () => {
+      await this.requireWritableChannel(actorId);
+      const db = createDb(this.env.DB);
+      const poll = await db
+        .select({
+          id: polls.id,
+          messageId: polls.messageId,
+          createdBy: polls.createdBy,
+          closedAt: polls.closedAt,
+          channelId: messages.channelId,
+          deletedAt: messages.deletedAt,
+        })
+        .from(polls)
+        .innerJoin(messages, eq(messages.id, polls.messageId))
+        .where(eq(polls.id, pollId))
+        .get();
+      if (!poll || poll.channelId !== this.channelId || poll.deletedAt !== null) {
+        throw new AppError('not_found');
+      }
+      if (poll.createdBy !== actorId && role !== 'admin') {
+        throw new AppError('forbidden', 'Only the poll creator or an admin can close it');
+      }
+      if (poll.closedAt === null) {
+        await db.update(polls).set({ closedAt: Date.now() }).where(eq(polls.id, poll.id));
+        const broadcastPoll = await loadPoll(db, poll.messageId, null);
+        if (broadcastPoll) {
+          await this.broadcast({
+            t: 'poll.updated',
+            channelId: this.channelId,
+            messageId: poll.messageId,
+            poll: broadcastPoll,
+          });
+        }
+      }
+      const viewerPoll = await loadPoll(db, poll.messageId, actorId);
+      if (!viewerPoll) throw new AppError('internal');
+      return viewerPoll;
+    });
+  }
+
+  /** Re-broadcasts one poll after the cron closes it. */
+  async publishPoll(pollId: string): Promise<void> {
+    const db = createDb(this.env.DB);
+    const poll = await db
+      .select({ messageId: polls.messageId, channelId: messages.channelId })
+      .from(polls)
+      .innerJoin(messages, eq(messages.id, polls.messageId))
+      .where(and(eq(polls.id, pollId), eq(messages.channelId, this.channelId)))
+      .get();
+    if (!poll) return;
+    const broadcastPoll = await loadPoll(db, poll.messageId, null);
+    if (!broadcastPoll) return;
+    await this.broadcast({
+      t: 'poll.updated',
+      channelId: this.channelId,
+      messageId: poll.messageId,
+      poll: broadcastPoll,
+    });
   }
 
   private run<T>(operation: () => Promise<T>): Promise<ChannelMutationResult<T>> {

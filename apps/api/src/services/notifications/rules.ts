@@ -10,6 +10,7 @@ import {
   milestones,
   projects,
   projectMembers,
+  reminders,
   taskComments,
   tasks,
   users,
@@ -395,19 +396,26 @@ async function resolveProjectMemberAdded({
   ];
 }
 
-/** `reminder.due`: the reminder owner. */
+/** `reminder.due`: the reminder owner, linking to the source message if any. */
 async function resolveReminderDue({
+  db,
   event,
 }: NotificationRuleContext): Promise<NotificationDraft[]> {
   const userId = event.audienceUserId;
   if (!userId) return [];
+  const reminder = await db.select().from(reminders).where(eq(reminders.id, event.entityId)).get();
+  if (!reminder || reminder.status === 'cancelled') return [];
+  const url =
+    reminder.sourceChannelId && reminder.sourceMessageId
+      ? `/chat/${reminder.sourceChannelId}?around=${reminder.sourceMessageId}`
+      : '/me/reminders';
   return [
     draft({
       userId,
       type: 'reminder.due',
       title: 'Reminder',
-      body: 'You asked to be reminded',
-      url: '/me/reminders',
+      body: truncateBody(reminder.text),
+      url,
       dedupeKey: `reminder.due:${event.entityId}`,
       projectId: null,
       entityType: 'reminder',

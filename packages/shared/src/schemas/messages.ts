@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { MESSAGE_MAX_ATTACHMENTS, MESSAGE_MAX_CHARS } from '../constants';
 import { Ulid } from '../ids';
 import { UnixMs } from './common';
+import { PollDto } from './polls';
 
 /** Message author kind from `docs/DATA_MODEL.md` §5. */
 export const MessageKind = z.enum(['user', 'system', 'poll']);
@@ -37,6 +38,8 @@ export const MessageDto = z.object({
   deleted: z.boolean(),
   reactions: z.array(MessageReactionSummary),
   attachments: z.array(MessageAttachmentDto),
+  /** Present when `kind = 'poll'`; viewer-scoped `myVotes` on REST reads. */
+  poll: PollDto.nullable().optional(),
 });
 export type MessageDto = z.infer<typeof MessageDto>;
 

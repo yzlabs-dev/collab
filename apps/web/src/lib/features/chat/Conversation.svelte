@@ -258,6 +258,10 @@
         messages.toggleReaction(channel.id, messageId, emoji, viewerId)}
       onedit={(messageId, body) => messages.edit(channel.id, messageId, body)}
       ondelete={(messageId) => messages.remove(channel.id, messageId)}
+      onpollvote={(messageId, pollId, optionIds) =>
+        messages.votePoll(channel.id, messageId, pollId, optionIds)}
+      onpollclear={(messageId, pollId) => messages.clearPollVotes(channel.id, messageId, pollId)}
+      onpollclose={(messageId, pollId) => messages.closePoll(channel.id, messageId, pollId)}
       onread={(messageId) => read.markRead(channel.id, messageId, viewerId)}
     />
   {/if}

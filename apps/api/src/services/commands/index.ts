@@ -13,6 +13,9 @@ import { messages as messagesTable, projects, users } from '../../db/schema';
 import type { Env } from '../../env';
 import { consumeRateLimit, rateLimitPresets } from '../../middleware/rateLimit';
 import { loadReadableChannel, toMessageDto } from '../messages';
+import { loadPoll } from '../polls';
+import { pollHandler } from './poll';
+import { remindHandler } from './remind';
 import { taskHandler } from './task';
 import type {
   CommandActor,
@@ -37,6 +40,8 @@ export { defineCommandHandler } from './types';
  */
 export const commandHandlers: Record<string, CommandHandler> = {
   task: taskHandler,
+  poll: pollHandler,
+  remind: remindHandler,
 };
 
 function availableUsage(
@@ -108,7 +113,17 @@ export function createCommandExecutor(
         ),
       )
       .get();
-    if (existing) return { kind: 'message', message: toMessageDto(existing) };
+    if (existing) {
+      return {
+        kind: 'message',
+        message: toMessageDto(
+          existing,
+          [],
+          [],
+          existing.kind === 'poll' ? await loadPoll(db, existing.id, actor.id) : null,
+        ),
+      };
+    }
 
     const definition = findCommand(name, definitions);
     if (!definition) {

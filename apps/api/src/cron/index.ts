@@ -6,7 +6,9 @@ import { purgeExpiredNotifications } from './notifications-retention';
 import { escalateCriticalNotifications } from './escalation';
 import { dispatchEventReminders } from './eventReminders';
 import { deleteOrphanFiles } from './orphan-files';
+import { sweepExpiredPolls } from './polls';
 import { reconcileChannels } from './reconcile-channels';
+import { dispatchDueReminders } from './reminders';
 
 export type CronHandler = (
   controller: ScheduledController,
@@ -23,6 +25,8 @@ export const cronHandlers: Record<string, CronHandler> = {
   '* * * * *': async (_controller, env) => {
     await escalateCriticalNotifications(env);
     await dispatchEventReminders(env);
+    await dispatchDueReminders(env);
+    await sweepExpiredPolls(env);
   },
   '0 * * * *': async (_controller, env) => {
     await retryUnprocessedActivity(env);

@@ -15,6 +15,7 @@ import { readTrustedRequest } from './headers';
 import type { ChannelMutationResult, UserPresence } from './types';
 import { executeCommand, loadCommandActor } from '../services/commands';
 import { findMessageChannelId } from '../services/messages';
+import { voteOnPoll } from '../services/polls';
 
 /** A socket is presence-active while it reported activity in this window. */
 export const PRESENCE_ACTIVE_WINDOW_MS = 60_000;
@@ -516,10 +517,28 @@ export class UserDO extends DurableObject<Env> {
         return;
       }
       case 'poll.vote': {
-        const result = await this.env.CHANNEL_DO.get(
-          this.env.CHANNEL_DO.idFromName(frame.pollId),
-        ).castVote(this.userId, { pollId: frame.pollId, optionIds: frame.optionIds });
-        this.ack(ws, frame.id, result);
+        // The channel DO is keyed by channel, not poll; the service resolves it.
+        try {
+          const poll = await voteOnPoll(
+            this.env,
+            { id: this.userId, role: 'member' },
+            frame.pollId,
+            frame.optionIds,
+          );
+          this.ack(ws, frame.id, { ok: true, data: poll });
+        } catch (error) {
+          if (error instanceof AppError) {
+            this.ack(ws, frame.id, {
+              ok: false,
+              error: { code: error.code, message: error.message },
+            });
+          } else {
+            this.ack(ws, frame.id, {
+              ok: false,
+              error: { code: 'internal', message: 'Could not record the vote' },
+            });
+          }
+        }
         return;
       }
     }

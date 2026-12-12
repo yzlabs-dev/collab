@@ -38,6 +38,9 @@
     onreact: (messageId: string, emoji: string) => Promise<void> | void;
     onedit: (messageId: string, body: string) => Promise<void> | void;
     ondelete: (messageId: string) => Promise<void> | void;
+    onpollvote?: (messageId: string, pollId: string, optionIds: string[]) => Promise<void> | void;
+    onpollclear?: (messageId: string, pollId: string) => Promise<void> | void;
+    onpollclose?: (messageId: string, pollId: string) => Promise<void> | void;
     onread?: (messageId: string) => Promise<void> | void;
   }
 
@@ -62,6 +65,9 @@
     onreact,
     onedit,
     ondelete,
+    onpollvote = () => {},
+    onpollclear = () => {},
+    onpollclose = () => {},
     onread = () => {},
   }: MessageListProps = $props();
 
@@ -348,6 +354,9 @@
               onreact={(emoji) => onreact(row.message.id, emoji)}
               onedit={(body) => onedit(row.message.id, body)}
               ondelete={() => ondelete(row.message.id)}
+              onpollvote={(pollId, optionIds) => onpollvote(row.message.id, pollId, optionIds)}
+              onpollclear={(pollId) => onpollclear(row.message.id, pollId)}
+              onpollclose={(pollId) => onpollclose(row.message.id, pollId)}
             />
           {:else}
             <PendingMessageItem

@@ -6,6 +6,7 @@ import { ChannelDto } from '../schemas/channels';
 import { UnixMs } from '../schemas/common';
 import { MessageDto, MessageReactionSummary } from '../schemas/messages';
 import { NotificationDto } from '../schemas/notifications';
+import { PollDto, type PollDto as Poll } from '../schemas/polls';
 
 /**
  * WebSocket protocol for `docs/REALTIME_CHAT.md` §4. Both sides validate every
@@ -29,9 +30,8 @@ export const PresenceState = z.enum(['active', 'idle', 'offline']);
 export type PresenceState = z.infer<typeof PresenceState>;
 
 /**
- * Chat DTOs used by the frames. Messages and reactions are owned by T042; the
- * poll shape stays structural until T046 and the notification shape is owned
- * by T060.
+ * Chat DTOs used by the frames. Messages, reactions and polls share their
+ * REST schemas so a broadcast cannot drift from a REST read.
  */
 export const WsMessageDto = MessageDto;
 export type WsMessageDto = MessageDto;
@@ -39,25 +39,9 @@ export type WsMessageDto = MessageDto;
 export const WsReactionSummary = MessageReactionSummary;
 export type WsReactionSummary = MessageReactionSummary;
 
-export const WsPollOption = z.object({
-  id: Ulid,
-  label: z.string(),
-  position: z.number().int().min(0),
-  votes: z.array(z.string().min(1)),
-});
-export type WsPollOption = z.infer<typeof WsPollOption>;
-
-export const WsPollDto = z.object({
-  id: Ulid,
-  messageId: Ulid,
-  question: z.string(),
-  multiChoice: z.boolean(),
-  closesAt: UnixMs.nullable(),
-  closedAt: UnixMs.nullable(),
-  createdBy: z.string().min(1),
-  options: z.array(WsPollOption),
-});
-export type WsPollDto = z.infer<typeof WsPollDto>;
+/** Poll frames carry the same visible result shape as REST (`PollDto`). */
+export const WsPollDto = PollDto;
+export type WsPollDto = Poll;
 
 /** Notifications are shared with the REST API (`NotificationDto`). */
 export const WsNotificationDto = NotificationDto;

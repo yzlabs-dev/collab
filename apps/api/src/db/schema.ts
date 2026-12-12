@@ -726,6 +726,102 @@ export const messageReactions = sqliteTable(
 
 export type MessageReactionRow = typeof messageReactions.$inferSelect;
 
+/** Visible polls attached to one `kind = 'poll'` message (`docs/DATA_MODEL.md` §5). */
+export const polls = sqliteTable(
+  'polls',
+  {
+    id: text('id').primaryKey(),
+    messageId: text('message_id')
+      .notNull()
+      .unique()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    question: text('question').notNull(),
+    multiChoice: integer('multi_choice', { mode: 'boolean' }).notNull().default(false),
+    closesAt: integer('closes_at'),
+    closedAt: integer('closed_at'),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+  },
+  (table) => [check('polls_multi_choice_check', sql`${table.multiChoice} in (0,1)`)],
+);
+
+export type PollRow = typeof polls.$inferSelect;
+export type NewPoll = typeof polls.$inferInsert;
+
+export const pollOptions = sqliteTable(
+  'poll_options',
+  {
+    id: text('id').primaryKey(),
+    pollId: text('poll_id')
+      .notNull()
+      .references(() => polls.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    position: integer('position').notNull(),
+  },
+  (table) => [
+    check('poll_options_position_check', sql`${table.position} >= 0`),
+    index('ix_poll_options_poll').on(table.pollId, table.position),
+  ],
+);
+
+export type PollOptionRow = typeof pollOptions.$inferSelect;
+
+export const pollVotes = sqliteTable(
+  'poll_votes',
+  {
+    pollId: text('poll_id')
+      .notNull()
+      .references(() => polls.id, { onDelete: 'cascade' }),
+    optionId: text('option_id')
+      .notNull()
+      .references(() => pollOptions.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.optionId, table.userId] }),
+    index('ix_poll_votes_poll_user').on(table.pollId, table.userId),
+  ],
+);
+
+export type PollVoteRow = typeof pollVotes.$inferSelect;
+
+/** Personal reminders created by `/remind` (`docs/DATA_MODEL.md` §5). */
+export const reminders = sqliteTable(
+  'reminders',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    text: text('text').notNull(),
+    remindAt: integer('remind_at').notNull(),
+    status: text('status', { enum: ['pending', 'sent', 'acknowledged', 'cancelled'] })
+      .notNull()
+      .default('pending'),
+    sourceChannelId: text('source_channel_id').references(() => channels.id),
+    sourceMessageId: text('source_message_id'),
+    createdAt: integer('created_at').notNull(),
+    sentAt: integer('sent_at'),
+    acknowledgedAt: integer('acknowledged_at'),
+  },
+  (table) => [
+    check(
+      'reminders_status_check',
+      sql`${table.status} in ('pending','sent','acknowledged','cancelled')`,
+    ),
+    index('ix_reminders_due')
+      .on(table.remindAt)
+      .where(sql`${table.status} = 'pending'`),
+  ],
+);
+
+export type ReminderRow = typeof reminders.$inferSelect;
+export type NewReminder = typeof reminders.$inferInsert;
+
 /** Per-user notifications (`docs/NOTIFICATIONS_AND_EVENTS.md` §2, §4). */
 export const notifications = sqliteTable(
   'notifications',

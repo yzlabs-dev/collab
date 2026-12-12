@@ -10,13 +10,14 @@ import {
   type Page,
   type UpdateNotificationPreferencesInput,
 } from '@collab/shared';
-import { and, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { createDb, type Database } from '../../db/client';
 import {
   notificationPreferences,
   notifications,
   projectMutes,
+  reminders,
   type NotificationRow,
 } from '../../db/schema';
 import type { Env } from '../../env';
@@ -164,6 +165,20 @@ export async function acknowledgeNotification(
     .where(eq(notifications.id, existing.id))
     .returning();
   const dto = toDto(updated ?? existing);
+  // "Done" on a reminder notification also acknowledges the reminder itself
+  // (`NOTIFICATIONS_AND_EVENTS.md` §7.1); a cancelled reminder stays cancelled.
+  if (existing.type === 'reminder.due' && existing.entityType === 'reminder') {
+    await db
+      .update(reminders)
+      .set({ status: 'acknowledged', acknowledgedAt: dto.acknowledgedAt ?? now })
+      .where(
+        and(
+          eq(reminders.id, existing.entityId),
+          eq(reminders.userId, userId),
+          ne(reminders.status, 'cancelled'),
+        ),
+      );
+  }
   await sendUpdated(env, userId, dto.id, {
     readAt: dto.readAt,
     acknowledgedAt: dto.acknowledgedAt,

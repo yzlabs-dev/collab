@@ -229,9 +229,9 @@ test('chat: creates a task through the / command palette', async ({ page, contex
   await composer.fill('/');
   const palette = page.getByRole('listbox', { name: 'Slash commands' });
   await expect(palette).toBeVisible();
-  await expect(palette.getByRole('option', { name: /task/ })).toContainText('/task <title>');
-  await composer.press('ArrowDown');
-  await composer.press('Enter');
+  const taskOption = palette.getByRole('option', { name: /task/ });
+  await expect(taskOption).toContainText('/task <title>');
+  await taskOption.click();
   await expect(composer).toHaveValue('/task ');
   await expect(page.getByText('Create a task in the project', { exact: false })).toBeVisible();
 

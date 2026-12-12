@@ -11,6 +11,7 @@ import {
   messages,
   notifications,
   notificationPreferences,
+  reminders,
 } from '../../src/db/schema';
 import type { Env } from '../../src/env';
 import { enqueueEmail } from '../../src/lib/email/enqueue';
@@ -438,13 +439,26 @@ describe('digest isolation from invite email', () => {
 describe('escalation timing', () => {
   it('applies ESCALATION_DELAY_MINUTES when the notification is created', async () => {
     const recipient = await user();
+    const reminderId = ids.ulid();
+    await db.insert(reminders).values({
+      id: reminderId,
+      userId: recipient.id,
+      text: 'Check the deploy',
+      remindAt: NOW,
+      status: 'sent',
+      sourceChannelId: null,
+      sourceMessageId: null,
+      createdAt: NOW,
+      sentAt: NOW,
+      acknowledgedAt: null,
+    });
     const event: NotificationActivityEvent = {
       id: ids.ulid(),
       type: 'reminder.due',
       actorId: null,
       projectId: null,
       entityType: 'reminder',
-      entityId: ids.ulid(),
+      entityId: reminderId,
       audience: 'user',
       audienceUserId: recipient.id,
       payload: {},

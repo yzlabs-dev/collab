@@ -109,6 +109,14 @@
         <p class="mt-1 text-3xl font-semibold">{openTodos}</p>
         <p class="mt-1 text-xs text-text-muted">private to you</p>
       </a>
+      <a
+        href={resolve('/(app)/me/reminders')}
+        class="rounded-lg border border-border bg-surface p-4 hover:border-accent"
+      >
+        <p class="text-sm text-text-muted">Reminders</p>
+        <p class="mt-1 text-3xl font-semibold">View</p>
+        <p class="mt-1 text-xs text-text-muted">scheduled and past</p>
+      </a>
     </div>
 
     <section
