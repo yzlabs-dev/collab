@@ -3162,6 +3162,246 @@
           "reactions"
         ]
       },
+      "NotificationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDto"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "mention",
+              "dm",
+              "task.assigned",
+              "task.commented",
+              "task.status_changed",
+              "milestone.completed",
+              "project.member_added",
+              "event.invited",
+              "event.updated",
+              "event.cancelled",
+              "event.reminder",
+              "reminder.due",
+              "invite.accepted"
+            ]
+          },
+          "critical": {
+            "type": "boolean"
+          },
+          "projectId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          },
+          "entityType": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entityId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "actorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "createdAt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "readAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "acknowledgedAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "critical",
+          "projectId",
+          "entityType",
+          "entityId",
+          "actorId",
+          "title",
+          "body",
+          "url",
+          "createdAt",
+          "readAt",
+          "acknowledgedAt"
+        ]
+      },
+      "UnreadCount": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "NotificationPreferences": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "mention",
+                    "dm",
+                    "task.assigned",
+                    "task.commented",
+                    "task.status_changed",
+                    "milestone.completed",
+                    "project.member_added",
+                    "event.invited",
+                    "event.updated",
+                    "event.cancelled",
+                    "event.reminder",
+                    "reminder.due",
+                    "invite.accepted"
+                  ]
+                },
+                "inApp": {
+                  "type": "boolean"
+                },
+                "push": {
+                  "type": "boolean"
+                },
+                "email": {
+                  "type": "boolean"
+                },
+                "critical": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "type",
+                "inApp",
+                "push",
+                "email",
+                "critical"
+              ]
+            }
+          },
+          "mutedProjectIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "mutedProjectIds"
+        ]
+      },
+      "UpdateNotificationPreferencesInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "mention",
+                    "dm",
+                    "task.assigned",
+                    "task.commented",
+                    "task.status_changed",
+                    "milestone.completed",
+                    "project.member_added",
+                    "event.invited",
+                    "event.updated",
+                    "event.cancelled",
+                    "event.reminder",
+                    "reminder.due",
+                    "invite.accepted"
+                  ]
+                },
+                "inApp": {
+                  "type": "boolean"
+                },
+                "push": {
+                  "type": "boolean"
+                },
+                "email": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "type",
+                "inApp",
+                "push",
+                "email"
+              ]
+            },
+            "maxItems": 13
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "UserSummaryDto": {
         "type": "object",
         "properties": {
@@ -6476,6 +6716,253 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "List the actor’s notifications, newest first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "unread",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications owned by the actor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Badge count (muted projects excluded)",
+        "responses": {
+          "200": {
+            "description": "Unread count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/{id}/read": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Mark one notification read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Marked read"
+          },
+          "404": {
+            "description": "Not found or not owned by the actor"
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Mark every unread notification read",
+        "responses": {
+          "204": {
+            "description": "Marked read"
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/{id}/ack": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Acknowledge a notification (sets read too)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Acknowledged notification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not owned by the actor"
+          }
+        }
+      }
+    },
+    "/api/v1/notification-preferences": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Effective preferences for every notification type",
+        "responses": {
+          "200": {
+            "description": "Preferences with defaults filled in and muted projects",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Update notification preferences",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationPreferencesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated effective preferences",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown notification type or invalid value"
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{id}/mute": {
+      "put": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Mute a project’s notifications",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Muted"
+          },
+          "404": {
+            "description": "Project not found or not accessible"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Unmute a project",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unmuted"
+          },
+          "404": {
+            "description": "Project not found or not accessible"
           }
         }
       }

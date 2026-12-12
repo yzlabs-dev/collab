@@ -47,7 +47,7 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T048 | Chat attachments and DM sharing | T032, T042 | todo | |
 | T049 | Typing, presence, read receipts, unread | T043 | todo | |
 | T050 | Side chats | T040, T043 | todo | |
-| T060 | Notifications core | T019, T041 | todo | |
+| T060 | Notifications core | T019, T041 | done | |
 | T061 | Web push | T060 | todo | |
 | T062 | Critical email escalation | T012, T060 | todo | |
 | T063 | Notification preferences and center UI | T015, T060, T061 | todo | |

@@ -5,6 +5,7 @@ import { Ulid } from '../ids';
 import { ChannelDto } from '../schemas/channels';
 import { UnixMs } from '../schemas/common';
 import { MessageDto, MessageReactionSummary } from '../schemas/messages';
+import { NotificationDto } from '../schemas/notifications';
 
 /**
  * WebSocket protocol for `docs/REALTIME_CHAT.md` §4. Both sides validate every
@@ -29,7 +30,8 @@ export type PresenceState = z.infer<typeof PresenceState>;
 
 /**
  * Chat DTOs used by the frames. Messages and reactions are owned by T042; the
- * poll and notification shapes stay structural until T046 and T060.
+ * poll shape stays structural until T046 and the notification shape is owned
+ * by T060.
  */
 export const WsMessageDto = MessageDto;
 export type WsMessageDto = MessageDto;
@@ -57,22 +59,9 @@ export const WsPollDto = z.object({
 });
 export type WsPollDto = z.infer<typeof WsPollDto>;
 
-export const WsNotificationDto = z.object({
-  id: Ulid,
-  type: z.string().min(1),
-  critical: z.boolean(),
-  projectId: z.string().min(1).nullable(),
-  entityType: z.string().min(1),
-  entityId: z.string().min(1),
-  actorId: z.string().min(1).nullable(),
-  title: z.string(),
-  body: z.string(),
-  url: z.string(),
-  createdAt: UnixMs,
-  readAt: UnixMs.nullable(),
-  acknowledgedAt: UnixMs.nullable(),
-});
-export type WsNotificationDto = z.infer<typeof WsNotificationDto>;
+/** Notifications are shared with the REST API (`NotificationDto`). */
+export const WsNotificationDto = NotificationDto;
+export type WsNotificationDto = NotificationDto;
 
 /** Protocol-level error payload. `not_implemented` marks T042+ stubs. */
 export const WsErrorCode = z.union([ErrorCode, z.literal('not_implemented')]);

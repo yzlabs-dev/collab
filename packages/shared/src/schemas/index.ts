@@ -13,3 +13,4 @@ export * from './todos';
 export * from './projects';
 export * from './me';
 export * from './messages';
+export * from './notifications';

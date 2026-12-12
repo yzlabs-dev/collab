@@ -726,6 +726,86 @@ export const messageReactions = sqliteTable(
 
 export type MessageReactionRow = typeof messageReactions.$inferSelect;
 
+/** Per-user notifications (`docs/NOTIFICATIONS_AND_EVENTS.md` §2, §4). */
+export const notifications = sqliteTable(
+  'notifications',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    type: text('type').notNull(),
+    critical: integer('critical', { mode: 'boolean' }).notNull().default(false),
+    projectId: text('project_id').references(() => projects.id),
+    entityType: text('entity_type').notNull(),
+    entityId: text('entity_id').notNull(),
+    actorId: text('actor_id').references(() => users.id),
+    title: text('title').notNull(),
+    body: text('body').notNull().default(''),
+    /** In-app deep link path, never an absolute URL. */
+    url: text('url').notNull(),
+    dedupeKey: text('dedupe_key'),
+    createdAt: integer('created_at').notNull(),
+    readAt: integer('read_at'),
+    acknowledgedAt: integer('acknowledged_at'),
+    pushSentAt: integer('push_sent_at'),
+    escalationDueAt: integer('escalation_due_at'),
+    emailSentAt: integer('email_sent_at'),
+  },
+  (table) => [
+    uniqueIndex('uq_notifications_dedupe')
+      .on(table.userId, table.dedupeKey)
+      .where(sql`${table.dedupeKey} is not null`),
+    index('ix_notifications_user').on(table.userId, table.id),
+    index('ix_notifications_unread')
+      .on(table.userId)
+      .where(sql`${table.readAt} is null`),
+    index('ix_notifications_escalation')
+      .on(table.escalationDueAt)
+      .where(
+        sql`${table.critical} = 1 and ${table.readAt} is null and ${table.acknowledgedAt} is null and ${table.emailSentAt} is null`,
+      ),
+  ],
+);
+
+export type NotificationRow = typeof notifications.$inferSelect;
+export type NewNotification = typeof notifications.$inferInsert;
+
+/** Lazy per-type preferences; absent rows fall back to `defaultPrefs`. */
+export const notificationPreferences = sqliteTable(
+  'notification_preferences',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: text('type').notNull(),
+    inApp: integer('in_app', { mode: 'boolean' }).notNull().default(true),
+    push: integer('push', { mode: 'boolean' }).notNull().default(true),
+    /** Only meaningful for critical types. */
+    email: integer('email', { mode: 'boolean' }).notNull().default(true),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.type] })],
+);
+
+export type NotificationPreferenceRow = typeof notificationPreferences.$inferSelect;
+
+/** Muted projects suppress push/email and badge counts (§4). */
+export const projectMutes = sqliteTable(
+  'project_mutes',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.projectId] })],
+);
+
+export type ProjectMuteRow = typeof projectMutes.$inferSelect;
+
 /** Outbound email log (`docs/DATA_MODEL.md` §7); never stores bodies or tokens. */
 export const emailLog = sqliteTable(
   'email_log',

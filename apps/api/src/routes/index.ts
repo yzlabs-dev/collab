@@ -18,6 +18,7 @@ import { registerDocumentRoutes } from './documents';
 import { registerFileRoutes } from './files';
 import { registerFolderRoutes } from './folders';
 import { registerNoteRoutes } from './notes';
+import { registerNotificationRoutes } from './notifications';
 import { registerUserRoutes } from './users';
 import { registerWebSocketRoutes } from './ws';
 import type { RouteRegistrar } from './types';
@@ -45,6 +46,7 @@ export const routeRegistrars: RouteRegistrar[] = [
   registerDocumentRoutes,
   registerChannelRoutes,
   registerMessageRoutes,
+  registerNotificationRoutes,
   registerUserRoutes,
   registerAdminUserRoutes,
   registerAdminInviteRoutes,

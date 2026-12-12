@@ -2,6 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { createDb, type Database } from '../db/client';
 import { activityEvents } from '../db/schema';
 import type { Env } from '../env';
+import { notificationEventHandler } from '../services/notifications/pipeline';
 import type { QueueHandler } from './index';
 
 export interface ActivityEventRecord {
@@ -20,10 +21,10 @@ export interface ActivityEventRecord {
 export type ActivityHandler = (event: ActivityEventRecord, env: Env) => Promise<void>;
 
 /**
- * Notification/fan-out handlers registered by later tasks (T060). Empty until
- * then; the consumer still marks events processed.
+ * Notification/fan-out handlers. The notification pipeline is the sole
+ * consumer today; feed-only events resolve to zero notifications.
  */
-export const activityHandlers: ActivityHandler[] = [];
+export const activityHandlers: ActivityHandler[] = [notificationEventHandler];
 
 function parsePayload(raw: string): Record<string, unknown> {
   try {

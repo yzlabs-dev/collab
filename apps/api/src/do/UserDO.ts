@@ -6,6 +6,7 @@ import {
   type FrameParseFailure,
   type PresenceState,
   type ServerToClientFrame,
+  type WsNotificationDto,
 } from '@collab/shared';
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from '../env';
@@ -176,6 +177,11 @@ export class UserDO extends DurableObject<Env> {
       this.sendFrame(ws, frame);
     }
     return sockets.length;
+  }
+
+  /** Delivers one notification to every live socket (`notification.created`). */
+  async notify(notification: WsNotificationDto): Promise<number> {
+    return this.send({ t: 'notification.created', notification });
   }
 
   /** Current presence derived from the sockets. */
