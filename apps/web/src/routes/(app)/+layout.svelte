@@ -35,6 +35,7 @@
     ['/', 'Home'],
   ];
 
+  const currentUser = $derived(session.user ?? data.user);
   const currentPath = $derived(page.url.pathname);
   const title = $derived(
     titles.find(
@@ -116,7 +117,7 @@
 
       <DropdownMenu label="Account menu" items={menuItems}>
         {#snippet trigger()}
-          <Avatar name={data.user.name} src={data.user.avatarUrl} />
+          <Avatar name={currentUser.name} src={currentUser.avatarUrl} />
         {/snippet}
       </DropdownMenu>
     </header>

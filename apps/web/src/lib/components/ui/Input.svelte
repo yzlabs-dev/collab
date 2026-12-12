@@ -12,7 +12,14 @@
     error?: string;
   }
 
-  let { label, error, id, class: className = '', ...rest }: InputProps = $props();
+  let {
+    label,
+    error,
+    id,
+    value = $bindable(''),
+    class: className = '',
+    ...rest
+  }: InputProps = $props();
   const generatedId = $props.id();
   const inputId = $derived(id ?? `input-${generatedId}`);
   const errorId = $derived(`${inputId}-error`);
@@ -24,6 +31,7 @@
   {/if}
   <input
     {...rest}
+    bind:value
     id={inputId}
     class={cx(
       'min-h-11 w-full rounded-md border bg-surface px-3 text-sm text-text placeholder:text-text-muted',
