@@ -43,7 +43,7 @@
 </script>
 
 {#if loading}
-  <div aria-busy="true" aria-label="Loading today’s events">
+  <div role="status" aria-busy="true" aria-label="Loading today’s events">
     <Skeleton class="h-16 w-full" />
   </div>
 {:else if error}

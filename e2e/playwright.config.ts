@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const APP_PORT = 8787;
 
 export default defineConfig({
-  testDir: './tests',
+  testDir: '.',
+  testMatch: ['tests/**/*.spec.ts', 'a11y/**/*.spec.ts'],
   fullyParallel: true,
   // Local D1 rejects concurrent writes (SQLITE_BUSY) while several tests seed
   // users through wrangler; one worker keeps the suite deterministic.
@@ -27,7 +28,9 @@ export default defineConfig({
           url: `http://localhost:${APP_PORT}/api/v1/health`,
           cwd: '..',
           env: { BOOTSTRAP_ADMIN_EMAIL: 'e2e-admin@example.com' },
-          reuseExistingServer: !process.env.CI,
+          // A stale dev server can be alive but unresponsive; fail fast instead
+          // of reusing it and hanging every request.
+          reuseExistingServer: false,
           timeout: 240_000,
         },
       ],

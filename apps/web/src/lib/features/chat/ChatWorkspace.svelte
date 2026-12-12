@@ -149,7 +149,7 @@
         </Button>
       </div>
     {:else if channels.loading && channels.items.length === 0}
-      <div aria-busy="true" aria-label="Loading channels" class="space-y-2">
+      <div role="status" aria-busy="true" aria-label="Loading channels" class="space-y-2">
         <Skeleton class="h-10 w-full" />
         <Skeleton class="h-10 w-5/6" />
         <Skeleton class="h-10 w-4/6" />
@@ -178,7 +178,12 @@
           {readOnlyReason}
         />
       {:else if selectedId && (channels.loading || resolving)}
-        <div aria-busy="true" aria-label="Loading conversation" class="h-full space-y-3">
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label="Loading conversation"
+          class="h-full space-y-3"
+        >
           <Skeleton class="h-14 w-full" />
           <Skeleton class="h-24 w-full" />
           <Skeleton class="h-24 w-full" />

@@ -163,7 +163,7 @@
     <p role="alert" class="text-sm text-danger">{error}</p>
     <Button variant="secondary" onclick={() => void load()}>Try again</Button>
   {:else if loading}
-    <div aria-busy="true" aria-label="Loading my todos" class="space-y-3">
+    <div role="status" aria-busy="true" aria-label="Loading my todos" class="space-y-3">
       <Skeleton class="h-24 w-full" />
       <Skeleton class="h-24 w-full" />
     </div>

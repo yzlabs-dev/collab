@@ -230,7 +230,7 @@
   {/if}
 
   {#if thread.loading && !thread.loaded}
-    <div aria-busy="true" aria-label="Loading messages" class="flex-1 space-y-3 p-3">
+    <div role="status" aria-busy="true" aria-label="Loading messages" class="flex-1 space-y-3 p-3">
       <div class="h-12 w-2/3 animate-pulse rounded-md bg-surface-raised"></div>
       <div class="h-12 w-1/2 animate-pulse rounded-md bg-surface-raised"></div>
       <div class="h-12 w-3/5 animate-pulse rounded-md bg-surface-raised"></div>

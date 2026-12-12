@@ -266,7 +266,7 @@
   </a>
 
   {#if loading}
-    <div aria-busy="true" aria-label="Loading note" class="space-y-3">
+    <div role="status" aria-busy="true" aria-label="Loading note" class="space-y-3">
       <Skeleton class="h-8 w-2/3" />
       <Skeleton class="h-40 w-full" />
     </div>
@@ -367,7 +367,7 @@
         <Button variant="secondary" onclick={() => void loadEditor()}>Try again</Button>
       </div>
     {:else}
-      <div aria-busy="true" aria-label="Loading editor" class="space-y-2">
+      <div role="status" aria-busy="true" aria-label="Loading editor" class="space-y-2">
         <Skeleton class="h-12 w-full" />
         <Skeleton class="h-40 w-full" />
       </div>

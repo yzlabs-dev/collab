@@ -230,7 +230,7 @@
     <p class="sr-only" role="status" aria-live="polite">{liveMessage}</p>
 
     {#if loading}
-      <div aria-busy="true" aria-label="Loading task" class="space-y-3">
+      <div role="status" aria-busy="true" aria-label="Loading task" class="space-y-3">
         <Skeleton class="h-8 w-3/4" />
         <Skeleton class="h-24 w-full" />
       </div>

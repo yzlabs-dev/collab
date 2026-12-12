@@ -225,7 +225,7 @@
   </form>
 
   {#if loading}
-    <div aria-busy="true" aria-label="Loading invites" class="space-y-2">
+    <div role="status" aria-busy="true" aria-label="Loading invites" class="space-y-2">
       <Skeleton class="h-10 w-full" />
       <Skeleton class="h-10 w-full" />
     </div>

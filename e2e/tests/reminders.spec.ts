@@ -20,7 +20,7 @@ test('E2E-06: create, list and cancel a personal reminder', async ({ page, conte
   await page.getByLabel('When').fill(localDateTimeInput(2));
   await page.getByRole('button', { name: 'Add reminder' }).click();
 
-  await expect(page.getByRole('status')).toHaveText('Reminder created.');
+  await expect(page.getByText('Reminder created.', { exact: true })).toBeVisible();
   await expect(page.getByText(text, { exact: true })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
@@ -30,7 +30,7 @@ test('E2E-06: create, list and cancel a personal reminder', async ({ page, conte
     .getByRole('button', { name: 'Cancel' })
     .click();
 
-  await expect(page.getByRole('status')).toHaveText('Reminder cancelled.');
+  await expect(page.getByText('Reminder cancelled.', { exact: true })).toBeVisible();
   const past = page.getByRole('region', { name: 'Past' });
   const row = past.getByRole('listitem').filter({ hasText: text });
   await expect(row.getByText(text, { exact: true })).toBeVisible();

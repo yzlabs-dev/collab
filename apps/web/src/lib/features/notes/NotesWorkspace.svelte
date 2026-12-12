@@ -424,7 +424,12 @@
   {/if}
 
   {#if loading}
-    <div aria-busy="true" aria-label="Loading notes" class="grid gap-4 md:grid-cols-[16rem_1fr]">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading notes"
+      class="grid gap-4 md:grid-cols-[16rem_1fr]"
+    >
       <div class="space-y-2">
         <Skeleton class="h-8 w-full" />
         <Skeleton class="h-8 w-4/5" />

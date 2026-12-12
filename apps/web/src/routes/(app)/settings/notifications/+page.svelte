@@ -244,7 +244,12 @@
 {/if}
 
 {#if loading}
-  <div aria-busy="true" aria-label="Loading notification settings" class="mt-6 space-y-3">
+  <div
+    role="status"
+    aria-busy="true"
+    aria-label="Loading notification settings"
+    class="mt-6 space-y-3"
+  >
     <Skeleton class="h-40 w-full" />
     <Skeleton class="h-32 w-full" />
   </div>

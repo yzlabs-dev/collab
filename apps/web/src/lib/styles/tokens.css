@@ -20,8 +20,8 @@
   --bg: #0b0f14;
   --surface: #11161d;
   --surface-raised: #18202a;
-  --border: #2a3441;
-  --border-strong: #46556a;
+  --border: #5a6b80;
+  --border-strong: #78899e;
 
   --text: #e6edf3;
   --text-muted: #9aa7b4;
@@ -71,8 +71,8 @@
   --bg: #ffffff;
   --surface: #f6f8fa;
   --surface-raised: #ffffff;
-  --border: #d0d7de;
-  --border-strong: #6e7781;
+  --border: #7d8792;
+  --border-strong: #59636e;
 
   --text: #1f2328;
   --text-muted: #59636e;

@@ -203,7 +203,12 @@
   </div>
 
   {#if loading}
-    <div aria-busy="true" aria-label="Loading projects" class="grid gap-4 sm:grid-cols-2">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading projects"
+      class="grid gap-4 sm:grid-cols-2"
+    >
       <Skeleton class="h-44 w-full" />
       <Skeleton class="h-44 w-full" />
     </div>

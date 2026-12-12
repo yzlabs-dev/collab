@@ -110,7 +110,7 @@
 
 <div class="mt-6">
   {#if sessions === null}
-    <div class="space-y-2" aria-busy="true" aria-label="Loading devices">
+    <div class="space-y-2" role="status" aria-busy="true" aria-label="Loading devices">
       <Skeleton class="h-16 w-full" />
       <Skeleton class="h-16 w-full" />
     </div>

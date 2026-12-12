@@ -128,7 +128,7 @@
   </a>
 
   {#if loading}
-    <div aria-busy="true" aria-label="Loading task" class="space-y-3">
+    <div role="status" aria-busy="true" aria-label="Loading task" class="space-y-3">
       <Skeleton class="h-8 w-2/3" />
       <Skeleton class="h-32 w-full" />
     </div>

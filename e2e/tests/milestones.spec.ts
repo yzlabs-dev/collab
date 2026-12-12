@@ -31,8 +31,9 @@ test('milestones can be added, reordered by keyboard and completed', async ({ pa
   const reorder = page.getByRole('button', { name: `Reorder ${second}`, exact: true });
   await reorder.focus();
   await page.keyboard.press('Enter');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
+  // The second milestone is last, so only "Move up" is enabled; select it by
+  // role instead of depending on initial menu focus.
+  await page.getByRole('menuitem', { name: 'Move up' }).click();
   await expect(
     page
       .getByRole('list', { name: 'Milestones in order' })

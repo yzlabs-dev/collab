@@ -289,7 +289,7 @@
   </p>
 
   {#if loading && events.length === 0 && overlays.length === 0}
-    <div aria-busy="true" aria-label="Loading calendar" class="space-y-2">
+    <div role="status" aria-busy="true" aria-label="Loading calendar" class="space-y-2">
       <Skeleton class="h-24 w-full" />
       <Skeleton class="h-64 w-full" />
     </div>

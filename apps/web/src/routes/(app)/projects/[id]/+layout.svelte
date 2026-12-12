@@ -82,7 +82,7 @@
 </svelte:head>
 
 {#if loading}
-  <div aria-busy="true" aria-label="Loading project" class="space-y-4">
+  <div role="status" aria-busy="true" aria-label="Loading project" class="space-y-4">
     <Skeleton class="h-8 w-64" />
     <Skeleton class="h-5 w-full max-w-md" />
     <Skeleton class="h-24 w-full" />

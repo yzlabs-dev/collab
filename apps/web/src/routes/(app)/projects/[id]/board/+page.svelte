@@ -455,7 +455,12 @@
   </section>
 
   {#if loading && !loadedOnce}
-    <div aria-busy="true" aria-label="Loading tasks" class="grid gap-3 lg:grid-cols-4">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading tasks"
+      class="grid gap-3 lg:grid-cols-4"
+    >
       <Skeleton class="h-64 w-full" />
       <Skeleton class="h-64 w-full" />
       <Skeleton class="h-64 w-full" />

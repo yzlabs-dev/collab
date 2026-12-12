@@ -118,7 +118,7 @@
 
 <div class="mt-6">
   {#if notifications.loading && !notifications.loaded}
-    <div aria-busy="true" aria-label="Loading notifications" class="space-y-2">
+    <div role="status" aria-busy="true" aria-label="Loading notifications" class="space-y-2">
       <Skeleton class="h-20 w-full" />
       <Skeleton class="h-20 w-full" />
       <Skeleton class="h-20 w-full" />

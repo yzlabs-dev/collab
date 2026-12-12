@@ -40,6 +40,24 @@
     outline-offset: 2px;
   }
 
+  /* Design doc §3: 44x44 px minimum touch targets. Coarse pointers only, so
+     dense desktop toolbars are not stretched. */
+  @media (pointer: coarse) {
+    button,
+    [role='button'] {
+      /* Utilities such as min-h-8 are class-specificity; this is the mobile floor. */
+      min-width: 2.75rem !important;
+      min-height: 2.75rem !important;
+    }
+  }
+
+  /* Forced colors: let the OS palette win, but keep a visible focus indicator. */
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline: 2px solid Highlight;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,

@@ -82,7 +82,7 @@
   </header>
 
   {#if loading}
-    <div aria-busy="true" aria-label="Loading home" class="space-y-3">
+    <div role="status" aria-busy="true" aria-label="Loading home" class="space-y-3">
       <Skeleton class="h-32 w-full" />
       <Skeleton class="h-40 w-full" />
     </div>

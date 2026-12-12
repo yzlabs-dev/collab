@@ -129,7 +129,7 @@
 </script>
 
 {#if loading}
-  <div aria-busy="true" aria-label="Loading overview" class="space-y-4">
+  <div role="status" aria-busy="true" aria-label="Loading overview" class="space-y-4">
     <Skeleton class="h-32 w-full" />
     <Skeleton class="h-40 w-full" />
   </div>

@@ -313,7 +313,7 @@
   </div>
 
   {#if loading}
-    <div aria-busy="true" aria-label="Loading milestones" class="space-y-3">
+    <div role="status" aria-busy="true" aria-label="Loading milestones" class="space-y-3">
       <Skeleton class="h-24 w-full" />
       <Skeleton class="h-24 w-full" />
     </div>
