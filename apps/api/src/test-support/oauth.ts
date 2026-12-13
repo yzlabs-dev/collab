@@ -104,7 +104,7 @@ async function signIdToken(
   return `${signingInput}.${base64UrlEncodeBytes(new Uint8Array(signature))}`;
 }
 
-function readIdentity(cookieValue: string | undefined): StubIdentity {
+function readIdentity(cookieValue: string | undefined): StubIdentity | undefined {
   if (cookieValue) {
     try {
       const parsed = JSON.parse(
@@ -121,7 +121,20 @@ function readIdentity(cookieValue: string | undefined): StubIdentity {
       // Fall through to the default identity.
     }
   }
-  return { sub: 'stub-default', email: 'dev-user@example.com', name: 'Dev User' };
+  return undefined;
+}
+
+/**
+ * Without an E2E identity cookie the stub signs in as the locally bootstrapped
+ * admin, so a browser and `pnpm local` agree on the account that already
+ * exists. A hard-coded address would answer `no_access` on every first sign-in.
+ */
+function defaultIdentity(env: Env): StubIdentity {
+  const email = env.BOOTSTRAP_ADMIN_EMAIL?.trim();
+  if (!email) {
+    return { sub: 'stub-default', email: 'dev-user@example.com', name: 'Dev User' };
+  }
+  return { sub: `stub-${email}`, email, name: email.split('@')[0]! };
 }
 
 /** The stub's routes. Mount with `app.route('/__test/oauth', oauthStubApp())`. */
@@ -148,7 +161,7 @@ export function oauthStubApp(): Hono<AppEnv> {
       return c.json({ error: 'invalid_request' }, 400);
     }
 
-    const identity = readIdentity(getCookie(c, OAUTH_IDENTITY_COOKIE));
+    const identity = readIdentity(getCookie(c, OAUTH_IDENTITY_COOKIE)) ?? defaultIdentity(c.env);
     const code = randomToken(24);
     const record: StoredCode = {
       sub: identity.sub,

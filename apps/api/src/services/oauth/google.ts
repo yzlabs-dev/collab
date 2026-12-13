@@ -12,7 +12,7 @@ import {
   type InviteRow,
   type UserRow,
 } from '../../db/schema';
-import { WORKSPACE_GENERAL_NAME } from '../bootstrap';
+import { ensureBootstrap, WORKSPACE_GENERAL_NAME } from '../bootstrap';
 import { inviteStatus } from '../invites';
 import {
   base64UrlDecodeBytes,
@@ -418,6 +418,9 @@ export async function completeGoogleSignIn(
     return fail('oauth_failed');
   }
   const db = createDb(env.DB);
+  // A fresh deployment has no users yet; seed the configured admin and
+  // #general before deciding the account has no access.
+  await ensureBootstrap(env);
   const redirectTo = payload.next ?? '/';
 
   if (payload.inviteTokenHash || payload.inviteToken) {
