@@ -88,7 +88,10 @@ jobs:
           # Non-interactive: wrangler skips the confirmation prompt in CI.
           # Migrations are forward-only; a failing migration is rolled back by
           # D1 and this step fails, so the deploy below never runs.
-          pnpm --filter @collab/api exec wrangler d1 migrations apply collab --remote
+          # `--env production` selects the production D1 binding. Without it,
+          # wrangler resolves the top-level local binding (zero database id) and
+          # fails with "The database 00000000-... could not be found".
+          pnpm --filter @collab/api exec wrangler d1 migrations apply DB --remote --env production
 
       - name: Deploy Worker
         id: deploy
@@ -150,9 +153,9 @@ jobs:
             echo ''
             echo '   ```sh'
             echo '   cd apps/api'
-            echo '   pnpm exec wrangler d1 info collab'
-            echo '   pnpm exec wrangler d1 time-travel info collab'
-            echo '   # pnpm exec wrangler d1 time-travel restore collab --timestamp=<UNIX_SECONDS>'
+            echo '   pnpm exec wrangler d1 info collab --env production'
+            echo '   pnpm exec wrangler d1 time-travel info collab --env production'
+            echo '   # pnpm exec wrangler d1 time-travel restore collab --env production --timestamp=<UNIX_SECONDS>'
             echo '   ```'
             echo ''
             echo 'Time Travel keeps 30 days on Workers Paid (7 days on Free). A restore is destructive and overwrites the database in place: writes after the restore point are lost, in-flight queries are cancelled, and there is a limit of 10 restores per 10 minutes per database. See `docs/RUNBOOK.md` section 8.'

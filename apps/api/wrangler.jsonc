@@ -141,12 +141,11 @@
         // Required. Without it the OpenAPI document is public and the test
         // OAuth overrides are honoured (docs/RUNBOOK.md §6).
         "ENVIRONMENT": "production",
-        "BOOTSTRAP_ADMIN_EMAIL": "REPLACE_WITH_ADMIN_GOOGLE_EMAIL",
-        "GOOGLE_CLIENT_ID": "REPLACE_WITH_GOOGLE_CLIENT_ID",
+        "BOOTSTRAP_ADMIN_EMAIL": "aadhii.yz@gmail.com",
         "EMAIL_FROM": "notifications@yzlabs.dev",
-        "EMAIL_REPLY_TO": "REPLACE_WITH_ADMIN_EMAIL",
-        "VAPID_PUBLIC_KEY": "REPLACE_WITH_VAPID_PUBLIC_KEY",
-        "VAPID_SUBJECT": "mailto:REPLACE_WITH_ADMIN_EMAIL",
+        "EMAIL_REPLY_TO": "aadhii.yz@gmail.com",
+        "VAPID_PUBLIC_KEY": "BMX4z_1lO3VwzvLvdQmvzNv-MSOp0B8tjjRe3eK6b4Y8YJFRxaS6mhH2W5l53ucAkb2edd4L81o_GxMgWoYNihI",
+        "VAPID_SUBJECT": "mailto:aadhii.yz@gmail.com",
         "ESCALATION_DELAY_MINUTES": "10",
       },
       // A Custom Domain attaches `collab.yzlabs.dev` and its certificate. Only
@@ -156,12 +155,12 @@
         {
           "binding": "DB",
           "database_name": "collab",
-          "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+          "database_id": "fd78b194-8142-4f6d-9b6b-b8de79bc4884",
           "migrations_dir": "drizzle",
         },
       ],
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "collab-files" }],
-      "kv_namespaces": [{ "binding": "KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }],
+      "kv_namespaces": [{ "binding": "KV", "id": "02600302387c4cc8897f3769814753d5" }],
       "queues": {
         "producers": [
           { "binding": "Q_EVENTS", "queue": "collab-events" },
