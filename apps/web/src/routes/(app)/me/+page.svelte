@@ -117,6 +117,22 @@
         <p class="mt-1 text-3xl font-semibold">View</p>
         <p class="mt-1 text-xs text-text-muted">scheduled and past</p>
       </a>
+      <a
+        href={resolve('/(app)/me/notes')}
+        class="rounded-lg border border-border bg-surface p-4 hover:border-accent"
+      >
+        <p class="text-sm text-text-muted">Notes</p>
+        <p class="mt-1 text-3xl font-semibold">Write</p>
+        <p class="mt-1 text-xs text-text-muted">private to you</p>
+      </a>
+      <a
+        href={resolve('/(app)/me/documents')}
+        class="rounded-lg border border-border bg-surface p-4 hover:border-accent"
+      >
+        <p class="text-sm text-text-muted">Documents</p>
+        <p class="mt-1 text-3xl font-semibold">Upload</p>
+        <p class="mt-1 text-xs text-text-muted">private files, 25 MB max</p>
+      </a>
     </div>
 
     <section

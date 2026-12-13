@@ -33,9 +33,24 @@ Local equivalents of every CI job (see `.github/workflows/ci.yml`):
 | Build and bundle guard | `pnpm build && pnpm check:bundle` |
 | E2E smoke | `pnpm e2e` (first run: `pnpm --filter @collab/e2e exec playwright install --with-deps chromium`) |
 
-`pnpm dev` builds the SPA, then serves it (with SPA fallback) and `/api/*` from one Worker at `http://localhost:8787`; Vite also runs on 5173 with an `/api` proxy for fast HMR. `pnpm e2e` uses `pnpm dev`, so Playwright exercises the same-origin Worker setup.
+Run everything locally:
 
-First admin: set `BOOTSTRAP_ADMIN_EMAIL` (environment or `apps/api/.dev.vars`) and run `pnpm bootstrap:local`. The first request that needs auth also seeds the admin and workspace `#general` if the database still has no users.
+```bash
+pnpm setup:local   # install dependencies + apply migrations to the local D1
+pnpm local         # migrate (idempotent) + build + start Worker and Vite
+```
+
+Open `http://localhost:8787`. Local values live in `apps/api/wrangler.jsonc` under the top-level `vars` block — no `.dev.vars` is required: the bootstrap admin is `admin@example.com`, rate limits are bypassed, and sign-in goes through the in-Worker Google stub, so no Google credentials are needed. Vite also runs on 5173 with an `/api` proxy for fast HMR; use 8787 when you want the real single-Worker routing.
+
+Reset local data (users, sessions, uploads, Durable Object state):
+
+```bash
+rm -rf apps/api/.wrangler/state && pnpm db:migrate:local
+```
+
+`pnpm dev` is the underlying command; `pnpm e2e` uses it too, so Playwright exercises the same-origin Worker setup. `apps/api/.dev.vars` (git-ignored) applies when you want to override a local value, e.g. a real address for `BOOTSTRAP_ADMIN_EMAIL`.
+
+First admin: the first request that needs auth seeds `BOOTSTRAP_ADMIN_EMAIL` and the workspace `#general` if the database still has no users. `pnpm bootstrap:local` does the same ahead of time.
 
 Security headers on API responses come from Worker middleware; static asset responses are served before the Worker (`run_worker_first` is limited to `/api/*`) and get headers from a generated `apps/web/build/_headers`. The build hashes the inline theme and SvelteKit bootstrap scripts, so `script-src` needs no `'unsafe-inline'`; set `APP_ORIGIN` before the web build to point `connect-src` at a non-production host. Rate limits use fixed-window KV counters because the Workers rate-limiting binding only supports 10/60-second periods while admin invites and uploads need hour buckets; counts are approximate under bursts and documented in `apps/api/src/middleware/rateLimit.ts`.
 
