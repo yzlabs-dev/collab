@@ -9,7 +9,7 @@
     "generate:icons": "tsx scripts/generate-icons.ts",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "test": "vitest run",
+    "test": "svelte-kit sync && vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
