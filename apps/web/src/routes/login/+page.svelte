@@ -32,12 +32,7 @@
     aria-labelledby="login-heading"
     class="w-full max-w-md rounded-lg border border-border bg-surface p-6"
   >
-    <span
-      class="mb-4 grid size-10 place-items-center rounded-md bg-accent text-lg font-semibold text-accent-text"
-      aria-hidden="true"
-    >
-      c
-    </span>
+    <img src="/favicon.svg" alt="" width="40" height="40" class="mb-4 size-10" />
     <h1 id="login-heading" class="text-2xl font-semibold">Sign in to collab</h1>
     <p class="mt-2 text-sm text-text-muted">
       collab is invite-only. Use the Google account your invite was sent to.

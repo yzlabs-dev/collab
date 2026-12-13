@@ -103,12 +103,7 @@
 <div class="grid min-h-dvh grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)]">
   <aside class="hidden border-r border-border bg-surface lg:flex lg:flex-col">
     <a href={resolve('/')} class="flex h-14 items-center gap-2 px-4 text-lg font-semibold">
-      <span
-        class="grid size-7 place-items-center rounded-md bg-accent text-sm text-accent-text"
-        aria-hidden="true"
-      >
-        c
-      </span>
+      <img src="/favicon.svg" alt="" width="28" height="28" class="size-7" />
       collab
     </a>
     <nav aria-label="Primary" class="flex flex-col gap-1 p-2">
