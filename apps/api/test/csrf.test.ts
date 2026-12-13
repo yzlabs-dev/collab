@@ -70,6 +70,30 @@ describe('CSRF middleware', () => {
     expect(response.status).toBe(200);
   });
 
+  it('accepts an Origin matching the host the request arrived on', async () => {
+    const response = await app.request(
+      'http://localhost:5173/api/mutate',
+      {
+        method: 'POST',
+        headers: { 'x-requested-with': 'collab', origin: 'http://localhost:5173' },
+      },
+      bindings,
+    );
+    expect(response.status).toBe(200);
+  });
+
+  it('still rejects a foreign Origin on a proxied host', async () => {
+    const response = await app.request(
+      'http://localhost:5173/api/mutate',
+      {
+        method: 'POST',
+        headers: { 'x-requested-with': 'collab', origin: 'https://evil.example' },
+      },
+      bindings,
+    );
+    expect(response.status).toBe(403);
+  });
+
   it('falls back to a same-origin Referer only when Origin is absent', async () => {
     const accepted = await app.request(
       `${origin}/api/mutate`,

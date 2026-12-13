@@ -38,6 +38,12 @@ describe('note Markdown serializer', () => {
     ['headings', '# Heading one\n\n## Heading two\n\n### Heading three'],
     ['emphasis', 'Some **bold**, *italic*, ~~strike~~ and `inline code`.'],
     ['bullet list', '- one\n- two\n  - nested'],
+    // Regression: a mark that ends a prefixed block used to lose its opening
+    // delimiter (and sibling text) in the tiptap-markdown serializer.
+    ['emphasised bullet', '- **bold list item**'],
+    ['trailing emphasis after text', '- take **notes** before lunch'],
+    ['emphasised blockquote', '> **quoted**'],
+    ['emphasised heading', '## **loud**'],
     ['ordered list', '1. first\n2. second'],
     ['checklist', '- [ ] unchecked\n- [x] checked'],
     ['quote', '> quoted text'],

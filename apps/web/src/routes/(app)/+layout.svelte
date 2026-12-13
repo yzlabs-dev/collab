@@ -101,7 +101,9 @@
 </script>
 
 <div class="grid min-h-dvh grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)]">
-  <aside class="hidden border-r border-border bg-surface lg:flex lg:flex-col">
+  <aside
+    class="hidden border-r border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:self-start lg:overflow-y-auto"
+  >
     <a href={resolve('/')} class="flex h-14 items-center gap-2 px-4 text-lg font-semibold">
       <img src="/favicon.svg" alt="" width="28" height="28" class="size-7" />
       collab
@@ -173,7 +175,13 @@
     <header
       class="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-bg px-4"
     >
-      <a href={resolve('/')} class="text-lg font-semibold lg:hidden">collab</a>
+      <a
+        href={resolve('/')}
+        class="flex shrink-0 items-center gap-2 text-lg font-semibold lg:hidden"
+      >
+        <img src="/favicon.svg" alt="" width="28" height="28" class="size-7" />
+        collab
+      </a>
 
       <SearchBox class="ml-auto w-full max-w-48 sm:max-w-xs" />
 

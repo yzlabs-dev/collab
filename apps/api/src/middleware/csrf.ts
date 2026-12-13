@@ -39,9 +39,23 @@ export const csrf = (): MiddlewareHandler<AppEnv> => async (c, next) => {
     throw new AppError('forbidden');
   }
 
-  const appOrigin = new URL(c.var.config.APP_ORIGIN).origin;
   const source = c.req.header('origin') ?? c.req.header('referer');
-  if (!source || originOf(source) !== appOrigin) {
+  const sourceOrigin = source ? originOf(source) : null;
+  if (!sourceOrigin) {
+    throw new AppError('forbidden');
+  }
+
+  // Accept the configured public origin, or the origin the request actually
+  // arrived on. The latter keeps the check honest behind a local dev proxy and
+  // a custom domain, where `APP_ORIGIN` and the served host can differ; the
+  // browser sets `Host` from the URL the user navigated to, so it cannot be
+  // forged cross-site.
+  const allowed = new Set<string>([new URL(c.var.config.APP_ORIGIN).origin]);
+  const requestUrl = new URL(c.req.url);
+  if (requestUrl.host && requestUrl.protocol.startsWith('http')) {
+    allowed.add(requestUrl.origin);
+  }
+  if (!allowed.has(sourceOrigin)) {
     throw new AppError('forbidden');
   }
 
