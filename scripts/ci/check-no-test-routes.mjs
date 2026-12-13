@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const MARKER = '/__test';
 const TEXT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.html', '.css', '.json', '.map', '.txt']);
@@ -46,27 +47,34 @@ export async function findForbiddenRoutes(root, marker = MARKER) {
   return hits;
 }
 
-const roots = process.argv.slice(2);
-if (roots.length === 0) {
-  // Only shipped artifacts. `apps/api/dist` is the `tsc -b` typecheck output and
-  // is not deployed; the Worker artifact is `.wrangler/bundle`, built by
-  // `check:bundle` with `--env production`.
-  roots.push('apps/web/build', 'apps/api/.wrangler/bundle');
-}
+// Importing this module (the unit test does) must not scan the repo, so the CLI
+// body only runs when the file is executed directly.
+const invokedDirectly =
+  process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 
-let failed = false;
-for (const root of roots) {
-  const hits = await findForbiddenRoutes(root);
-  if (hits.length > 0) {
-    failed = true;
-    console.error(`Found test-only route marker ${MARKER} in production bundle:`);
-    for (const hit of hits) {
-      console.error(`  ${hit}`);
+if (invokedDirectly) {
+  const roots = process.argv.slice(2);
+  if (roots.length === 0) {
+    // Only shipped artifacts. `apps/api/dist` is the `tsc -b` typecheck output and
+    // is not deployed; the Worker artifact is `.wrangler/bundle`, built by
+    // `check:bundle` with `--env production`.
+    roots.push('apps/web/build', 'apps/api/.wrangler/bundle');
+  }
+
+  let failed = false;
+  for (const root of roots) {
+    const hits = await findForbiddenRoutes(root);
+    if (hits.length > 0) {
+      failed = true;
+      console.error(`Found test-only route marker ${MARKER} in production bundle:`);
+      for (const hit of hits) {
+        console.error(`  ${hit}`);
+      }
     }
   }
-}
 
-if (failed) {
-  process.exit(1);
+  if (failed) {
+    process.exit(1);
+  }
+  console.log(`No ${MARKER} routes in production bundles (${roots.join(', ')}).`);
 }
-console.log(`No ${MARKER} routes in production bundles (${roots.join(', ')}).`);
