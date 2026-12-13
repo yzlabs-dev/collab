@@ -62,5 +62,14 @@
     <p class="mt-4 text-xs text-text-muted">
       No password needed. Your session stays on this device until you sign out.
     </p>
+    <p class="mt-2 text-xs text-text-muted">
+      <!--
+        Static HTML served by the assets layer, not a SvelteKit route; a full
+        reload is required or the client router would 404.
+      -->
+      <a href="/privacy" data-sveltekit-reload class="underline underline-offset-2 hover:text-text">
+        Privacy policy
+      </a>
+    </p>
   </section>
 </main>

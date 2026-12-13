@@ -172,7 +172,7 @@ for (const theme of ['dark', 'light'] as const) {
 test('axe: public routes', async ({ page }) => {
   for (const theme of ['dark', 'light'] as const) {
     await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
-    for (const route of ['/login', '/invite/not-a-real-token']) {
+    for (const route of ['/login', '/invite/not-a-real-token', '/privacy']) {
       await test.step(`${theme} ${route}`, async () => {
         await page.goto(route);
         await page.locator('main').waitFor();
