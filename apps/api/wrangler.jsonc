@@ -30,6 +30,12 @@
     "APP_NAME": "collab",
     "ENVIRONMENT": "development",
     "ESCALATION_DELAY_MINUTES": "10",
+    // Local/E2E only: a fresh local database has no users, and the first request
+    // that needs auth bootstraps this address as the admin. Without a value,
+    // bootstrap fails and every auth route answers 500 — which is what broke CI,
+    // because `.dev.vars` is gitignored and a populated laptop database masked it.
+    // Production sets its own value under `env.production.vars`.
+    "BOOTSTRAP_ADMIN_EMAIL": "admin@example.com",
     // Local dev/E2E reuse one admin; production never sets this.
     "RATE_LIMIT_BYPASS": "true",
     // Local sign-in goes through the in-Worker Google stub (`/__test/oauth`)

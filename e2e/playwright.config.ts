@@ -20,14 +20,15 @@ export default defineConfig({
   },
   // `pnpm dev` builds the SPA, then serves assets and the API from one Worker on
   // the app port (T007). The Vite dev server also starts and is unused here.
+  // Migrations run first: the seeding helpers below and the bootstrap admin both
+  // write to the local D1, which is empty on a fresh CI checkout.
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : [
         {
-          command: 'pnpm dev',
+          command: 'pnpm db:migrate:local && pnpm dev',
           url: `http://localhost:${APP_PORT}/api/v1/health`,
           cwd: '..',
-          env: { BOOTSTRAP_ADMIN_EMAIL: 'e2e-admin@example.com' },
           // A stale dev server can be alive but unresponsive; fail fast instead
           // of reusing it and hanging every request.
           reuseExistingServer: false,

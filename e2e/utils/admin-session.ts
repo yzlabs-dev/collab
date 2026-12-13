@@ -1,7 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import path from 'node:path';
 import type { BrowserContext } from '@playwright/test';
+import { executeLocalD1 } from './d1';
 
 const APP_ORIGIN = 'http://localhost:8787';
 
@@ -21,16 +20,7 @@ export async function signInAsBootstrapAdmin(context: BrowserContext): Promise<v
   const expiresAt = now + 30 * 24 * 60 * 60 * 1000;
   const sql = `INSERT OR REPLACE INTO sessions (id, user_id, token_hash, created_at, last_used_at, expires_at, revoked_at, user_agent, country) SELECT '${sessionId}', id, '${hash}', ${now}, ${now}, ${expiresAt}, NULL, 'playwright', NULL FROM users WHERE role = 'admin' AND status = 'active' ORDER BY created_at LIMIT 1`;
 
-  const repoRoot = path.resolve(process.cwd(), '..');
-  execFileSync(
-    path.join(repoRoot, 'node_modules', '.bin', 'wrangler'),
-    ['d1', 'execute', 'collab', '--local', '--command', sql],
-    {
-      cwd: path.join(repoRoot, 'apps', 'api'),
-      stdio: 'pipe',
-      timeout: 120_000,
-    },
-  );
+  executeLocalD1(sql);
 
   await context.addCookies([
     {

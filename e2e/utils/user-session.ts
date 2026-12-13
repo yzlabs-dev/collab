@@ -1,7 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import path from 'node:path';
 import type { BrowserContext } from '@playwright/test';
+import { executeLocalD1 } from './d1';
 
 export interface SeededUser {
   id: string;
@@ -32,16 +31,7 @@ export async function signInAsUser(
     `INSERT OR REPLACE INTO sessions (id, user_id, token_hash, created_at, last_used_at, expires_at, revoked_at, user_agent, country) SELECT '${sessionId}', id, '${hash}', ${now}, ${now}, ${expiresAt}, NULL, 'playwright', NULL FROM users WHERE email = '${user.email}';`,
   ].join('\n');
 
-  const repoRoot = path.resolve(process.cwd(), '..');
-  execFileSync(
-    path.join(repoRoot, 'node_modules', '.bin', 'wrangler'),
-    ['d1', 'execute', 'collab', '--local', '--command', sql],
-    {
-      cwd: path.join(repoRoot, 'apps', 'api'),
-      stdio: 'pipe',
-      timeout: 120_000,
-    },
-  );
+  executeLocalD1(sql);
 
   await context.addCookies([
     {

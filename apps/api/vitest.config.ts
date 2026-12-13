@@ -35,6 +35,11 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     setupFiles: ['./test/apply-migrations.ts'],
+    // Integration tests drive the real Worker through Miniflare and D1. A
+    // 2-core CI runner is several times slower than a laptop, and the default
+    // 5 s was timing out multi-request flows that pass locally.
+    testTimeout: 20_000,
+    hookTimeout: 30_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
