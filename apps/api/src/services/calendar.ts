@@ -1,6 +1,7 @@
 import {
   AppError,
   createIdGenerator,
+  DEFAULT_TIMEZONE,
   formatDateOnly,
   type CalendarEventDto,
   type CalendarQuery,
@@ -165,7 +166,7 @@ async function creatorTimezone(db: Database, actorId: string): Promise<string> {
     .from(users)
     .where(eq(users.id, actorId))
     .get();
-  return row?.timezone ?? 'UTC';
+  return row?.timezone ?? DEFAULT_TIMEZONE;
 }
 
 async function readableEventRow(

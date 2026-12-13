@@ -1,6 +1,6 @@
 <script lang="ts">
   import { apiFetch } from '$lib/api/request';
-  import type { MeDto, MeUserDto } from '@collab/shared';
+  import { DEFAULT_TIMEZONE, type MeDto, type MeUserDto } from '@collab/shared';
   import { normalizeApiError } from '$lib/api/errors';
   import Button from '$lib/components/ui/Button.svelte';
   import Input from '$lib/components/ui/Input.svelte';
@@ -22,7 +22,7 @@
       : fallbackZones;
 
   let name = $state(session.user?.name ?? '');
-  let timezone = $state(session.user?.timezone ?? 'UTC');
+  let timezone = $state(session.user?.timezone ?? DEFAULT_TIMEZONE);
   let theme = $state<ThemePreference>(getThemePreference());
   let saving = $state(false);
   let status = $state<string | null>(null);

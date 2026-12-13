@@ -89,3 +89,10 @@ export const CALENDAR_DEFAULT_REMINDER_OFFSETS = [15] as const;
 
 /** Largest reminder offset allowed by the schema, in minutes (one week). */
 export const CALENDAR_MAX_REMINDER_OFFSET_MINUTES = 10_080;
+
+/**
+ * Workspace default IANA timezone for new accounts and for rows that predate a
+ * deliberate choice. The team is based in India, so UTC is the wrong default:
+ * it silently shifted due dates, reminders and day boundaries by 5h30m.
+ */
+export const DEFAULT_TIMEZONE = 'Asia/Kolkata';

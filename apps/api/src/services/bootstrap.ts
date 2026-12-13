@@ -1,4 +1,4 @@
-import { Email } from '@collab/shared';
+import { DEFAULT_TIMEZONE, Email } from '@collab/shared';
 import { and, eq, isNull } from 'drizzle-orm';
 import { createIdGenerator } from '@collab/shared';
 import { createDb, type Database } from '../db/client';
@@ -64,7 +64,7 @@ async function runBootstrap(env: BootstrapEnv): Promise<void> {
       name: localPart,
       role: 'admin',
       status: 'active',
-      timezone: 'UTC',
+      timezone: DEFAULT_TIMEZONE,
       createdAt: now,
       updatedAt: now,
     })

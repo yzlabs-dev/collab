@@ -21,6 +21,9 @@ describe('ensureBootstrap', () => {
     expect(admin.name).toBe('admin');
     expect(admin.role).toBe('admin');
     expect(admin.status).toBe('active');
+    // The workspace is India-based; a UTC default shifted due dates and
+    // reminders by 5h30m for every new account.
+    expect(admin.timezone).toBe('Asia/Kolkata');
 
     const channelRows = await db.select().from(channels);
     expect(channelRows).toHaveLength(1);

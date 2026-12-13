@@ -1,4 +1,4 @@
-import { AppError, createIdGenerator } from '@collab/shared';
+import { AppError, createIdGenerator, DEFAULT_TIMEZONE } from '@collab/shared';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { AppConfig, Env } from '../../env';
@@ -332,7 +332,7 @@ function userFromClaims(claims: GoogleClaims, id: string, now: number): UserRow 
     avatarUrl: safeAvatar(claims.picture),
     role: 'member',
     status: 'active',
-    timezone: 'UTC',
+    timezone: DEFAULT_TIMEZONE,
     createdAt: now,
     updatedAt: now,
     lastLoginAt: null,

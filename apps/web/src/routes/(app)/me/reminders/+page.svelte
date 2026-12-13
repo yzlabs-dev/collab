@@ -4,7 +4,7 @@
   "Done" action that acknowledges the related notification.
 -->
 <script lang="ts">
-  import type { ReminderDto } from '@collab/shared';
+  import { DEFAULT_TIMEZONE, type ReminderDto } from '@collab/shared';
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
   import { localMinutesToUtc } from '$lib/features/calendar/time';
   import { remindersApi } from '$lib/features/reminders/api';
@@ -21,7 +21,7 @@
   let text = $state('');
   let remindAtLocal = $state('');
 
-  const timeZone = $derived(session.user?.timezone ?? 'UTC');
+  const timeZone = $derived(session.user?.timezone ?? DEFAULT_TIMEZONE);
 
   $effect(() => {
     if (!loaded) {
