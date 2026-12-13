@@ -1,9 +1,10 @@
-import { SKIP_WAITING_MESSAGE } from './sw-routing';
+import { SKIP_WAITING_MESSAGE, shouldActivateWhenHidden } from './sw-routing';
 
 /**
- * Service-worker update flow. A waiting worker is surfaced as a toast; the new
- * version activates and reloads only after the user chooses Reload. Never
- * calls skipWaiting automatically.
+ * Service-worker update flow. A waiting worker is surfaced as a toast for an
+ * immediate Reload; if the user ignores it, the worker still activates the
+ * moment the page is hidden, so a stale worker cannot keep serving `push`
+ * events indefinitely. Activation alone never reloads the page.
  */
 class UpdateStore {
   available = $state(false);
@@ -27,8 +28,31 @@ class UpdateStore {
       .catch(() => undefined);
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') void this.checkForUpdate();
+      if (document.visibilityState === 'visible') {
+        void this.checkForUpdate();
+        return;
+      }
+      this.#activateWhenHidden();
     });
+
+    if (document.visibilityState === 'hidden') this.#activateWhenHidden();
+  }
+
+  #activateWhenHidden(): void {
+    const waiting = this.#registration?.waiting;
+    if (
+      !shouldActivateWhenHidden({
+        visibility: 'hidden',
+        hasWaiting: Boolean(waiting),
+        reloading: this.reloading,
+      }) ||
+      !waiting
+    ) {
+      return;
+    }
+    // No reload: the new worker takes over `push` handling on its own, and an
+    // open editor keeps its state. The toast stays until the user reloads.
+    waiting.postMessage({ type: SKIP_WAITING_MESSAGE });
   }
 
   async checkForUpdate(): Promise<void> {

@@ -25,6 +25,22 @@ export function staleShellCaches(existing: readonly string[], current: string): 
   return existing.filter((name) => name.startsWith(SHELL_CACHE_PREFIX) && name !== current);
 }
 
+/**
+ * A waiting worker activates as soon as the page is hidden. Activation alone
+ * never reloads the page, so open editors keep their state; it only means the
+ * new worker (and therefore its `push` handler) serves from then on. Without
+ * this, a device keeps running an old worker until someone accepts the toast.
+ */
+export interface AutoActivateInput {
+  visibility: 'hidden' | 'visible';
+  hasWaiting: boolean;
+  reloading: boolean;
+}
+
+export function shouldActivateWhenHidden(input: AutoActivateInput): boolean {
+  return input.visibility === 'hidden' && input.hasWaiting && !input.reloading;
+}
+
 /** API, downloads and previews bypass the service worker cache entirely. */
 export function isNeverCachedPath(pathname: string): boolean {
   const lower = pathname.toLowerCase();

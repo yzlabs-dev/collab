@@ -51,7 +51,13 @@ describe('buildPushPayload', () => {
       id: '01J0000000000000000000000D',
       url: '/',
       type: 'test',
+      // A test the user cannot see is indistinguishable from a broken setup.
+      force: true,
     });
+  });
+
+  it('does not force real notifications past the focused-window rule', () => {
+    expect(buildPushPayload(notification).force).toBeUndefined();
   });
 
   it('never contains subscription keys or the endpoint', () => {

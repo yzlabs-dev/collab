@@ -197,7 +197,15 @@ export async function sendTestPush(
         },
         payload,
       ));
-    } catch {
+    } catch (cause) {
+      // Sanitised: the endpoint and keys must never reach the logs.
+      console.warn(
+        JSON.stringify({
+          event: 'push.test.send_failed',
+          subscriptionId: subscription.id,
+          error: cause instanceof Error ? cause.name : 'unknown',
+        }),
+      );
       continue;
     }
 

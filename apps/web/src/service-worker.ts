@@ -7,6 +7,7 @@ import {
   shellCacheName,
   staleShellCaches,
 } from '$lib/features/pwa/sw-routing';
+import { shouldShowPushBanner } from '$lib/features/pwa/push-visibility';
 
 /**
  * Push handling plus the PWA app-shell cache. The service worker never caches
@@ -21,6 +22,7 @@ interface PushPayload {
   url: string;
   tag: string;
   type: string;
+  force?: boolean;
 }
 
 interface PushEventLike extends Event {
@@ -157,6 +159,7 @@ function readPayload(event: PushEventLike): PushPayload | null {
     url: typeof payload.url === 'string' && payload.url.startsWith('/') ? payload.url : '/',
     tag: typeof payload.tag === 'string' && payload.tag.length > 0 ? payload.tag : payload.id,
     type: typeof payload.type === 'string' ? payload.type : '',
+    force: payload.force === true,
   };
 }
 
@@ -174,7 +177,7 @@ async function showPush(event: PushEventLike): Promise<void> {
   if (!payload) {
     return;
   }
-  if (await hasFocusedWindow()) {
+  if (!shouldShowPushBanner(payload, await hasFocusedWindow())) {
     return;
   }
   await sw.registration.showNotification(payload.title, {
@@ -287,8 +290,10 @@ sw.addEventListener('pushsubscriptionchange', (event) => {
 });
 
 sw.addEventListener('install', (event) => {
-  // Never skipWaiting here: the page asks the waiting worker to activate only
-  // after the user chooses Reload in the update toast.
+  // Never skipWaiting here. The page activates the waiting worker either when
+  // the user chooses Reload in the update toast or, if they ignore it, as soon
+  // as the page is hidden — otherwise a device keeps running a stale `push`
+  // handler until someone taps Reload.
   (event as ExtendableEventLike).waitUntil(precacheShell());
 });
 

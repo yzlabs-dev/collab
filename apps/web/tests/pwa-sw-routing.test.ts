@@ -3,6 +3,7 @@ import {
   classifyRequest,
   isNeverCachedPath,
   isSkipWaitingMessage,
+  shouldActivateWhenHidden,
   shellCacheName,
   staleShellCaches,
   SKIP_WAITING_MESSAGE,
@@ -57,6 +58,21 @@ describe('service worker routing', () => {
     expect(classify(`${ORIGIN}/_app/immutable/entry.js`, { method: 'HEAD' })).toBe('passthrough');
     expect(classify('https://cdn.example/_app/immutable/entry.js')).toBe('passthrough');
     expect(classify('not a url')).toBe('passthrough');
+  });
+
+  it('activates a waiting worker only while hidden and not already reloading', () => {
+    expect(
+      shouldActivateWhenHidden({ visibility: 'hidden', hasWaiting: true, reloading: false }),
+    ).toBe(true);
+    expect(
+      shouldActivateWhenHidden({ visibility: 'visible', hasWaiting: true, reloading: false }),
+    ).toBe(false);
+    expect(
+      shouldActivateWhenHidden({ visibility: 'hidden', hasWaiting: false, reloading: false }),
+    ).toBe(false);
+    expect(
+      shouldActivateWhenHidden({ visibility: 'hidden', hasWaiting: true, reloading: true }),
+    ).toBe(false);
   });
 
   it('accepts only the explicit skip-waiting message', () => {

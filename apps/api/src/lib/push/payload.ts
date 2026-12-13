@@ -9,6 +9,11 @@ export interface PushMessagePayload {
   url: string;
   tag: string;
   type: string;
+  /**
+   * Shows the banner even when a focused window is open. Only test pushes set
+   * this: a test the user cannot see is indistinguishable from a broken setup.
+   */
+  force?: boolean;
 }
 
 /** Body limit from the spec; the full message body never leaves D1. */
@@ -48,5 +53,6 @@ export function buildTestPushPayload(id: string): PushMessagePayload {
     url: '/',
     tag: `test:${id}`,
     type: 'test',
+    force: true,
   };
 }
