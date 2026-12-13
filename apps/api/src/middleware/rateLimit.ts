@@ -85,6 +85,9 @@ export function rateLimitIdentifier(preset: RateLimitPreset, c: Context<AppEnv>)
   return `ip:${c.req.header('cf-connecting-ip') ?? 'local'}`;
 }
 
+/** Set once per isolate; see the catch in `consumeRateLimit`. */
+let warnedStoreFailure = false;
+
 export interface RateLimitDecision {
   allowed: boolean;
   retryAfter: number;
@@ -106,18 +109,34 @@ export async function consumeRateLimit(
   const retryAfter = Math.max(1, Math.ceil((windowEnd - now) / 1000));
   const key = `rate-limit:${preset.name}:${identifier}:${windowStart}`;
 
-  const stored = await store.get(key);
-  const current = stored === null ? 0 : Number.parseInt(stored, 10);
-  const count = Number.isNaN(current) ? 0 : current;
+  // KV rejects a second write to one key within a second, and a page load
+  // fires several authenticated requests in parallel on the same bucket, so
+  // the client throws `KV PUT failed: 429`. Abuse mitigation must never take
+  // the app down: count what the store allows, allow the rest, and warn once
+  // per isolate so a burst cannot flood the logs.
+  try {
+    const stored = await store.get(key);
+    const current = stored === null ? 0 : Number.parseInt(stored, 10);
+    const count = Number.isNaN(current) ? 0 : current;
 
-  if (count >= preset.limit) {
-    return { allowed: false, retryAfter };
+    if (count >= preset.limit) {
+      return { allowed: false, retryAfter };
+    }
+
+    await store.put(key, String(count + 1), {
+      // KV requires expirationTtl >= 60 seconds.
+      expirationTtl: Math.max(60, retryAfter),
+    });
+  } catch (cause) {
+    if (!warnedStoreFailure) {
+      warnedStoreFailure = true;
+      // No identifier: it can be a user id.
+      console.warn('rate limit store unavailable; allowing requests', {
+        preset: preset.name,
+        reason: cause instanceof Error ? cause.message : 'unknown',
+      });
+    }
   }
-
-  await store.put(key, String(count + 1), {
-    // KV requires expirationTtl >= 60 seconds.
-    expirationTtl: Math.max(60, retryAfter),
-  });
   return { allowed: true, retryAfter };
 }
 

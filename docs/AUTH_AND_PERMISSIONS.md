@@ -239,7 +239,7 @@ Serving rules:
 
 ## 10. Rate limits and headers
 
-Rate limits (per user, or per IP when unauthenticated). Implement with a Workers rate limiting binding or KV counters. Verify what is available.
+Rate limits (per user, or per IP when unauthenticated). Implemented with KV counters: KV allows one write per second per key, so several requests fired in parallel (a page load) may not all be counted. The limiter therefore fails open when the store rejects a write; volumetric abuse is left to Cloudflare's edge. A Workers rate limiting binding is the durable fix if exact per-user counting matters.
 
 | Endpoint group | Limit |
 |---|---|

@@ -202,3 +202,45 @@ describe('route wiring', () => {
     }
   });
 });
+
+describe('store failures', () => {
+  // KV allows one write per second per key; a page load increments the same
+  // user bucket from several parallel requests, so the client throws. The
+  // limiter must not turn that into a 500.
+  it('fails open when the store rejects a write', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store: RateLimitStore = {
+      async get() {
+        return null;
+      },
+      async put() {
+        throw new Error('KV PUT failed: 429 Too Many Requests');
+      },
+    };
+    const app = harness({
+      preset: rateLimitPresets.default,
+      clock: () => 0,
+      store,
+      userHeader: true,
+    });
+
+    for (let i = 0; i < 5; i += 1) {
+      expect((await hit(app, { 'x-user': 'user-a' })).status).toBe(200);
+    }
+    vi.restoreAllMocks();
+  });
+
+  it('fails open when the store rejects a read', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store: RateLimitStore = {
+      async get() {
+        throw new Error('KV GET failed');
+      },
+      async put() {},
+    };
+    const app = harness({ preset: rateLimitPresets.auth, clock: () => 0, store });
+
+    expect((await hit(app, { 'cf-connecting-ip': '203.0.113.9' })).status).toBe(200);
+    vi.restoreAllMocks();
+  });
+});
