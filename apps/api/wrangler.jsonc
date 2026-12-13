@@ -145,7 +145,7 @@
         "GOOGLE_CLIENT_ID": "795804711541-js9k4skq3qv8t8e19jn6ebhau0mdn8h3.apps.googleusercontent.com",
         "EMAIL_FROM": "notifications@yzlabs.dev",
         "EMAIL_REPLY_TO": "aadhii.yz@gmail.com",
-        "VAPID_PUBLIC_KEY": "BMX4z_1lO3VwzvLvdQmvzNv-MSOp0B8tjjRe3eK6b4Y8YJFRxaS6mhH2W5l53ucAkb2edd4L81o_GxMgWoYNihI",
+        "VAPID_PUBLIC_KEY": "BG9WEN2Wh79taUDsEl_6wkz-y23aee77KobM-f3MtVByYBfiZF9LjbsyMbIUEKrW2QthULXoQLw_KiFEsGgjLH8",
         "VAPID_SUBJECT": "mailto:aadhii.yz@gmail.com",
         "ESCALATION_DELAY_MINUTES": "10",
       },

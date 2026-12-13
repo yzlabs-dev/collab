@@ -39,7 +39,11 @@ export class WebPushGateway implements PushGateway {
       options: { ttl: PUSH_TTL_SECONDS, urgency: 'normal' },
     };
     const request = await buildPushPayload(message, subscription, this.vapid);
-    const response = await this.fetchImpl(target.endpoint, {
+    // Call `fetch` as a bare function: Workers rejects a Web API invoked with a
+    // foreign receiver ("Illegal invocation"), and `this.fetchImpl(...)` would
+    // bind the gateway instance as `this`.
+    const fetchImpl = this.fetchImpl;
+    const response = await fetchImpl(target.endpoint, {
       method: 'POST',
       headers: request.headers,
       body: request.body,
