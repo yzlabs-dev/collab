@@ -1,5 +1,6 @@
 import type { EmailMessage, EmailProvider, SentEmail } from './types';
 import type { AppConfig, Env } from '../../env';
+import { recordEmail } from '../../test-support/record';
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 
@@ -56,9 +57,19 @@ export class FakeEmailProvider implements EmailProvider {
   }
 }
 
-/** Local fallback. Never prints bodies, so invite links are not logged. */
+/**
+ * Local fallback. Never prints bodies, so invite links are not logged.
+ *
+ * When it has KV access it also records the message under `/__test/emails`,
+ * which is how E2E reads the invite link without a mail server.
+ */
 export class ConsoleEmailProvider implements EmailProvider {
+  constructor(private readonly env?: Env) {}
+
   async send(message: EmailMessage): Promise<SentEmail> {
+    if (this.env) {
+      await recordEmail(this.env, message);
+    }
     console.log(
       JSON.stringify({
         level: 'info',
@@ -82,5 +93,5 @@ export function createEmailProvider(env: Env, config: AppConfig): EmailProvider 
   if (config.ENVIRONMENT === 'production') {
     throw new Error('RESEND_API_KEY is required to send email in production');
   }
-  return new ConsoleEmailProvider();
+  return new ConsoleEmailProvider(env);
 }

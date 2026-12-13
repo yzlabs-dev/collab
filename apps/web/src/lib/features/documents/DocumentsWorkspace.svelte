@@ -528,6 +528,7 @@
 
   {#if loading}
     <div
+      role="status"
       aria-busy="true"
       aria-label="Loading documents"
       class="grid gap-4 md:grid-cols-[16rem_1fr]"

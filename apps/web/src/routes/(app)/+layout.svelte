@@ -10,6 +10,7 @@
   import { projects } from '$lib/features/projects/store.svelte';
   import SearchBox from '$lib/features/search/SearchBox.svelte';
   import { session } from '$lib/stores/session.svelte';
+  import { ws } from '$lib/ws/client';
   import {
     Calendar,
     FolderKanban,
@@ -48,6 +49,19 @@
   ];
 
   let projectsRequested = false;
+
+  // The server closes the socket with the revocation code when a session is
+  // revoked or the user is disabled. Handle it on every app page, not only on
+  // chat surfaces, so the browser cannot stay in a signed-in shell.
+  $effect(() =>
+    ws.on('sessionRevoked', () => {
+      session.user = null;
+      // A query string cannot be expressed through `resolve()`; the path is a
+      // literal route id, so the rule has nothing to validate here.
+      // eslint-disable-next-line svelte/no-navigation-without-resolve
+      void goto(`/login?next=${encodeURIComponent(currentPath)}`);
+    }),
+  );
 
   const currentUser = $derived(session.user ?? data.user);
   const currentPath = $derived(page.url.pathname);
@@ -172,7 +186,10 @@
 
       <DropdownMenu label="Account menu" items={menuItems}>
         {#snippet trigger()}
-          <Avatar name={currentUser.name} src={currentUser.avatarUrl} />
+          <span aria-hidden="true">
+            <Avatar name={currentUser.name} src={currentUser.avatarUrl} />
+          </span>
+          <span class="sr-only">Account menu</span>
         {/snippet}
       </DropdownMenu>
     </header>

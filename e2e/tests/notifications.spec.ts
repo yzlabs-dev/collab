@@ -24,16 +24,22 @@ test('notifications arrive live in two tabs and opening one marks it read', asyn
   const recipientUser = await signInAsUser(recipientContext, recipient);
 
   const notificationsPage = await recipientContext.newPage();
+  const firstSocket = notificationsPage.waitForEvent('websocket', (socket) =>
+    socket.url().includes('/api/v1/ws'),
+  );
   await notificationsPage.goto('/notifications');
+  await firstSocket;
   const otherTab = await recipientContext.newPage();
+  const secondSocket = otherTab.waitForEvent('websocket', (socket) =>
+    socket.url().includes('/api/v1/ws'),
+  );
   await otherTab.goto('/');
+  await secondSocket;
 
   await expect(
     notificationsPage.getByRole('heading', { name: 'Notifications', level: 1 }),
   ).toBeVisible();
   await expect(otherTab.getByRole('button', { name: 'Notifications' })).toBeVisible();
-  // Give both tabs a moment to finish the WebSocket handshake before emitting.
-  await otherTab.waitForTimeout(1_000);
 
   const projectResponse = await page.request.post(`${ORIGIN}/api/v1/projects`, {
     headers: CSRF_HEADERS,

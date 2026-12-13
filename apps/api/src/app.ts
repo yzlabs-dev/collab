@@ -9,6 +9,7 @@ import { structuredLogger } from './middleware/logger';
 import { requestId } from './middleware/request-id';
 import { securityHeaders } from './middleware/security-headers';
 import { routeRegistrars } from './routes';
+import { registerTestSupportRoutes } from './test-support';
 
 const api = new OpenAPIHono<AppEnv>({
   defaultHook: (result) => {
@@ -35,6 +36,11 @@ app.use('*', bodyLimit());
 
 for (const register of routeRegistrars) {
   register(api);
+}
+
+if (__TEST_SUPPORT__) {
+  // Development/test only; the production build folds this branch away.
+  registerTestSupportRoutes(api);
 }
 
 app.route('/api/v1', api);

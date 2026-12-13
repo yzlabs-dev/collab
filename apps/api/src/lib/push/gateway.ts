@@ -4,6 +4,7 @@ import {
   type PushSubscription,
 } from '@block65/webcrypto-web-push';
 import type { Env } from '../../env';
+import { recordPush } from '../../test-support/record';
 import { readVapidConfig, type VapidConfig } from './config';
 import type { PushGateway, PushSendResult, PushSubscriptionTarget } from './types';
 
@@ -47,10 +48,30 @@ export class WebPushGateway implements PushGateway {
   }
 }
 
+/**
+ * Development stand-in when VAPID keys are absent: accepts every send and
+ * records it under `/__test/push` so local flows do not fail. Production and
+ * tests without keys keep the "push not configured" behaviour.
+ */
+export class RecordingPushGateway implements PushGateway {
+  constructor(private readonly env: Env) {}
+
+  async send(target: PushSubscriptionTarget, payload: string): Promise<PushSendResult> {
+    await recordPush(this.env, target.endpoint, payload);
+    return { status: 201 };
+  }
+}
+
 /** Creates the production gateway, or null when VAPID keys are absent. */
 export function createPushGateway(env: Env, fetchImpl?: PushFetch): PushGateway | null {
   const vapid = readVapidConfig(env);
-  return vapid ? new WebPushGateway(vapid, fetchImpl) : null;
+  if (vapid) {
+    return new WebPushGateway(vapid, fetchImpl);
+  }
+  if (env.ENVIRONMENT === 'development') {
+    return new RecordingPushGateway(env);
+  }
+  return null;
 }
 
 export interface FakePushCall {

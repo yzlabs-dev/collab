@@ -31,6 +31,11 @@ export async function findForbiddenRoutes(root, marker = MARKER) {
     if (!TEXT_EXTENSIONS.has(extension)) {
       continue;
     }
+    // Source maps embed the original sources but are not served: production
+    // does not enable `upload_source_maps`, and a map is never a route.
+    if (extension === '.map') {
+      continue;
+    }
 
     const contents = await readFile(path, 'utf8');
     if (contents.includes(marker)) {
@@ -43,7 +48,10 @@ export async function findForbiddenRoutes(root, marker = MARKER) {
 
 const roots = process.argv.slice(2);
 if (roots.length === 0) {
-  roots.push('apps/web/build', 'apps/api/dist', 'apps/api/.wrangler/bundle');
+  // Only shipped artifacts. `apps/api/dist` is the `tsc -b` typecheck output and
+  // is not deployed; the Worker artifact is `.wrangler/bundle`, built by
+  // `check:bundle` with `--env production`.
+  roots.push('apps/web/build', 'apps/api/.wrangler/bundle');
 }
 
 let failed = false;

@@ -57,5 +57,5 @@ Update your row in the same PR that completes the task. Statuses: `todo`, `in-pr
 | T067 | Activity feed | T019, T025 | done | |
 | T070 | PWA | T004, T061 | done | |
 | T071 | Accessibility audit | all UI tasks | done | |
-| T072 | E2E journeys | T071 | todo | |
+| T072 | E2E journeys | T071 | done | |
 | T073 | Production runbook | T007, T062 | done | |

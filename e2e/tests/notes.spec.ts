@@ -92,3 +92,62 @@ test('notes: folders, editor autosave and moving notes', async ({ page, context 
 
   await expectNoSeriousA11yViolations(page);
 });
+
+test('E2E-09: two sessions editing the same note surface the conflict banner', async ({
+  page,
+  context,
+  browser,
+}) => {
+  const stamp = Date.now();
+  const projectName = `E2E conflict ${stamp}`;
+  const noteTitle = `Conflict note ${stamp}`;
+  const origin = process.env.E2E_BASE_URL ?? 'http://localhost:8787';
+  const headers = { origin, 'x-requested-with': 'collab' };
+
+  await signInAsBootstrapAdmin(context);
+  const projectResponse = await context.request.post(`${origin}/api/v1/projects`, {
+    headers,
+    data: { name: projectName },
+  });
+  expect(projectResponse.status(), await projectResponse.text()).toBe(201);
+  const project = (await projectResponse.json()) as { id: string };
+
+  const noteResponse = await context.request.post(`${origin}/api/v1/notes`, {
+    headers,
+    data: { projectId: project.id, title: noteTitle, bodyMd: 'Original body.' },
+  });
+  expect(noteResponse.status(), await noteResponse.text()).toBe(201);
+  const note = (await noteResponse.json()) as { id: string };
+
+  const secondContext = await browser.newContext();
+  await signInAsBootstrapAdmin(secondContext);
+  const secondPage = await secondContext.newPage();
+  const notePath = `/projects/${project.id}/notes/${note.id}`;
+
+  await page.goto(notePath);
+  await expect(page.getByLabel('Note title')).toHaveValue(noteTitle);
+  await secondPage.goto(notePath);
+  await expect(secondPage.getByLabel('Note title')).toHaveValue(noteTitle);
+
+  // Another session (simulated through the API) moves the note past the
+  // version the open editor holds.
+  const current = await context.request.get(`${origin}/api/v1/notes/${note.id}`);
+  expect(current.status(), await current.text()).toBe(200);
+  const currentNote = (await current.json()) as { version: number };
+  const bump = await context.request.patch(`${origin}/api/v1/notes/${note.id}`, {
+    headers,
+    data: { version: currentNote.version, bodyMd: 'Concurrent edit from elsewhere.' },
+  });
+  expect(bump.status(), await bump.text()).toBe(200);
+
+  await secondPage.getByRole('textbox', { name: 'Note body' }).click();
+  await secondPage.keyboard.type(' Second session edit.');
+  const banner = secondPage
+    .getByRole('alert')
+    .filter({ hasText: 'Someone else edited this note.' });
+  await expect(banner).toBeVisible({ timeout: 15_000 });
+  await expect(banner.getByRole('button', { name: 'Overwrite' })).toBeVisible();
+  await expect(banner.getByRole('button', { name: 'Reload their version' })).toBeVisible();
+
+  await secondContext.close();
+});

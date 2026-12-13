@@ -14,6 +14,8 @@ export type CronHandler = (
   controller: ScheduledController,
   env: Env,
   ctx: ExecutionContext,
+  /** Overridable only by the dev-only `/__test/cron` trigger. */
+  now?: number,
 ) => Promise<void>;
 
 /**
@@ -22,10 +24,10 @@ export type CronHandler = (
  */
 export const cronHandlers: Record<string, CronHandler> = {
   // Critical email escalation (`docs/NOTIFICATIONS_AND_EVENTS.md` §6.3).
-  '* * * * *': async (_controller, env) => {
-    await escalateCriticalNotifications(env);
-    await dispatchEventReminders(env);
-    await dispatchDueReminders(env);
+  '* * * * *': async (_controller, env, _ctx, now) => {
+    await escalateCriticalNotifications(env, now);
+    await dispatchEventReminders(env, now);
+    await dispatchDueReminders(env, now);
     await sweepExpiredPolls(env);
   },
   '0 * * * *': async (_controller, env) => {

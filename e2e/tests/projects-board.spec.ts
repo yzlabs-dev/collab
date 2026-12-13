@@ -154,3 +154,60 @@ test('board moves with the keyboard, and private todos stay private', async ({
 
   await memberContext.close();
 });
+
+test('E2E-03: a card moves with the mouse and progress updates', async ({
+  page,
+  context,
+  browser,
+}) => {
+  const stamp = Date.now();
+  const projectName = `E2E drag ${stamp}`;
+  const taskTitle = `Drag task ${stamp}`;
+
+  const member = { email: `e2e-drag-member-${stamp}@example.com`, name: `Drag Member ${stamp}` };
+  const memberContext = await browser.newContext();
+  const memberUser = await signInAsUser(memberContext, member);
+
+  await signInAsBootstrapAdmin(context);
+  const origin = process.env.E2E_BASE_URL ?? 'http://localhost:8787';
+  const headers = { origin, 'x-requested-with': 'collab' };
+  const projectResponse = await context.request.post(`${origin}/api/v1/projects`, {
+    headers,
+    data: { name: projectName, memberIds: [memberUser.id] },
+  });
+  expect(projectResponse.status(), await projectResponse.text()).toBe(201);
+  const project = (await projectResponse.json()) as { id: string };
+
+  const milestoneResponse = await context.request.post(
+    `${origin}/api/v1/projects/${project.id}/milestones`,
+    { headers, data: { title: `Milestone ${stamp}` } },
+  );
+  expect(milestoneResponse.status(), await milestoneResponse.text()).toBe(201);
+
+  await page.goto(`/projects/${project.id}/board`);
+  await page.getByLabel('Add to To do').fill(taskTitle);
+  await page.getByRole('button', { name: 'Add task to To do' }).click();
+  const taskLink = page.getByRole('link', { name: taskTitle });
+  await expect(taskLink).toBeVisible();
+  await taskLink.click();
+
+  const sheet = page.getByRole('dialog');
+  await sheet.getByLabel('Milestone').selectOption({ label: `Milestone ${stamp}` });
+  await page.keyboard.press('Escape');
+  await page.goto(`/projects/${project.id}/board`);
+
+  const handle = page.getByLabel(`Drag ${taskTitle}`);
+  const target = page.getByRole('region', { name: /In progress/ });
+  await handle.dragTo(target);
+  await expect(target.getByRole('link', { name: taskTitle })).toBeVisible({ timeout: 20_000 });
+
+  // Completing the only task makes project progress 100% on the overview.
+  const doneColumn = page.getByRole('region', { name: /Done/ });
+  await page.getByLabel(`Drag ${taskTitle}`).dragTo(doneColumn);
+  await expect(doneColumn.getByRole('link', { name: taskTitle })).toBeVisible({ timeout: 20_000 });
+
+  await page.getByRole('link', { name: 'Overview' }).click();
+  await expect(page.getByText('100%').first()).toBeVisible({ timeout: 20_000 });
+
+  await memberContext.close();
+});

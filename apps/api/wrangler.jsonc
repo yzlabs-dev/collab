@@ -17,6 +17,12 @@
   "dev": {
     "port": 8787,
   },
+  // Dev/test-only routes (`/__test/*`) are compiled out of the production
+  // bundle. `pnpm check:bundle` builds with `--env production`, where this flag
+  // is false, and the CI guard fails if the marker survives.
+  "define": {
+    "__TEST_SUPPORT__": "true",
+  },
   // Local development uses emulated bindings. D1, R2, KV and Queues are
   // created under .wrangler/ on first run; no remote resources are required.
   "vars": {
@@ -26,6 +32,14 @@
     "ESCALATION_DELAY_MINUTES": "10",
     // Local dev/E2E reuse one admin; production never sets this.
     "RATE_LIMIT_BYPASS": "true",
+    // Local sign-in goes through the in-Worker Google stub (`/__test/oauth`)
+    // so development needs no Google credentials. These overrides are honored
+    // only when ENVIRONMENT is `development` or `test`.
+    "GOOGLE_CLIENT_ID": "e2e-client",
+    "GOOGLE_CLIENT_SECRET": "e2e-client-secret",
+    "COOKIE_SIGNING_SECRET": "local-dev-only-cookie-secret",
+    "GOOGLE_OAUTH_BASE_URL": "http://localhost:8787/api/v1/__test/oauth",
+    "GOOGLE_JWKS_URL": "http://localhost:8787/api/v1/__test/oauth/jwks",
   },
   // Static SPA built by apps/web. The Worker runs first only for /api/*; all
   // other paths are served by the assets layer with SPA fallback to index.html.
@@ -112,6 +126,9 @@
       // Production Worker name. The top-level name is local-only; this is the
       // deployed Worker that owns the custom domain and resources.
       "name": "collab-api",
+      "define": {
+        "__TEST_SUPPORT__": "false",
+      },
       "vars": {
         "APP_ORIGIN": "https://collab.yzlabs.dev",
         "APP_NAME": "collab",

@@ -162,7 +162,7 @@ for (const theme of ['dark', 'light'] as const) {
         await page.goto(route);
         await page.locator('main').waitFor();
         // WebSocket pages never become "networkidle"; give hydration/data one beat.
-        await page.waitForTimeout(250);
+        await page.waitForFunction(() => document.fonts.status === 'loaded');
         await audit(page);
       });
     }
@@ -211,7 +211,7 @@ test('keyboard: skip link reaches main content', async ({ page }) => {
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await skip.waitFor();
   await page.locator('main').waitFor();
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => document.fonts.status === 'loaded');
   await page.keyboard.press('Tab');
   await expect(skip).toBeFocused();
   await page.keyboard.press('Enter');

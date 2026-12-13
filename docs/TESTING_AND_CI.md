@@ -124,7 +124,18 @@ Notifications:
 
 Axe checks run on every top-level route inside these journeys with zero serious or critical violations.
 
-Time control for E2E: the Worker exposes **no** time-travel endpoints in production. In `test` and `development` builds only, an `X-Test-Now` header or a dev-only cron trigger route (`/__test/cron`) may be enabled via `ENVIRONMENT`. Never ship these in production builds. A CI check greps the production bundle for `/__test`.
+Time control for E2E: the Worker exposes **no** time-travel endpoints in production. In `test` and `development` builds only, a dev-only cron trigger route (`POST /api/v1/__test/cron` with `{ cron?, now? }`) and side-effect recorders are enabled. They are selected at **build time** by `define.__TEST_SUPPORT__` in `wrangler.jsonc` (false for the `production` environment), so esbuild removes the routes from the deployed bundle; `ENVIRONMENT === 'production'` is a second runtime guard. Never ship these in production builds. `pnpm check:bundle` builds the `production` environment and `scripts/ci/check-no-test-routes.mjs` fails if the marker survives.
+
+Test-only endpoints (development/test builds):
+
+| Endpoint | Purpose |
+|---|---|
+| `GET/DELETE /api/v1/__test/emails` | Recorded outbound email bodies (invite links) |
+| `GET/DELETE /api/v1/__test/push` | Recorded push attempts made through the dev gateway |
+| `POST /api/v1/__test/cron` | Run cron handlers now, optionally at a chosen `now` |
+| `GET /api/v1/__test/oauth/jwks`, `/authorize`, `POST /token` | In-Worker Google OAuth double |
+
+The OAuth double chooses the Google account from the `__test_oauth` cookie (base64url JSON `{sub,email,name}`), set by `e2e/support/api.ts`.
 
 ## 8. CI (GitHub Actions)
 

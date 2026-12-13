@@ -36,6 +36,11 @@ test('passes a clean bundle', async () => {
   assert.deepEqual(await findForbiddenRoutes(root), []);
 });
 
+test('ignores source maps', async () => {
+  const root = await fixture({ '_app/entry.js.map': '{"sources":["/__test/cron"]}' });
+  assert.deepEqual(await findForbiddenRoutes(root), []);
+});
+
 test('ignores binary files', async () => {
   const root = await fixture({ 'icon.png': Buffer.from([0x00, 0x2f, 0x5f, 0x5f, 0x74]) });
   assert.deepEqual(await findForbiddenRoutes(root), []);

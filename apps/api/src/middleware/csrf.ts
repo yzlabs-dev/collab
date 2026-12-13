@@ -23,6 +23,13 @@ function originOf(value: string): string | null {
  * to a same-origin `Referer` only when `Origin` is absent.
  */
 export const csrf = (): MiddlewareHandler<AppEnv> => async (c, next) => {
+  // Dev/test-only routes include a server-to-server OAuth token exchange that
+  // has no Origin. The whole module is compiled out of production.
+  if (__TEST_SUPPORT__ && c.req.path.includes('/__test/')) {
+    await next();
+    return;
+  }
+
   if (!MUTATING_METHODS[c.req.method]) {
     await next();
     return;
