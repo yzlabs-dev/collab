@@ -146,7 +146,7 @@
   <section class="rounded-lg border border-border bg-surface p-4" aria-labelledby="new-heading">
     <h2 id="new-heading" class="text-base font-semibold">New reminder</h2>
     <form
-      class="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"
+      class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"
       onsubmit={(event) => {
         event.preventDefault();
         void create();

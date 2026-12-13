@@ -155,7 +155,7 @@
   </section>
 
   <section aria-label="Task filters" class="rounded-lg border border-border bg-surface p-3">
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <label class="flex flex-col gap-1 text-sm">
         <span class="font-medium">Status</span>
         <select

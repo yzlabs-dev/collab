@@ -140,7 +140,7 @@
       {#if activeProjects.length === 0}
         <p class="mt-2 text-sm text-text-muted">No active projects yet.</p>
       {:else}
-        <ul class="mt-3 grid gap-3 sm:grid-cols-2">
+        <ul class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {#each activeProjects.slice(0, 6) as project (project.id)}
             <li class="rounded-md border border-border p-3">
               <a
@@ -165,7 +165,7 @@
       {/if}
     </section>
 
-    <div class="grid gap-4 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <section aria-labelledby="events-heading">
         <div class="flex items-center justify-between gap-2">
           <h2 id="events-heading" class="text-base font-semibold">Today’s events</h2>

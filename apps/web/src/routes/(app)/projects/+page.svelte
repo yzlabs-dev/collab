@@ -207,7 +207,7 @@
       role="status"
       aria-busy="true"
       aria-label="Loading projects"
-      class="grid gap-4 sm:grid-cols-2"
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2"
     >
       <Skeleton class="h-44 w-full" />
       <Skeleton class="h-44 w-full" />
@@ -230,7 +230,7 @@
       </div>
     {/if}
   {:else}
-    <ul class="grid list-none gap-4 p-0 sm:grid-cols-2">
+    <ul class="grid grid-cols-1 list-none gap-4 p-0 sm:grid-cols-2">
       {#each items as project (project.id)}
         <li class="flex flex-col rounded-lg border border-border bg-surface p-4">
           <div class="flex items-start justify-between gap-3">

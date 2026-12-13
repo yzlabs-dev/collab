@@ -317,7 +317,7 @@
 
     <Input label="Title" bind:value={title} error={fieldErrors.title} required />
 
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <div class="flex flex-col gap-1">
         <label for="event-scope" class="text-sm font-medium text-text">Scope</label>
         {#if fixedProjectId}
@@ -352,7 +352,7 @@
         <CalendarClock size={13} aria-hidden="true" />
         Times use {timezone}{timezone === viewerTimezone ? ' (your timezone)' : ''}.
       </p>
-      <div class="grid gap-3 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Input
           label="Start date"
           type="date"
@@ -389,7 +389,7 @@
         {:else if visibleMembers.length === 0}
           <p class="text-sm text-text-muted">No other project members are available.</p>
         {:else}
-          <ul class="grid gap-1 sm:grid-cols-2">
+          <ul class="grid grid-cols-1 gap-1 sm:grid-cols-2">
             {#each visibleMembers as member (member.id)}
               <li>
                 <label class="flex min-h-9 items-center gap-2 text-sm">

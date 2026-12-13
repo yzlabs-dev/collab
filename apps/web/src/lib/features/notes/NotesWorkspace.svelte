@@ -428,7 +428,7 @@
       role="status"
       aria-busy="true"
       aria-label="Loading notes"
-      class="grid gap-4 md:grid-cols-[16rem_1fr]"
+      class="grid grid-cols-1 gap-4 md:grid-cols-[16rem_minmax(0,1fr)]"
     >
       <div class="space-y-2">
         <Skeleton class="h-8 w-full" />
@@ -442,7 +442,7 @@
       </div>
     </div>
   {:else}
-    <div class="grid gap-4 md:grid-cols-[16rem_1fr]">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
       <aside class="rounded-lg border border-border bg-surface p-2" aria-label="Folders">
         <div class="mb-2 px-1 text-xs font-medium uppercase tracking-wide text-text-muted">
           Folders

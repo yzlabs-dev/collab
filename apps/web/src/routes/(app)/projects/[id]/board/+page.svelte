@@ -399,7 +399,7 @@
   </div>
 
   <section aria-label="Task filters" class="rounded-lg border border-border bg-surface p-3">
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Input label="Search tasks" type="search" bind:value={q} oninput={onSearchInput} />
       <label class="flex flex-col gap-1 text-sm">
         <span class="font-medium">Assignee</span>
@@ -459,7 +459,7 @@
       role="status"
       aria-busy="true"
       aria-label="Loading tasks"
-      class="grid gap-3 lg:grid-cols-4"
+      class="grid grid-cols-1 gap-3 lg:grid-cols-4"
     >
       <Skeleton class="h-64 w-full" />
       <Skeleton class="h-64 w-full" />

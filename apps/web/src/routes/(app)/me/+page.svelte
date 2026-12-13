@@ -80,7 +80,7 @@
     <p role="alert" class="text-sm text-danger">{error}</p>
     <Button variant="secondary" onclick={() => void load()}>Try again</Button>
   {:else}
-    <div class="grid gap-3 sm:grid-cols-3">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <a
         href={resolve('/(app)/me/tasks')}
         class="rounded-lg border border-border bg-surface p-4 hover:border-accent"

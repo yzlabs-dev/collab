@@ -141,7 +141,7 @@
 {:else if overview}
   <Toast message={toast} tone={toastTone} />
 
-  <div class="grid gap-4 lg:grid-cols-2">
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
     <section
       class="rounded-lg border border-border bg-surface p-4 lg:col-span-2"
       aria-labelledby="progress-heading"

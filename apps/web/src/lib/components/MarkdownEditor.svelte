@@ -36,7 +36,7 @@
 
 <div class={cx('flex flex-col gap-2', className)}>
   <label for={editorId} class="text-sm font-medium text-text">{label}</label>
-  <div class="grid gap-3 lg:grid-cols-2">
+  <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
     <textarea
       id={editorId}
       bind:value

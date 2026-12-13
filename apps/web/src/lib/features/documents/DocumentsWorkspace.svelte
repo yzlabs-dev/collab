@@ -531,7 +531,7 @@
       role="status"
       aria-busy="true"
       aria-label="Loading documents"
-      class="grid gap-4 md:grid-cols-[16rem_1fr]"
+      class="grid grid-cols-1 gap-4 md:grid-cols-[16rem_minmax(0,1fr)]"
     >
       <div class="space-y-2">
         <Skeleton class="h-8 w-full" />
@@ -554,7 +554,7 @@
       onuploaded={onUploaded}
     />
 
-    <div class="grid gap-4 md:grid-cols-[16rem_1fr]">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
       <aside
         class="h-fit rounded-lg border bg-surface p-2"
         class:border-accent={treeDragging}
