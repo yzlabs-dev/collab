@@ -1,5 +1,7 @@
 # Frontend Design
 
+> **Where the visual rules live.** `docs/UI_DESIGN_SYSTEM.md` is authoritative for tokens, components, spacing, banned patterns and touch-target sizes; `docs/UI_SCREENS.md` has the wireframes. This file keeps behaviour, routes, data flow and the accessibility practices that are not visual (see decisions D38–D40).
+
 Covers PWA-01…PWA-04 and the UI side of every feature. API contracts are in `API_SPEC.md`. Protocol is in `REALTIME_CHAT.md`.
 
 ## 1. Stack
@@ -53,6 +55,8 @@ All routes are client-side under SvelteKit's `src/routes`.
   /notifications
   /search                           Query ?q=
   /settings/profile
+  /settings/appearance
+  /settings/chat
   /settings/devices
   /settings/notifications
   /admin/members                    Admin only (route guard + API enforced)
@@ -64,30 +68,17 @@ Guards: the `(app)` layout calls `GET /me`. A `401` redirects to `/login?next=<p
 
 ## 3. Design tokens and theming
 
-Dark is the default (PWA-02). Tokens are CSS variables on `:root[data-theme="dark"]` and `:root[data-theme="light"]`.
+Dark is the default (PWA-02). Values, contrast pairs, accent presets and the banned-pattern list are in `docs/UI_DESIGN_SYSTEM.md` §2; `tokens.css` and `accents.css` are the only files that author colours.
 
-An inline script in `app.html` sets `data-theme` before first paint from `localStorage('theme')`, defaulting to `dark`, to avoid a flash. The theme toggle lives in settings and the user menu. Options: Dark (default), Light, System.
-
-Semantic tokens (examples; exact values are chosen by the implementing agent and must pass the contrast rules below):
-
-```
---bg, --surface, --surface-raised, --border, --border-strong
---text, --text-muted, --text-inverse
---accent, --accent-hover, --accent-text
---danger, --warning, --success, --info
---focus-ring
---radius-sm|md|lg, --space-1…--space-8, --shadow-sm|md
---font-sans (system stack), --font-mono
---priority-urgent|high|medium|low
-```
+An inline script in `app.html` sets `data-theme` and `data-accent` before first paint from `localStorage('theme')` and `localStorage('accent')` (defaults `dark`/`indigo`) to avoid a flash. Theme and accent are device-local; the picker is under Settings → Appearance, and the theme also appears in the user menu.
 
 Rules:
 
-- Contrast: text 4.5:1 minimum, large text and UI boundaries 3:1, in **both** themes.
+- Components use semantic tokens only. No literal colours outside `tokens.css`/`accents.css`; `pnpm lint:ui` enforces this.
 - Priority and status are never conveyed by color alone. Every priority has an icon and a text label.
-- Visible focus ring (2 px, offset) on every interactive element.
-- `prefers-reduced-motion`: disable non-essential animation, including drag animations beyond position changes.
-- Touch targets at least 44×44 px on mobile.
+- Visible focus ring (2 px, offset) on every interactive element, from `--focus-ring`.
+- `prefers-reduced-motion` disables non-essential animation, including drag animations beyond position changes.
+- Target sizes and the border policy follow `UI_DESIGN_SYSTEM.md` §9–§10 (32 px controls, 40 px on coarse pointers; `border-line` for dividers, `border-border` only for controls).
 - Respect `prefers-color-scheme` only when the user selects System.
 
 ## 4. App shell and layout
@@ -114,7 +105,7 @@ Desktop (≥1024 px):
 
 ## 5. Shared components (`lib/components/ui`)
 
-Button, IconButton, Input, Textarea, Select, Combobox, Checkbox, Switch, Tabs, Dialog, Sheet (drawer), Popover, DropdownMenu, Tooltip, Toast (live region), Avatar, Badge, Chip (mention chip), ProgressBar (with text value), EmptyState, Skeleton, ConfirmDialog, DatePicker (native `<input type="date">` wrapped, with a custom popover only if time allows), FileDropzone, FolderTree (ARIA tree with keyboard navigation and a "Move to…" alternative to drag), RelativeTime, PriorityLabel, StatusLabel.
+Button, IconButton, Input, Textarea, Select, Checkbox, Switch, Tabs, Dialog (bottom sheet under `lg`), Sheet, Popover, DropdownMenu, Tooltip, Toast (live region), Avatar, Badge, Kbd, Separator, SectionHeader, ListRow, Spinner, ProgressBar (with text value), EmptyState, Skeleton, FolderTree (ARIA tree with keyboard navigation and a "Move to…" alternative to drag). Feature-level components (PriorityLabel, StatusLabel, RelativeTime, FileDropzone, mention chip) live beside their feature.
 
 Conventions: components accept `class` and forward attributes. Every component has a short usage comment and a keyboard behavior note. Forms use the shared Zod schemas, show inline errors tied with `aria-describedby`, and move focus to the first invalid field on submit.
 
@@ -203,7 +194,8 @@ Global search field in the top bar (`/` focuses it). Results grouped by type wit
 
 ### 6.13 Settings and admin
 
-- Profile: name, timezone, theme.
+- Profile: name, timezone.
+- Appearance: theme tiles (Dark, Light, System) and accent presets, both saved on this device.
 - Devices: sessions list with revoke, "sign out everywhere else".
 - Admin Members: table with role, status, last login, actions (promote, demote, disable, enable) with confirmation and last-admin guard messaging.
 - Admin Invites: invite form (email), list with status, resend, revoke, last send status from `email_log`.
@@ -247,9 +239,9 @@ Target WCAG 2.2 AA. Required practices:
 - Live regions for toasts, saving status, new chat messages (polite), typing is **not** announced.
 - Form controls have labels, errors are associated and announced.
 - Drag and drop always has a non-drag alternative (§6.3). Folder trees are `role="tree"` with arrow-key navigation, and moving folders or files has a menu alternative.
-- Do not rely on color alone. Respect reduced motion and forced colors.
+- Do not rely on color alone. Respect reduced motion and forced colors (accent hue is ignored in forced colors).
 - Chat: new messages in the focused channel are announced politely, with a setting to turn that off. The message list is a `role="log"`.
-- Test with axe in Playwright and a manual keyboard and screen reader pass (`T071`).
+- Test with axe in Playwright in **both themes** (`A11Y_THEME=dark|light`) and a manual keyboard and screen reader pass (`T071`).
 
 ## 11. Testing hooks
 
@@ -268,6 +260,6 @@ apps/web/src/
     stores/     session.svelte.ts  channels.svelte.ts  messages.svelte.ts  ...
     components/ui/                  # shared primitives
     features/   auth/ projects/ tasks/ notes/ documents/ chat/ calendar/ notifications/ search/ admin/
-    styles/     tokens.css
+    styles/     tokens.css  accents.css
     utils/      dates.ts  format.ts  a11y.ts
 ```

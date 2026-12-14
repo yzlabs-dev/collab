@@ -6,10 +6,12 @@
   import type { DocumentDto } from '@collab/shared';
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import Input from '$lib/components/ui/Input.svelte';
+  import ListRow from '$lib/components/ui/ListRow.svelte';
+  import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
   import { documentsApi } from '$lib/features/documents/api';
   import { formatBytes } from '$lib/features/documents/format';
   import { projects } from '$lib/features/projects/store.svelte';
-  import { FileText } from 'lucide-svelte';
+  import { Check, FileText } from 'lucide-svelte';
 
   export interface DocumentSharePickerProps {
     open?: boolean;
@@ -121,30 +123,37 @@
     {:else}
       <div class="max-h-96 space-y-3 overflow-y-auto">
         {#each filtered as group (group.key)}
-          <section aria-labelledby={`share-${group.key}`}>
-            <h3 id={`share-${group.key}`} class="text-xs font-semibold text-text-muted uppercase">
-              {group.label}
-            </h3>
-            <ul class="mt-1 list-none space-y-1 p-0">
+          <section aria-label={group.label}>
+            <SectionHeader title={group.label} />
+            <ul class="mt-1 list-none space-y-0.5 p-0">
               {#each group.documents as document (document.id)}
                 {@const selected = isSelected(document)}
-                <li class="flex flex-wrap items-center gap-2 rounded-md border border-border p-2">
-                  <FileText size={16} aria-hidden="true" class="shrink-0 text-text-muted" />
-                  <div class="min-w-0 flex-1">
-                    <p class="truncate text-sm text-text">{document.name}</p>
-                    <p class="text-xs text-text-muted">{formatBytes(document.sizeBytes)}</p>
-                  </div>
-                  <button
-                    type="button"
-                    class="min-h-9 rounded-md border border-border px-3 text-sm text-text hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-60"
-                    disabled={selected || remaining <= 0}
-                    aria-label={selected
+                <li>
+                  <ListRow
+                    current={selected}
+                    ariaLabel={selected
                       ? `${document.name} already shared`
                       : `Share ${document.name}`}
-                    onclick={() => onselect(document)}
+                    class={remaining <= 0 && !selected ? 'cursor-not-allowed opacity-50' : ''}
+                    onclick={() => {
+                      if (selected || remaining <= 0) return;
+                      onselect(document);
+                    }}
                   >
-                    {selected ? 'Added' : 'Share'}
-                  </button>
+                    <FileText size={16} aria-hidden="true" class="shrink-0 text-text-muted" />
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate text-sm text-text">{document.name}</span>
+                      <span class="block text-xs text-text-muted">
+                        {formatBytes(document.sizeBytes)}
+                      </span>
+                    </span>
+                    {#if selected}
+                      <Check size={16} aria-hidden="true" class="shrink-0 text-accent-fg" />
+                      <span class="sr-only">Added</span>
+                    {:else}
+                      <span class="shrink-0 text-xs text-text-muted" aria-hidden="true">Add</span>
+                    {/if}
+                  </ListRow>
                 </li>
               {/each}
             </ul>

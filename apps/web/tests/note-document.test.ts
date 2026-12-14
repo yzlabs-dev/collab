@@ -105,7 +105,7 @@ describe('NoteDocument', () => {
     });
     expect(saved).not.toBeNull();
     await waitFor(() => expect(screen.getByText('Saved')).toBeInTheDocument());
-    expect(screen.getByText('Version 2')).toBeInTheDocument();
+    expect(screen.getByText('v2')).toBeInTheDocument();
   });
 
   it('shows a conflict banner with a copyable local version and reloads theirs', async () => {
@@ -154,7 +154,7 @@ describe('NoteDocument', () => {
     expect(screen.getByDisplayValue('Theirs')).toBeInTheDocument();
     expect(screen.getByLabelText('Note body')).toHaveValue('Server body');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByText('Version 5')).toBeInTheDocument();
+    expect(screen.getByText('v5')).toBeInTheDocument();
   });
 
   it('overwrites the server copy with the local version and the server version number', async () => {
@@ -227,15 +227,16 @@ describe('NoteDocument', () => {
 
     renderNote();
     await screen.findByDisplayValue('My note');
-    await fireEvent.click(screen.getByRole('button', { name: 'Make public' }));
-    const dialog = await screen.findByRole('dialog');
+    await fireEvent.click(screen.getByRole('button', { name: 'Change visibility' }));
+    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Make public…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Make this note public?' });
     expect(within(dialog).getByText(/cannot be undone/i)).toBeVisible();
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Make public' }));
 
     await waitFor(() => expect(published).toBe(true));
-    expect(screen.getByLabelText('Visibility: Public')).toBeInTheDocument();
+    expect(screen.getByText('Public')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(screen.queryByRole('button', { name: 'Make public' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Change visibility' })).not.toBeInTheDocument();
   });
 
   it('renders archived notes read-only through the sanitizing renderer', async () => {
@@ -253,7 +254,7 @@ describe('NoteDocument', () => {
     const { container } = renderNote({ readOnly: true });
     expect(await screen.findByDisplayValue('Archived note')).toHaveAttribute('readonly');
     expect(screen.queryByLabelText('Note body')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Make public' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Change visibility' })).not.toBeInTheDocument();
     expect(screen.getByText('This project is archived. The note is read-only.')).toBeVisible();
     expect(container.querySelector('script')).toBeNull();
     const bad = screen.getByText('bad');

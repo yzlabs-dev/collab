@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import { DEFAULT_TIMEZONE, type ReminderDto } from '@collab/shared';
+  import Button from '$lib/components/ui/Button.svelte';
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
   import { localMinutesToUtc } from '$lib/features/calendar/time';
   import { remindersApi } from '$lib/features/reminders/api';
@@ -143,7 +144,7 @@
     </p>
   </header>
 
-  <section class="rounded-lg border border-border bg-surface p-4" aria-labelledby="new-heading">
+  <section class="rounded-xl bg-surface p-4" aria-labelledby="new-heading">
     <h2 id="new-heading" class="text-base font-semibold">New reminder</h2>
     <form
       class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"
@@ -171,13 +172,7 @@
           bind:value={remindAtLocal}
         />
       </label>
-      <button
-        type="submit"
-        class="inline-flex min-h-9 items-center justify-center rounded-md bg-accent px-3 text-sm font-medium text-accent-text disabled:opacity-60"
-        disabled={busy}
-      >
-        Add reminder
-      </button>
+      <Button type="submit" size="sm" disabled={busy}>Add reminder</Button>
     </form>
   </section>
 
@@ -194,10 +189,7 @@
       <Skeleton class="h-24 w-full" />
     </div>
   {:else}
-    <section
-      class="rounded-lg border border-border bg-surface p-4"
-      aria-labelledby="pending-heading"
-    >
+    <section class="rounded-xl bg-surface p-4" aria-labelledby="pending-heading">
       <h2 id="pending-heading" class="text-base font-semibold">Upcoming</h2>
       {#if pending.length === 0}
         <p class="mt-2 text-sm text-text-muted">No reminders scheduled.</p>
@@ -205,7 +197,7 @@
         <ul class="mt-3 space-y-2">
           {#each pending as reminder (reminder.id)}
             <li
-              class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3"
+              class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-raised p-3"
             >
               <div class="min-w-0">
                 <p class="text-sm text-text">{reminder.text}</p>
@@ -217,7 +209,7 @@
               </div>
               <button
                 type="button"
-                class="min-h-8 rounded-md border border-border px-2 text-xs text-text-muted hover:bg-surface-raised hover:text-text"
+                class="min-h-8 rounded-md bg-surface px-2 text-xs text-text-muted hover:bg-surface-raised hover:text-text coarse:min-h-11"
                 disabled={busy}
                 onclick={() => void cancel(reminder)}
               >
@@ -229,7 +221,7 @@
       {/if}
     </section>
 
-    <section class="rounded-lg border border-border bg-surface p-4" aria-labelledby="past-heading">
+    <section class="rounded-xl bg-surface p-4" aria-labelledby="past-heading">
       <h2 id="past-heading" class="text-base font-semibold">Past</h2>
       {#if past.length === 0}
         <p class="mt-2 text-sm text-text-muted">Nothing here yet.</p>
@@ -237,7 +229,7 @@
         <ul class="mt-3 space-y-2">
           {#each past as reminder (reminder.id)}
             <li
-              class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3"
+              class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-raised p-3"
             >
               <div class="min-w-0">
                 <p class="text-sm text-text">{reminder.text}</p>
@@ -251,7 +243,7 @@
               {#if reminder.status === 'sent'}
                 <button
                   type="button"
-                  class="min-h-8 rounded-md border border-border px-2 text-xs text-text-muted hover:bg-surface-raised hover:text-text"
+                  class="min-h-8 rounded-md bg-surface px-2 text-xs text-text-muted hover:bg-surface-raised hover:text-text coarse:min-h-11"
                   disabled={busy}
                   onclick={() => void acknowledge(reminder)}
                 >

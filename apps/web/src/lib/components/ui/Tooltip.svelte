@@ -1,5 +1,6 @@
 <!--
-  Tooltip: bits-ui tooltip. Keyboard: shows on focus, Esc hides.
+  Tooltip: bits-ui tooltip. Keyboard: shows on focus, Esc hides. Hidden on
+  coarse pointers where hover does not exist.
   Usage: <Tooltip content="Search"><button>...</button></Tooltip>
 -->
 <script lang="ts">
@@ -17,7 +18,7 @@
 </script>
 
 <TooltipPrimitive.Provider>
-  <TooltipPrimitive.Root bind:open>
+  <TooltipPrimitive.Root bind:open delayDuration={400}>
     <TooltipPrimitive.Trigger>
       {#if trigger}
         {@render trigger()}
@@ -28,7 +29,7 @@
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         sideOffset={6}
-        class="z-50 rounded-md border border-border bg-surface-raised px-2 py-1 text-xs text-text shadow-sm"
+        class="z-50 rounded-md bg-surface-active px-2 py-1 text-xs text-text shadow-md coarse:hidden"
       >
         {content}
       </TooltipPrimitive.Content>

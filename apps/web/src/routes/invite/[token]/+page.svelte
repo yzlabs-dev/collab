@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Button from '$lib/components/ui/Button.svelte';
+  import GoogleMark from '$lib/components/ui/GoogleMark.svelte';
+
   interface InviteData {
     token: string;
     valid: boolean;
@@ -20,14 +23,14 @@
 </svelte:head>
 
 <main id="main-content" class="grid min-h-dvh place-items-center bg-bg px-4 py-10">
-  <section
-    aria-labelledby="invite-heading"
-    class="w-full max-w-md rounded-lg border border-border bg-surface p-6"
-  >
-    <img src="/favicon.svg" alt="" width="40" height="40" class="mb-4 size-10" />
+  <section aria-labelledby="invite-heading" class="w-full max-w-sm">
+    <div class="flex items-center gap-3">
+      <img src="/favicon.svg" alt="" width="48" height="48" class="size-12" />
+      <span class="text-lg font-semibold tracking-tight">collab</span>
+    </div>
 
     {#if data.valid}
-      <h1 id="invite-heading" class="text-2xl font-semibold">Join collab</h1>
+      <h1 id="invite-heading" class="mt-8 text-2xl font-semibold">Join collab</h1>
       <p class="mt-2 text-sm text-text-muted">
         {data.invitedByName ? `${data.invitedByName} invited you.` : 'You have been invited.'}
       </p>
@@ -41,29 +44,22 @@
         <p
           role="alert"
           aria-live="assertive"
-          class="mt-4 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm"
+          class="mt-4 rounded-md bg-danger/10 px-3 py-2 text-sm text-danger"
         >
           That Google account doesn't match this invitation.
           {#if data.maskedEmail}Use {data.maskedEmail} instead.{/if}
         </p>
       {/if}
-      <a
-        href={startHref ?? '#'}
-        class="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-accent px-4 text-sm font-medium text-accent-text hover:bg-accent-hover"
-      >
+      <Button href={startHref ?? '#'} size="lg" class="mt-8 w-full">
+        <GoogleMark />
         Continue with Google
-      </a>
+      </Button>
     {:else}
-      <h1 id="invite-heading" class="text-2xl font-semibold">Invite unavailable</h1>
+      <h1 id="invite-heading" class="mt-8 text-2xl font-semibold">Invite unavailable</h1>
       <p role="alert" aria-live="assertive" class="mt-2 text-sm text-text-muted">
         This invitation is invalid or has expired. Ask an admin for a new one.
       </p>
-      <a
-        href="/login"
-        class="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-md border border-border bg-surface px-4 text-sm font-medium text-text hover:bg-surface-raised"
-      >
-        Go to sign in
-      </a>
+      <Button href="/login" variant="secondary" class="mt-8 w-full">Go to sign in</Button>
     {/if}
   </section>
 </main>

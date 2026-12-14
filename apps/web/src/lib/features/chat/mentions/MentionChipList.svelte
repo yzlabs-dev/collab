@@ -52,7 +52,7 @@
           'inline-flex items-center gap-1 rounded-sm px-1 text-xs font-medium',
           chip.resolved?.accessible === false
             ? 'bg-surface text-text-muted italic'
-            : 'bg-surface-raised text-accent',
+            : 'bg-surface-raised text-accent-fg',
         )}
       >
         <span>{label(chip)}</span>

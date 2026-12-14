@@ -8,10 +8,12 @@
   import Button from '$lib/components/ui/Button.svelte';
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import DropdownMenu from '$lib/components/ui/DropdownMenu.svelte';
+  import IconButton from '$lib/components/ui/IconButton.svelte';
   import Input from '$lib/components/ui/Input.svelte';
+  import { shellChrome } from '$lib/features/shell/shell-chrome.svelte';
   import { channels } from '$lib/stores/channels.svelte';
   import { messages, ThreadState } from '$lib/stores/messages.svelte';
-  import { goto } from '$app/navigation';
+  import { beforeNavigate, goto } from '$app/navigation';
   import { channelDisplayName } from './format';
   import { sideChatsApi } from './sidechats/api';
   import { chatDrafts } from './drafts.svelte';
@@ -22,7 +24,8 @@
   import { chatSettings } from './settings.svelte';
   import TypingIndicator from './typing/TypingIndicator.svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { MoreHorizontal } from 'lucide-svelte';
+  import { onDestroy } from 'svelte';
+  import { Ellipsis, Hash, Search, Upload, Users } from 'lucide-svelte';
   import type { SendAttachments } from './attachments/types';
 
   export interface ConversationProps {
@@ -55,6 +58,8 @@
   let membersOpen = $state(false);
   let renameOpen = $state(false);
   let deleteOpen = $state(false);
+  let searchOpen = $state(false);
+  let searchQuery = $state('');
   let renameName = $state('');
   let mutationError = $state('');
   let mutating = $state(false);
@@ -67,7 +72,81 @@
   let dividerChannel = '';
   let dividerReadId = $state<string | null>(null);
   let dividerUnread = $state(0);
+  let draggingFiles = $state(false);
+  let composer = $state<{ addFiles(files: Iterable<File>): void } | null>(null);
+
+  function hasFiles(event: DragEvent): boolean {
+    return Boolean(event.dataTransfer?.types.includes('Files'));
+  }
+
+  function onPaneDragOver(event: DragEvent): void {
+    if (disabledReason || !hasFiles(event)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    draggingFiles = true;
+  }
+
+  function onPaneDragLeave(event: DragEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (next && (event.currentTarget as Node).contains(next)) return;
+    draggingFiles = false;
+  }
+
+  function onPaneDrop(event: DragEvent): void {
+    event.preventDefault();
+    draggingFiles = false;
+    if (disabledReason) return;
+    composer?.addFiles(event.dataTransfer?.files ?? []);
+  }
+
+  /** Keep the composer above the on-screen keyboard. */
+  function fitVisualViewport(node: HTMLElement): { destroy(): void } {
+    const viewport = window.visualViewport;
+    if (!viewport) return { destroy() {} };
+    const apply = (): void => {
+      // Only override the flex height while a software keyboard shrinks the
+      // visual viewport; otherwise h-full already fits the app shell.
+      if (viewport.height < window.innerHeight - 80) {
+        const top = node.getBoundingClientRect().top;
+        node.style.height = `${Math.max(0, viewport.height - top)}px`;
+      } else {
+        node.style.height = '';
+      }
+    };
+    apply();
+    viewport.addEventListener('resize', apply);
+    return {
+      destroy() {
+        viewport.removeEventListener('resize', apply);
+      },
+    };
+  }
   const receiptsEnabled = $derived(channel.kind === 'dm' || channel.members.length <= 10);
+
+  const searchResults = $derived.by(() => {
+    const term = searchQuery.trim().toLowerCase();
+    if (term.length < 2) return [];
+    return thread.items
+      .filter((message) => message.body.toLowerCase().includes(term))
+      .slice(-20)
+      .toReversed();
+  });
+
+  $effect(() => {
+    const actions = mobileActions;
+    shellChrome.set({ actions });
+    return () => {
+      if (shellChrome.actions === actions) shellChrome.actions = null;
+    };
+  });
+
+  beforeNavigate(() => {
+    if (shellChrome.actions) shellChrome.actions = null;
+  });
+
+  onDestroy(() => {
+    shellChrome.actions = null;
+  });
 
   $effect(() => {
     if (dividerChannel === channel.id) return;
@@ -177,44 +256,67 @@
 </script>
 
 <section
-  class="flex h-full min-h-0 flex-col rounded-lg border border-border bg-surface"
+  class="relative flex h-full min-h-0 flex-col bg-bg"
   aria-label={name}
+  use:fitVisualViewport
+  ondragover={onPaneDragOver}
+  ondragleave={onPaneDragLeave}
+  ondrop={onPaneDrop}
 >
-  <header class="flex flex-wrap items-start gap-3 border-b border-border p-3">
-    <div class="min-w-0 flex-1">
-      <div class="flex flex-wrap items-center gap-2">
-        <h1 class="truncate text-lg font-semibold text-text">
-          {channel.kind === 'dm' || channel.kind === 'side' ? '' : '#'}{name}
-        </h1>
-        {#if channel.archivedAt !== null}
-          <span class="rounded-full border border-warning px-2 py-0.5 text-xs text-warning">
-            Archived
-          </span>
-        {/if}
-      </div>
-      {#if channel.topic}
-        <p class="mt-0.5 truncate text-sm text-text-muted">{channel.topic}</p>
+  <header class="hidden h-12 shrink-0 items-center gap-2 border-b border-line px-4 lg:flex">
+    <h1 class="flex min-w-0 items-center gap-1.5 text-base font-semibold text-text">
+      {#if channel.kind === 'dm' || channel.kind === 'side'}
+        <Avatar
+          name={channel.members.find((member) => member.userId !== viewerId)?.name ?? name}
+          src={channel.members.find((member) => member.userId !== viewerId)?.avatarUrl ?? null}
+          size={20}
+        />
+      {:else}
+        <Hash size={18} aria-hidden="true" class="text-text-subtle" />
+      {/if}
+      <span class="truncate">{name}</span>
+    </h1>
+    {#if channel.archivedAt !== null}
+      <span class="rounded-full bg-warning/15 px-2 py-0.5 text-xs text-warning">Archived</span>
+    {/if}
+    {#if channel.topic}
+      <p class="min-w-0 truncate text-sm text-text-muted">{channel.topic}</p>
+    {/if}
+    <div class="ml-auto flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        onclick={() => (membersOpen = true)}
+        class="flex h-8 items-center gap-1.5 rounded-md px-1.5 text-xs text-text-muted hover:bg-surface-hover hover:text-text"
+      >
+        <span class="flex -space-x-1.5" aria-hidden="true">
+          {#each channel.members.slice(0, 3) as member (member.userId)}
+            <span class="rounded-full ring-2 ring-bg">
+              <Avatar name={member.name} src={member.avatarUrl} size={20} />
+            </span>
+          {/each}
+        </span>
+        <span aria-hidden="true">{channel.members.length}</span>
+        <span class="sr-only">
+          {channel.members.length}
+          {channel.members.length === 1 ? 'member' : 'members'}
+        </span>
+      </button>
+      <IconButton label="Search this channel" onclick={() => (searchOpen = true)}>
+        <Search size={18} aria-hidden="true" />
+      </IconButton>
+      {#if canManage}
+        <DropdownMenu
+          label="Side chat actions"
+          triggerLabel={`Actions for ${name}`}
+          items={menuItems()}
+          triggerClass="size-8 border-0 bg-transparent p-0 hover:bg-surface-hover"
+        >
+          {#snippet trigger()}
+            <Ellipsis size={18} aria-hidden="true" />
+          {/snippet}
+        </DropdownMenu>
       {/if}
     </div>
-    <button
-      type="button"
-      class="min-h-9 rounded-md border border-border px-3 text-sm text-text-muted hover:bg-surface-raised hover:text-text"
-      onclick={() => (membersOpen = true)}
-    >
-      {channel.members.length}
-      {channel.members.length === 1 ? 'member' : 'members'}
-    </button>
-    {#if canManage}
-      <DropdownMenu
-        label="Side chat actions"
-        triggerLabel={`Actions for ${name}`}
-        items={menuItems()}
-      >
-        {#snippet trigger()}
-          <MoreHorizontal size={16} aria-hidden="true" />
-        {/snippet}
-      </DropdownMenu>
-    {/if}
   </header>
 
   {#if mutationError}
@@ -247,6 +349,7 @@
       viewerLastReadId={dividerReadId}
       showReadDivider={dividerUnread > 0}
       {receiptsEnabled}
+      unreadCount={dividerUnread}
       announce={chatSettings.announceMessages}
       hasMoreBefore={thread.hasMoreBefore}
       loadingOlder={thread.loadingOlder}
@@ -254,6 +357,7 @@
       onloadolder={() => messages.loadOlder(channel.id)}
       onjumplatest={() => messages.loadLatest(channel.id)}
       onretry={(clientMsgId) => messages.retry(channel.id, clientMsgId)}
+      ondiscard={(clientMsgId) => messages.discard(channel.id, clientMsgId)}
       onreact={(messageId, emoji) =>
         messages.toggleReaction(channel.id, messageId, emoji, viewerId)}
       onedit={(messageId, body) => messages.edit(channel.id, messageId, body)}
@@ -266,12 +370,13 @@
     />
   {/if}
 
-  <div class="px-3">
+  <div class="px-4">
     <TypingIndicator channelId={channel.id} members={channel.members} {viewerId} />
   </div>
 
-  <div class="p-3">
+  <div class="px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:px-4 lg:pb-4">
     <Composer
+      bind:this={composer}
       channelId={channel.id}
       channelKind={channel.kind}
       memberCount={channel.members.length}
@@ -280,7 +385,58 @@
       placeholder={`Message ${channel.kind === 'side' ? '' : '#'}${name}`}
     />
   </div>
+
+  {#if draggingFiles}
+    <div
+      class="pointer-events-none absolute inset-0 z-30 grid place-items-center border-2 border-dashed border-accent bg-bg/80"
+      aria-hidden="true"
+    >
+      <div class="flex flex-col items-center gap-2 text-accent-fg">
+        <Upload size={28} aria-hidden="true" />
+        <p class="text-sm font-medium">Drop files to attach</p>
+      </div>
+    </div>
+  {/if}
 </section>
+
+{#snippet mobileActions()}
+  <IconButton label="Channel members" onclick={() => (membersOpen = true)}>
+    <Users size={20} aria-hidden="true" />
+  </IconButton>
+  {#if canManage}
+    <DropdownMenu
+      label="Side chat actions"
+      triggerLabel={`Actions for ${name}`}
+      items={menuItems()}
+      triggerClass="size-8 border-0 bg-transparent p-0 hover:bg-surface-hover"
+    >
+      {#snippet trigger()}
+        <Ellipsis size={18} aria-hidden="true" />
+      {/snippet}
+    </DropdownMenu>
+  {/if}
+{/snippet}
+
+<Dialog bind:open={searchOpen} title="Search this channel">
+  <Input label="Search messages" bind:value={searchQuery} placeholder="Type at least two letters" />
+  {#if searchQuery.trim().length >= 2}
+    {#if searchResults.length === 0}
+      <p class="mt-3 text-sm text-text-muted">No matching messages.</p>
+    {:else}
+      <ul class="mt-3 max-h-80 list-none space-y-1 overflow-y-auto p-0">
+        {#each searchResults as message (message.id)}
+          <li class="rounded-md px-2 py-1.5 hover:bg-surface-hover">
+            <p class="text-xs font-medium text-text">
+              {channel.members.find((member) => member.userId === message.authorId)?.name ??
+                'Unknown'}
+            </p>
+            <p class="line-clamp-2 text-sm text-text-muted">{message.body}</p>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  {/if}
+</Dialog>
 
 <Dialog
   bind:open={membersOpen}

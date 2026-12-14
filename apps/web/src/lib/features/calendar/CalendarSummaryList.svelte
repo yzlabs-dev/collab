@@ -53,7 +53,7 @@
       <li>
         <a
           href={`${calendarHref}?event=${encodeURIComponent(event.id)}`}
-          class="flex min-h-11 flex-wrap items-baseline gap-x-2 gap-y-1 py-2 text-sm hover:text-accent"
+          class="flex min-h-11 flex-wrap items-baseline gap-x-2 gap-y-1 py-2 text-sm hover:text-accent-fg"
         >
           <span class="shrink-0 text-xs text-text-muted tabular-nums">
             {formatDateInZone(event.startsAt, viewerTimezone, { month: 'short', day: 'numeric' })}

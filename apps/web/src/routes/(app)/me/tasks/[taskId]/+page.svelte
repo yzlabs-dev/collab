@@ -120,12 +120,9 @@
 <Toast message={message} />
 
 <div class="mx-auto max-w-3xl space-y-4">
-  <a
-    href={resolve('/(app)/me/tasks')}
-    class="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text"
-  >
+  <Button href={resolve('/(app)/me/tasks')} variant="ghost" size="sm" class="-ml-2">
     ← Back to my tasks
-  </a>
+  </Button>
 
   {#if loading}
     <div role="status" aria-busy="true" aria-label="Loading task" class="space-y-3">
@@ -163,7 +160,7 @@
         {#if project}
           <a
             href={resolve('/(app)/projects/[id]', { id: project.id })}
-            class="text-accent underline-offset-2 hover:underline"
+            class="text-accent-fg underline-offset-2 hover:underline"
           >
             {project.name}
           </a>
@@ -229,7 +226,7 @@
       {/if}
     </div>
 
-    <section class="rounded-lg border border-border bg-surface p-4" aria-labelledby="todos-heading">
+    <section class="rounded-xl bg-surface p-4" aria-labelledby="todos-heading">
       <TaskTodos taskId={task.id} />
     </section>
 

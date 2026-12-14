@@ -556,9 +556,9 @@
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
       <aside
-        class="h-fit rounded-lg border bg-surface p-2"
-        class:border-accent={treeDragging}
-        class:border-border={!treeDragging}
+        class="h-fit rounded-xl bg-surface p-2"
+        class:ring-2={treeDragging}
+        class:ring-accent={treeDragging}
         aria-label="Document folders"
         ondragover={onTreeDragOver}
         ondragleave={(event) => {

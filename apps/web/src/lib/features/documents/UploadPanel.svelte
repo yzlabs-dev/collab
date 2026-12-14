@@ -187,10 +187,7 @@
     This project is archived. Uploads, moves and edits are disabled until an admin unarchives it.
   </p>
 {:else}
-  <section
-    class="space-y-3 rounded-lg border border-border bg-surface p-3"
-    aria-labelledby={`${id}-heading`}
-  >
+  <section class="space-y-3 rounded-xl bg-surface p-4" aria-labelledby={`${id}-heading`}>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h3 id={`${id}-heading`} class="text-sm font-semibold">Upload documents</h3>
@@ -234,7 +231,7 @@
       </div>
       <ul class="list-none space-y-2 p-0">
         {#each items as item (item.id)}
-          <li class="rounded-md border border-border p-2">
+          <li class="rounded-md bg-surface-raised p-2">
             <div class="flex items-start gap-2">
               <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-medium">{item.file.name}</p>

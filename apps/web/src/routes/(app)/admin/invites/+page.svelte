@@ -202,7 +202,7 @@
   <Toast message={toast} tone={toastTone} />
 
   <form
-    class="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-4"
+    class="flex flex-wrap items-end gap-3 rounded-xl bg-surface p-4"
     onsubmit={(event) => {
       event.preventDefault();
       void createInvite();
@@ -237,10 +237,10 @@
   {:else if invites.length === 0}
     <EmptyState title="No invites yet" description="Send the first invite with the form above." />
   {:else}
-    <div class="overflow-x-auto rounded-lg border border-border">
+    <div class="overflow-x-auto rounded-xl bg-surface">
       <table class="w-full text-left text-sm">
         <caption class="sr-only">Invites with status and latest email delivery</caption>
-        <thead class="bg-surface-raised text-text-muted">
+        <thead class="text-xs uppercase tracking-wide text-text-muted">
           <tr>
             <th scope="col" class="px-3 py-2 font-medium">Email</th>
             <th scope="col" class="px-3 py-2 font-medium">Status</th>
@@ -253,7 +253,7 @@
         <tbody>
           {#each invites as invite (invite.id)}
             {@const delivery = latestEmail(invite.email)}
-            <tr class="border-t border-border align-middle">
+            <tr class="border-t border-line align-middle hover:bg-surface-hover">
               <td class="px-3 py-2">{invite.email}</td>
               <td class="px-3 py-2">
                 <Badge tone={statusTone[invite.status]}>{invite.status}</Badge>

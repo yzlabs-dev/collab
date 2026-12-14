@@ -43,8 +43,8 @@ test('E2E-11 manifest is installable and the service worker caches only the shel
   expect(manifest.start_url).toBe('/');
   expect(manifest.scope).toBe('/');
   expect(manifest.display).toBe('standalone');
-  expect(manifest.background_color).toBe('#0b0f14');
-  expect(manifest.theme_color).toBe('#0b0f14');
+  expect(manifest.background_color).toBe('#0d1015');
+  expect(manifest.theme_color).toBe('#0d1015');
   expect(manifest.icons).toEqual(
     expect.arrayContaining([
       expect.objectContaining({ sizes: '192x192', type: 'image/png' }),

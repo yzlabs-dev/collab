@@ -60,7 +60,7 @@
     </p>
 
     {#if response.total === 0}
-      <p class="rounded-md border border-border bg-surface p-4 text-sm text-text-muted">
+      <p class="rounded-md bg-surface p-4 text-sm text-text-muted">
         No matches. Try a different word or widen the filters.
       </p>
     {:else}
@@ -77,7 +77,7 @@
                   <a
                     href={hitHref(item)}
                     data-search-result
-                    class="block rounded-lg border border-border bg-surface p-3 hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    class="block rounded-lg bg-surface p-3 hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <span class="flex flex-wrap items-baseline justify-between gap-2">
                       <span class="font-medium text-text">{item.title}</span>

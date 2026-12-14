@@ -142,12 +142,12 @@
   <Toast message={toast} tone={toastTone} />
 
   <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-    <section
-      class="rounded-lg border border-border bg-surface p-4 lg:col-span-2"
-      aria-labelledby="progress-heading"
-    >
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="progress-heading" class="text-base font-semibold">Progress</h2>
+    <section class="rounded-xl bg-surface p-5 lg:col-span-2" aria-labelledby="progress-heading">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="progress-heading" class="text-sm font-medium text-text-muted">Progress</h2>
+          <p class="text-3xl font-semibold tabular-nums">{overview.progress}%</p>
+        </div>
         <p class="text-sm text-text-muted">
           {overview.milestoneCounts.completed} of {overview.milestoneCounts.total} milestones ·
           {overview.taskCounts.done} of {overview.taskCounts.total} tasks done
@@ -156,15 +156,12 @@
       <ProgressBar value={overview.progress} label={progressLabel} class="mt-3" />
     </section>
 
-    <section
-      class="rounded-lg border border-border bg-surface p-4"
-      aria-labelledby="milestones-heading"
-    >
+    <section class="rounded-xl bg-surface p-5" aria-labelledby="milestones-heading">
       <div class="flex items-center justify-between gap-2">
         <h2 id="milestones-heading" class="text-base font-semibold">Milestones</h2>
         <a
           href={resolve('/(app)/projects/[id]/milestones', { id: projectId })}
-          class="text-sm text-accent underline-offset-2 hover:underline"
+          class="text-sm text-accent-fg underline-offset-2 hover:underline"
         >
           View all
         </a>
@@ -188,7 +185,7 @@
       {/if}
     </section>
 
-    <section class="rounded-lg border border-border bg-surface p-4" aria-labelledby="team-heading">
+    <section class="rounded-xl bg-surface p-5" aria-labelledby="team-heading">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 id="team-heading" class="text-base font-semibold">Team progress</h2>
         {#if isAdmin && project?.status === 'active'}
@@ -221,10 +218,7 @@
       {/if}
     </section>
 
-    <section
-      class="rounded-lg border border-border bg-surface p-4"
-      aria-labelledby="events-heading"
-    >
+    <section class="rounded-xl bg-surface p-5" aria-labelledby="events-heading">
       <h2 id="events-heading" class="text-base font-semibold">Upcoming events</h2>
       <div class="mt-3">
         <CalendarSummaryList
@@ -237,15 +231,12 @@
       </div>
     </section>
 
-    <section
-      class="rounded-lg border border-border bg-surface p-4 lg:col-span-2"
-      aria-labelledby="activity-heading"
-    >
+    <section class="rounded-xl bg-surface p-5 lg:col-span-2" aria-labelledby="activity-heading">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 id="activity-heading" class="text-base font-semibold">Recent activity</h2>
         <a
           href={resolve('/(app)/projects/[id]/activity', { id: projectId })}
-          class="text-sm text-accent underline-offset-2 hover:underline"
+          class="text-sm text-accent-fg underline-offset-2 hover:underline"
         >
           View all
         </a>

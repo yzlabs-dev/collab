@@ -110,7 +110,7 @@
       <Button variant="secondary" onclick={() => void load()}>Try again</Button>
     </div>
   {:else if visibleItems.length === 0}
-    <p class="rounded-md border border-border bg-surface p-3 text-sm text-text-muted">
+    <p class="rounded-md bg-surface p-3 text-sm text-text-muted">
       No side chats yet.
       {#if parentTitle}
         Start one to discuss “{parentTitle}” with the people who can see it.
@@ -124,7 +124,7 @@
         <li>
           <a
             href={`/chat/${encodeURIComponent(channel.id)}`}
-            class="flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm text-text hover:bg-surface-raised"
+            class="flex min-h-11 items-center gap-2 rounded-md bg-surface px-3 text-sm text-text hover:bg-surface-raised"
           >
             <MessageSquare size={16} aria-hidden="true" class="shrink-0 text-text-muted" />
             <span class="min-w-0 flex-1 truncate">

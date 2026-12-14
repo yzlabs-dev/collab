@@ -44,7 +44,7 @@
       'block w-full overflow-hidden rounded-sm px-1.5 py-1 text-left text-xs leading-tight',
       cancelled
         ? 'border border-dashed border-border-strong bg-surface text-text-muted'
-        : 'bg-accent text-accent-text hover:bg-accent-hover',
+        : 'border-l-2 border-accent bg-accent-soft text-accent-fg hover:bg-accent-soft/80',
       className,
     )}
   >
@@ -64,7 +64,7 @@
       'flex w-full min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-3 py-2 text-left text-sm',
       cancelled
         ? 'border border-dashed border-border-strong bg-surface text-text-muted'
-        : 'bg-accent text-accent-text hover:bg-accent-hover',
+        : 'border-l-2 border-accent bg-accent-soft text-accent-fg hover:bg-accent-soft/80',
       className,
     )}
   >
@@ -89,7 +89,7 @@
       'flex w-full items-center gap-1 truncate rounded-sm px-1 py-0.5 text-left text-[0.7rem] leading-tight',
       cancelled
         ? 'border border-dashed border-border-strong bg-surface text-text-muted'
-        : 'bg-accent text-accent-text hover:bg-accent-hover',
+        : 'border-l-2 border-accent bg-accent-soft text-accent-fg hover:bg-accent-soft/80',
       className,
     )}
   >

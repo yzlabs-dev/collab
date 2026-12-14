@@ -3,7 +3,6 @@
   the creator and admins can edit or cancel with a confirmation step.
 -->
 <script lang="ts">
-  /* eslint-disable svelte/no-navigation-without-resolve -- external meeting URLs are absolute */
   import { ApiRequestError } from '$lib/api/json';
   import Avatar from '$lib/components/ui/Avatar.svelte';
   import Badge from '$lib/components/ui/Badge.svelte';
@@ -121,15 +120,16 @@
       <div>
         <dt class="font-medium text-text-muted">Meeting</dt>
         <dd>
-          <a
+          <Button
             href={current.meetingUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-text hover:bg-surface-raised"
+            variant="secondary"
+            size="sm"
           >
             Join meeting
             <ExternalLink size={14} aria-hidden="true" />
-          </a>
+          </Button>
         </dd>
       </div>
     {/if}

@@ -22,7 +22,7 @@
 
 <span
   class={cx(
-    'inline-grid size-3 place-items-center rounded-full border border-border bg-surface',
+    'inline-grid size-3 place-items-center rounded-full border border-line bg-surface',
     className,
   )}
   title={label}

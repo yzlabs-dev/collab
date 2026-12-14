@@ -15,7 +15,9 @@
   import { projects } from '$lib/features/projects/store.svelte';
   import { session } from '$lib/stores/session.svelte';
   import type { ProjectDto, UserSummaryDto } from '@collab/shared';
+  import { replaceState } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import { FolderPlus, MoreHorizontal } from 'lucide-svelte';
   import { onMount } from 'svelte';
 
@@ -23,6 +25,7 @@
   let loading = $state(true);
   let loadError = $state('');
   let showArchived = $state(false);
+  let search = $state('');
   let toast = $state('');
   let toastTone = $state<'info' | 'success' | 'error'>('info');
 
@@ -47,9 +50,18 @@
   );
 
   const isAdmin = $derived(session.user?.role === 'admin');
+  const visibleItems = $derived(
+    items.filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase())),
+  );
 
   onMount(() => {
     void load();
+    // The shell's "New project" link lands with ?new=1 so the dialog opens
+    // here; clear it so closing and refreshing does not reopen it.
+    if (page.url.searchParams.get('new') === '1' && isAdmin) {
+      void openCreate();
+      replaceState(resolve('/projects'), {});
+    }
   });
 
   async function load(): Promise<void> {
@@ -186,7 +198,10 @@
 
   <Toast message={toast} tone={toastTone} />
 
-  <div class="flex items-center justify-between gap-3">
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="min-w-56 flex-1">
+      <Input label="Search projects" type="search" bind:value={search} placeholder="Search…" />
+    </div>
     <label class="flex min-h-11 items-center gap-2 text-sm text-text">
       <input
         type="checkbox"
@@ -197,8 +212,8 @@
       Show archived
     </label>
     <p class="text-sm text-text-muted" aria-live="polite">
-      {items.length}
-      {items.length === 1 ? 'project' : 'projects'}
+      {visibleItems.length}
+      {visibleItems.length === 1 ? 'project' : 'projects'}
     </p>
   </div>
 
@@ -230,9 +245,11 @@
       </div>
     {/if}
   {:else}
-    <ul class="grid grid-cols-1 list-none gap-4 p-0 sm:grid-cols-2">
-      {#each items as project (project.id)}
-        <li class="flex flex-col rounded-lg border border-border bg-surface p-4">
+    <ul class="grid grid-cols-1 list-none gap-3 p-0 sm:grid-cols-2">
+      {#each visibleItems as project (project.id)}
+        <li
+          class="flex flex-col rounded-xl bg-surface p-4 transition-colors hover:bg-surface-hover"
+        >
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <h2 class="truncate text-lg font-semibold">
@@ -271,7 +288,11 @@
               <ul class="flex list-none items-center p-0" aria-label={`${project.name} members`}>
                 {#each project.members.slice(0, 4) as member (member.id)}
                   <li class="-ml-2 first:ml-0">
-                    <Avatar name={member.name} src={member.avatarUrl} class="size-7 border-2" />
+                    <Avatar
+                      name={member.name}
+                      src={member.avatarUrl}
+                      class="size-7 ring-2 ring-surface"
+                    />
                   </li>
                 {/each}
                 {#if project.members.length > 4}
@@ -284,6 +305,10 @@
               </p>
             </div>
           </div>
+        </li>
+      {:else}
+        <li class="rounded-xl bg-surface p-6 text-center text-sm text-text-muted sm:col-span-2">
+          No projects match “{search}”.
         </li>
       {/each}
     </ul>
@@ -301,7 +326,7 @@
     <fieldset class="space-y-2">
       <legend class="text-sm font-medium text-text">Members</legend>
       <Input label="Find people" bind:value={memberFilter} type="search" />
-      <div class="max-h-48 overflow-y-auto rounded-md border border-border p-2">
+      <div class="max-h-48 overflow-y-auto rounded-md bg-surface p-2">
         {#if filteredUsers.length === 0}
           <p class="text-sm text-text-muted">No matching people.</p>
         {:else}

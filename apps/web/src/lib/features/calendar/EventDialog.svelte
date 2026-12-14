@@ -323,7 +323,7 @@
         {#if fixedProjectId}
           <p
             id="event-scope"
-            class="flex min-h-11 items-center rounded-md border border-border bg-surface px-3 text-sm"
+            class="flex min-h-11 items-center rounded-md border border-line bg-surface px-3 text-sm"
           >
             Project · {fixedProjectName}
           </p>

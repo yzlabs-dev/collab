@@ -42,6 +42,9 @@ export const ChannelDto = z.object({
   createdAt: UnixMs,
   updatedAt: UnixMs,
   lastMessageId: z.string().nullable(),
+  /** Latest message body for mobile list previews; omitted on older rows. */
+  lastMessagePreview: z.string().nullable().optional(),
+  lastMessageAt: UnixMs.nullable().optional(),
   archivedAt: UnixMs.nullable(),
   unreadCount: z.number().int().min(0),
   mentionCount: z.number().int().min(0),

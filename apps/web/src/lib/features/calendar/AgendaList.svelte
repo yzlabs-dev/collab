@@ -70,15 +70,12 @@
 {:else}
   <div class="space-y-4">
     {#each groups as group (group.key)}
-      <section
-        aria-labelledby={`agenda-${group.key}`}
-        class="rounded-lg border border-border bg-surface"
-      >
+      <section aria-labelledby={`agenda-${group.key}`} class="rounded-xl bg-surface">
         <h3
           id={`agenda-${group.key}`}
           class={cx(
-            'border-b border-border px-4 py-2 text-sm font-semibold',
-            group.key === todayKey && 'text-accent',
+            'border-b border-line px-4 py-2 text-sm font-semibold',
+            group.key === todayKey && 'text-accent-fg',
           )}
         >
           {formatDateKey(group.key, { weekday: 'long', month: 'long', day: 'numeric' })}

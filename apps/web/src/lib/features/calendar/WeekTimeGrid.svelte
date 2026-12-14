@@ -150,7 +150,7 @@
   }
 </script>
 
-<div class="overflow-x-auto rounded-lg border border-border bg-surface">
+<div class="overflow-x-auto rounded-xl bg-surface">
   <div
     bind:this={grid}
     role="grid"
@@ -164,13 +164,13 @@
   >
     <div
       role="row"
-      class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b border-border bg-surface-raised"
+      class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b border-line bg-surface-raised"
     >
       <div role="columnheader" class="px-2 py-2 text-xs font-medium text-text-muted">Time</div>
       {#each days as key (key)}
         <div
           role="columnheader"
-          class="flex items-center justify-between gap-1 border-l border-border px-2 py-1.5"
+          class="flex items-center justify-between gap-1 border-l border-line px-2 py-1.5"
         >
           <div class="min-w-0">
             <p class="truncate text-xs font-medium text-text">
@@ -179,7 +179,7 @@
             <p
               class={cx(
                 'text-xs tabular-nums',
-                key === todayKey ? 'font-semibold text-accent' : 'text-text-muted',
+                key === todayKey ? 'font-semibold text-accent-fg' : 'text-text-muted',
               )}
             >
               {formatDateKey(key, { month: 'short', day: 'numeric' })}
@@ -203,10 +203,10 @@
       {/each}
     </div>
 
-    <div role="row" class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b border-border">
+    <div role="row" class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b border-line">
       <div role="rowheader" class="px-2 py-2 text-xs text-text-muted">All day</div>
       {#each days as key (key)}
-        <div role="gridcell" class="min-h-12 space-y-0.5 border-l border-border p-1">
+        <div role="gridcell" class="min-h-12 space-y-0.5 border-l border-line p-1">
           <span class="sr-only">
             {formatDateKey(key, {
               weekday: 'long',
@@ -247,7 +247,7 @@
           onkeydown={(event) => onkeydown(event, key)}
           onfocus={() => (focusedKey = key)}
           class={cx(
-            'relative h-[72rem] border-l border-border focus-visible:z-10',
+            'relative h-[72rem] border-l border-line focus-visible:z-10',
             key === todayKey && 'bg-accent/5',
           )}
         >
@@ -262,7 +262,7 @@
           </span>
           {#each hours as hour (hour)}
             <div
-              class="pointer-events-none absolute inset-x-0 border-t border-border"
+              class="pointer-events-none absolute inset-x-0 border-t border-line"
               style={`top:${(hour / 24) * 100}%`}
               aria-hidden="true"
             ></div>

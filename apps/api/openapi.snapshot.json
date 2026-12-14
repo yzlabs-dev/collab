@@ -2862,6 +2862,19 @@
               "null"
             ]
           },
+          "lastMessagePreview": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastMessageAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
           "archivedAt": {
             "type": [
               "integer",

@@ -1,47 +1,55 @@
+<!--
+  App shell: desktop sidebar (232px / 56px rail), calm top bar, five-item
+  mobile navigation. Pages opt into full bleed with `layout: 'bleed'` and into
+  immersive mode with `immersive: true` in route data; `pageTitle`, `backHref`
+  and `pageSize` tune the chrome.
+-->
 <script lang="ts">
   import type { MeUserDto } from '@collab/shared';
   import { goto } from '$app/navigation';
-  import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import Avatar from '$lib/components/ui/Avatar.svelte';
-  import DropdownMenu from '$lib/components/ui/DropdownMenu.svelte';
-  import NotificationBell from '$lib/features/notifications/NotificationBell.svelte';
-  import { install } from '$lib/features/pwa/install.svelte';
+  import PageContainer, { type PageSize } from '$lib/components/ui/PageContainer.svelte';
+  import { connectivity } from '$lib/features/pwa/connectivity.svelte';
+  import MobileNav from '$lib/features/shell/MobileNav.svelte';
+  import MobileSearch from '$lib/features/shell/MobileSearch.svelte';
+  import Sidebar from '$lib/features/shell/Sidebar.svelte';
+  import { shellChrome } from '$lib/features/shell/shell-chrome.svelte';
+  import { shellState } from '$lib/features/shell/shell-state.svelte';
+  import { sidebar } from '$lib/features/shell/sidebar.svelte';
+  import TopBar from '$lib/features/shell/TopBar.svelte';
   import { projects } from '$lib/features/projects/store.svelte';
-  import SearchBox from '$lib/features/search/SearchBox.svelte';
   import { session } from '$lib/stores/session.svelte';
+  import { channels } from '$lib/stores/channels.svelte';
   import { ws } from '$lib/ws/client';
-  import {
-    Calendar,
-    FolderKanban,
-    Home,
-    Mail,
-    MessageSquare,
-    Settings,
-    SquareCheckBig,
-    Users,
-  } from 'lucide-svelte';
-  import type { Snippet } from 'svelte';
+  import { cx } from '$lib/utils/classes';
+  import { onMount, type Snippet } from 'svelte';
+
+  interface ShellPageData {
+    layout?: 'default' | 'bleed';
+    immersive?: boolean;
+    pageTitle?: string;
+    backHref?: string;
+    pageSize?: PageSize;
+  }
 
   let { data, children }: { data: { user: MeUserDto }; children: Snippet } = $props();
 
-  const baseNavigation = [
-    { href: '/', match: '/', label: 'Home', icon: Home },
-    { href: '/me', match: '/me', label: 'My work', icon: SquareCheckBig },
-    { href: '/chat', match: '/chat', label: 'Chat', icon: MessageSquare },
-    { href: '/projects', match: '/projects', label: 'Projects', icon: FolderKanban },
-    { href: '/calendar', match: '/calendar', label: 'Calendar', icon: Calendar },
-    { href: '/settings', match: '/settings', label: 'Settings', icon: Settings },
-  ] as const;
-
-  const navigation = baseNavigation;
-
   const titles: ReadonlyArray<readonly [string, string]> = [
+    ['/me/tasks', 'My tasks'],
+    ['/me/todos', 'Todos'],
+    ['/me/notes', 'Notes'],
+    ['/me/documents', 'Documents'],
+    ['/me/reminders', 'Reminders'],
     ['/me', 'My work'],
     ['/projects', 'Projects'],
     ['/chat', 'Chat'],
     ['/calendar', 'Calendar'],
     ['/search', 'Search'],
+    ['/notifications', 'Notifications'],
+    ['/settings/profile', 'Profile'],
+    ['/settings/devices', 'Devices'],
+    ['/settings/notifications', 'Notifications'],
+    ['/settings/chat', 'Chat'],
     ['/settings', 'Settings'],
     ['/admin/members', 'Members'],
     ['/admin/invites', 'Invites'],
@@ -49,6 +57,49 @@
   ];
 
   let projectsRequested = false;
+  let channelsRequested = false;
+  let desktop = $state(false);
+  let searchOpen = $state(false);
+  let lastLocation = $state('');
+
+  const currentUser = $derived(session.user ?? data.user);
+  const currentPath = $derived(page.url.pathname);
+  const shellData = $derived(page.data as unknown as ShellPageData);
+  const bleed = $derived(shellData.layout === 'bleed');
+  const immersive = $derived(shellData.immersive === true || shellChrome.immersive);
+  const pageSize = $derived(shellData.pageSize ?? 'lg');
+
+  const title = $derived.by(() => {
+    if (shellChrome.title) return shellChrome.title;
+    if (shellData.pageTitle) return shellData.pageTitle;
+    let best = 'Not found';
+    let bestLength = -1;
+    for (const [prefix, label] of titles) {
+      const matches =
+        prefix === '/'
+          ? currentPath === '/'
+          : currentPath === prefix || currentPath.startsWith(`${prefix}/`);
+      if (matches && prefix.length > bestLength) {
+        best = label;
+        bestLength = prefix.length;
+      }
+    }
+    return best;
+  });
+
+  const backHref = $derived.by(() => {
+    if (shellChrome.backHref) return shellChrome.backHref;
+    if (shellData.backHref) return shellData.backHref;
+    if (/^\/me\/(tasks|notes)\/[^/]+$/.test(currentPath)) return '/me';
+    if (/^\/projects\/[^/]+\/(notes|tasks)\/[^/]+$/.test(currentPath)) {
+      return currentPath.replace(/\/[^/]+$/, '');
+    }
+    if (/^\/chat\/[^/]+$/.test(currentPath)) return '/chat';
+    if (/^\/settings\/(profile|devices|notifications|chat)$/.test(currentPath)) return '/settings';
+    return null;
+  });
+
+  const showBack = $derived(immersive || backHref !== null);
 
   // The server closes the socket with the revocation code when a session is
   // revoked or the user is disabled. Handle it on every app page, not only on
@@ -63,31 +114,6 @@
     }),
   );
 
-  const currentUser = $derived(session.user ?? data.user);
-  const currentPath = $derived(page.url.pathname);
-  const title = $derived(
-    titles.find(
-      ([prefix]) => currentPath === prefix || currentPath.startsWith(`${prefix}/`),
-    )?.[1] ?? 'Not found',
-  );
-
-  const menuItems = $derived([
-    ...(install.canPrompt && !install.installed
-      ? [{ label: 'Install app', onSelect: () => void install.prompt() }]
-      : []),
-    { label: 'Settings', onSelect: () => void goto(resolve('/settings')) },
-    { label: 'Sign out', onSelect: () => void signOut() },
-  ]);
-
-  async function signOut(): Promise<void> {
-    await session.logout();
-    await goto(resolve('/login'));
-  }
-
-  function isCurrent(href: string): boolean {
-    return href === '/' ? currentPath === '/' : currentPath.startsWith(href);
-  }
-
   $effect(() => {
     document.title = `${title} · collab`;
   });
@@ -97,124 +123,88 @@
       projectsRequested = true;
       void projects.load();
     }
+    if (session.user && !channelsRequested) {
+      channelsRequested = true;
+      void channels.load();
+    }
+  });
+
+  $effect(() => {
+    const location = `${page.url.pathname}${page.url.search}`;
+    if (location !== lastLocation) {
+      const previous = lastLocation;
+      lastLocation = location;
+      searchOpen = false;
+      if (previous) {
+        document.getElementById('main-content')?.focus();
+      }
+    }
+  });
+
+  onMount(() => {
+    shellState.mounted = true;
+    sidebar.init();
+    const media = window.matchMedia('(min-width: 1024px)');
+    desktop = media.matches;
+    const onChange = (event: MediaQueryListEvent): void => {
+      desktop = event.matches;
+      if (!event.matches) searchOpen = false;
+    };
+    media.addEventListener('change', onChange);
+    return () => {
+      shellState.mounted = false;
+      media.removeEventListener('change', onChange);
+    };
   });
 </script>
 
-<div class="grid min-h-dvh grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)]">
-  <aside
-    class="hidden border-r border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:self-start lg:overflow-y-auto"
-  >
-    <a href={resolve('/')} class="flex h-14 items-center gap-2 px-4 text-lg font-semibold">
-      <img src="/favicon.svg" alt="" width="28" height="28" class="size-7" />
-      collab
-    </a>
-    <nav aria-label="Primary" class="flex flex-col gap-1 p-2">
-      {#each navigation as item (item.href)}
-        <a
-          href={resolve(item.href)}
-          aria-current={isCurrent(item.match) ? 'page' : undefined}
-          class="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm text-text-muted hover:bg-surface-raised hover:text-text aria-[current=page]:bg-surface-raised aria-[current=page]:text-text"
-        >
-          <item.icon size={18} aria-hidden="true" />
-          {item.label}
-        </a>
-      {/each}
-    </nav>
-    <details class="px-2 pb-2" open>
-      <summary
-        class="flex min-h-11 cursor-pointer list-none items-center rounded-md px-3 text-sm text-text-muted hover:bg-surface-raised hover:text-text"
+<div class="flex h-dvh overflow-hidden">
+  <Sidebar collapsed={sidebar.collapsed} isAdmin={session.isAdmin} {currentPath} />
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <TopBar
+      user={currentUser}
+      {title}
+      {desktop}
+      {showBack}
+      {backHref}
+      onSearch={() => (searchOpen = true)}
+    />
+
+    {#if !connectivity.online}
+      <div
+        role="status"
+        aria-live="polite"
+        class="flex h-8 shrink-0 items-center justify-center border-b border-warning/30 bg-warning/15 px-4 text-xs text-warning"
       >
-        Projects
-      </summary>
-      {#if projects.loading && projects.items.length === 0}
-        <p class="px-3 py-1 text-xs text-text-muted">Loading…</p>
-      {:else if projects.items.length === 0}
-        <p class="px-3 py-1 text-xs text-text-muted">No projects yet</p>
-      {:else}
-        <ul class="mt-1 list-none space-y-0.5 p-0">
-          {#each projects.items.slice(0, 8) as project (project.id)}
-            <li>
-              <a
-                href={`/projects/${project.id}`}
-                aria-current={currentPath.startsWith(`/projects/${project.id}`)
-                  ? 'page'
-                  : undefined}
-                class="flex min-h-9 items-center truncate rounded-md px-3 text-sm text-text-muted hover:bg-surface-raised hover:text-text aria-[current=page]:text-text"
-              >
-                {project.name}
-              </a>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </details>
-    {#if session.isAdmin}
-      <nav aria-label="Admin" class="mt-auto flex flex-col gap-1 border-t border-border p-2">
-        <p class="px-3 py-1 text-xs font-medium tracking-wide text-text-muted uppercase">Admin</p>
-        <a
-          href={resolve('/admin/members')}
-          aria-current={currentPath.startsWith('/admin/members') ? 'page' : undefined}
-          class="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm text-text-muted hover:bg-surface-raised hover:text-text aria-[current=page]:bg-surface-raised aria-[current=page]:text-text"
-        >
-          <Users size={18} aria-hidden="true" />
-          Members
-        </a>
-        <a
-          href="/admin/invites"
-          aria-current={currentPath.startsWith('/admin/invites') ? 'page' : undefined}
-          class="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm text-text-muted hover:bg-surface-raised hover:text-text aria-[current=page]:bg-surface-raised aria-[current=page]:text-text"
-        >
-          <Mail size={18} aria-hidden="true" />
-          Invites
-        </a>
-      </nav>
+        You are offline. Changes can't be saved and messages will send when the connection returns.
+      </div>
     {/if}
-  </aside>
 
-  <div class="flex min-h-dvh flex-col pb-20 lg:pb-0">
-    <header
-      class="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-bg px-4"
+    <main
+      id="main-content"
+      tabindex="-1"
+      class={cx(
+        'min-h-0 flex-1',
+        bleed ? 'overflow-hidden' : 'overflow-y-auto',
+        !immersive && 'pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0',
+      )}
     >
-      <a
-        href={resolve('/')}
-        class="flex shrink-0 items-center gap-2 text-lg font-semibold lg:hidden"
-      >
-        <img src="/favicon.svg" alt="" width="28" height="28" class="size-7" />
-        collab
-      </a>
-
-      <SearchBox class="ml-auto w-full max-w-48 sm:max-w-xs" />
-
-      <NotificationBell />
-
-      <DropdownMenu label="Account menu" items={menuItems}>
-        {#snippet trigger()}
-          <span aria-hidden="true">
-            <Avatar name={currentUser.name} src={currentUser.avatarUrl} />
-          </span>
-          <span class="sr-only">Account menu</span>
-        {/snippet}
-      </DropdownMenu>
-    </header>
-
-    <main id="main-content" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 p-4 lg:p-6">
-      {@render children()}
+      {#if bleed}
+        {@render children()}
+      {:else}
+        <PageContainer size={pageSize}>
+          {@render children()}
+        </PageContainer>
+      {/if}
     </main>
-  </div>
 
-  <nav
-    aria-label="Mobile"
-    class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-border bg-surface lg:hidden"
-  >
-    {#each baseNavigation as item (item.href)}
-      <a
-        href={resolve(item.href)}
-        aria-current={isCurrent(item.match) ? 'page' : undefined}
-        class="flex min-h-14 flex-col items-center justify-center gap-1 text-xs text-text-muted aria-[current=page]:text-text"
-      >
-        <item.icon size={18} aria-hidden="true" />
-        {item.label}
-      </a>
-    {/each}
-  </nav>
+    {#if !immersive}
+      <MobileNav {currentPath} />
+    {/if}
+  </div>
 </div>
+
+{#if searchOpen}
+  <MobileSearch bind:open={searchOpen} />
+{/if}

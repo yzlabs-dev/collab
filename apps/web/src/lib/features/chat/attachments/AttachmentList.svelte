@@ -20,7 +20,7 @@
     {#each attachments as attachment (attachment.fileId)}
       <li>
         {#if isImageAttachment(attachment)}
-          <div class="max-w-56 rounded-md border border-border bg-surface p-1">
+          <div class="max-w-56 overflow-hidden rounded-md bg-surface p-1">
             <a
               href={fileDownloadUrl(attachment.fileId)}
               aria-label={`Download ${attachment.name}`}
@@ -40,7 +40,7 @@
         {:else}
           <a
             href={fileDownloadUrl(attachment.fileId)}
-            class="flex min-h-11 max-w-72 items-center gap-2 rounded-md border border-border bg-surface px-2 text-sm text-text hover:bg-surface-raised"
+            class="flex min-h-11 max-w-72 items-center gap-2 rounded-md bg-surface px-2 text-sm text-text hover:bg-surface-raised"
             aria-label={`Download ${attachment.name}, ${formatBytes(attachment.sizeBytes)}`}
           >
             <FileText size={18} aria-hidden="true" class="shrink-0 text-text-muted" />

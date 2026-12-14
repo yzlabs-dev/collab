@@ -1,5 +1,1 @@
-<script lang="ts">
-  import NotesWorkspace from '$lib/features/notes/NotesWorkspace.svelte';
-</script>
-
-<NotesWorkspace scope="personal" />
+<!-- The notes layout renders the tree; the list route has no editor content. -->

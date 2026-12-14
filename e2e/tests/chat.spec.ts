@@ -14,7 +14,7 @@ test('chat: sends a message in #general and reads it back after reload', async (
   await page.goto('/chat');
   await expect(page.getByRole('heading', { name: 'Direct messages' })).toBeVisible();
   await page
-    .getByRole('region', { name: 'Workspace channels' })
+    .getByRole('region', { name: 'Channels' })
     .getByRole('link', { name: /general/ })
     .first()
     .click();
@@ -27,6 +27,41 @@ test('chat: sends a message in #general and reads it back after reload', async (
 
   await page.reload();
   await expect(page.getByRole('log', { name: 'Messages' })).toContainText(text);
+  await expectNoSeriousA11yViolations(page);
+});
+
+test('chat: composer menu inserts commands and Escape keeps the text', async ({
+  page,
+  context,
+}) => {
+  await signInAsBootstrapAdmin(context);
+  await page.goto('/chat');
+  await page
+    .getByRole('region', { name: 'Channels' })
+    .getByRole('link', { name: /general/ })
+    .first()
+    .click();
+
+  const composer = page.getByRole('combobox', { name: 'Message', exact: true });
+  await composer.click();
+  await page.getByRole('button', { name: 'Add attachment or command' }).click();
+  await page.getByRole('menuitem', { name: 'Poll' }).click();
+  await expect(composer).toHaveValue('/poll "Question" "Option A" "Option B"');
+  await expect(composer).toBeFocused();
+
+  await composer.fill('/ta');
+  const palette = page.getByRole('listbox', { name: 'Slash commands' });
+  await expect(palette).toBeVisible();
+  await composer.press('Escape');
+  await expect(palette).toBeHidden();
+  await expect(composer).toHaveValue('/ta');
+
+  await composer.fill('@Sar');
+  const mentions = page.getByRole('listbox', { name: 'Mention suggestions' });
+  await expect(mentions).toBeVisible();
+  await composer.press('Escape');
+  await expect(mentions).toBeHidden();
+  await expect(composer).toHaveValue('@Sar');
   await expectNoSeriousA11yViolations(page);
 });
 
@@ -58,8 +93,12 @@ test('chat: shares a private document into a DM and the recipient can download i
   await page.goto('/chat');
   await page.getByRole('button', { name: 'New DM' }).click();
   const dmDialog = page.getByRole('dialog', { name: 'New direct message' });
+  const beforeDm = page.url();
   await dmDialog.getByRole('button', { name: new RegExp(recipient.name) }).click();
-  await expect(page).toHaveURL(/\/chat\/[^/]+/);
+  // Desktop /chat auto-opens a channel, so wait for the dialog to close and the
+  // URL to move before capturing the new DM link.
+  await expect(dmDialog).toBeHidden();
+  await expect(page).not.toHaveURL(beforeDm);
   const dmUrl = page.url();
 
   // Keep the recipient's browser open so the message and attachment arrive live.
@@ -68,13 +107,14 @@ test('chat: shares a private document into a DM and the recipient can download i
   const recipientLog = recipientPage.getByRole('log', { name: 'Messages' });
   await expect(recipientLog).toContainText('No messages yet');
 
-  await page.getByRole('button', { name: 'Share document' }).click();
+  await page.getByRole('button', { name: 'Add attachment or command' }).click();
+  await page.getByRole('menuitem', { name: 'Share document' }).click();
   const shareDialog = page.getByRole('dialog', { name: 'Share a document' });
   await shareDialog.getByRole('button', { name: `Share ${documentName}` }).click();
   await shareDialog.getByRole('button', { name: 'Close dialog' }).click();
 
   await page.getByRole('combobox', { name: 'Message', exact: true }).fill(messageText);
-  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await page.getByRole('button', { name: 'Send message' }).click();
   const log = page.getByRole('log', { name: 'Messages' });
   await expect(log).toContainText(messageText);
   await expect(log).toContainText(documentName);
@@ -170,6 +210,7 @@ test('chat: creates a task side chat, chats, archives and deletes it', async ({
   await page.getByRole('link', { name: projectName }).first().click();
 
   await page.getByRole('link', { name: 'Board', exact: true }).click();
+  await page.getByRole('button', { name: 'Show quick add for To do' }).click();
   await page.getByLabel('Add to To do').fill(taskTitle);
   await page.getByRole('button', { name: 'Add task to To do' }).click();
   await page.getByRole('link', { name: taskTitle }).click();
@@ -214,6 +255,7 @@ test('chat: creates a task through the / command palette', async ({ page, contex
   await createDialog.getByLabel('Name').fill(projectName);
   await createDialog.getByRole('button', { name: 'Create project' }).click();
   await page.getByRole('link', { name: projectName }).first().click();
+  await expect(page.getByRole('heading', { name: projectName })).toBeVisible();
 
   await page
     .getByRole('navigation', { name: 'Project sections' })
@@ -225,6 +267,8 @@ test('chat: creates a task through the / command palette', async ({ page, contex
     .first()
     .click();
 
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(250);
   const composer = page.getByRole('combobox', { name: 'Message', exact: true });
   await composer.fill('/');
   const palette = page.getByRole('listbox', { name: 'Slash commands' });

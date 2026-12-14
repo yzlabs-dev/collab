@@ -18,7 +18,7 @@
   data-testid="ephemeral-command-result"
 >
   <div class="flex items-start justify-between gap-2">
-    <span class="text-xs font-medium text-accent">Only you can see this</span>
+    <span class="text-xs font-medium text-accent-fg">Only you can see this</span>
     <button
       type="button"
       class="min-h-8 rounded-md px-2 text-xs text-text-muted hover:bg-surface hover:text-text"

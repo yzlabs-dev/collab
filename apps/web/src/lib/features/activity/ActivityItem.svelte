@@ -35,7 +35,7 @@
   <div class="min-w-0 flex-1">
     <p class="text-sm leading-snug text-text">
       {#if item.entity.url}
-        <a href={item.entity.url} class="underline-offset-2 hover:text-accent hover:underline">
+        <a href={item.entity.url} class="underline-offset-2 hover:text-accent-fg hover:underline">
           {group.summary}
         </a>
       {:else}
@@ -54,7 +54,7 @@
       <span
         role="tooltip"
         aria-hidden="true"
-        class="pointer-events-none absolute bottom-full left-0 z-20 mb-1 hidden w-max max-w-56 rounded-md border border-border bg-surface-raised px-2 py-1 text-xs text-text shadow-sm group-hover:block group-focus-within:block"
+        class="pointer-events-none absolute bottom-full left-0 z-20 mb-1 hidden w-max max-w-56 rounded-md border border-line bg-surface-raised px-2 py-1 text-xs text-text shadow-sm group-hover:block group-focus-within:block"
       >
         {absolute}
       </span>

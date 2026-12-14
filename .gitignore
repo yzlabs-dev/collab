@@ -26,3 +26,7 @@ test-results/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# UI redesign screenshot output (tasks/U00)
+.ui-shots/
+.ui-shots-before/

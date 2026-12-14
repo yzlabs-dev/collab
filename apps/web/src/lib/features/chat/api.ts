@@ -8,6 +8,7 @@ import type {
   MessageReactionState,
   PollDto,
   SendMessageInput,
+  UpdateChannelInput,
   UserSummaryDto,
 } from '@collab/shared';
 
@@ -51,6 +52,15 @@ export const chatApi = {
   },
   joinChannel(id: string): Promise<ChannelDto> {
     return apiJson<ChannelDto>(`${base}/channels/${id}/join`, { method: 'POST' });
+  },
+  leaveChannel(id: string): Promise<void> {
+    return apiVoid(`${base}/channels/${id}/leave`, { method: 'POST' });
+  },
+  updateChannel(id: string, input: UpdateChannelInput): Promise<ChannelDto> {
+    return apiJson<ChannelDto>(`${base}/channels/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
   },
   markChannelRead(channelId: string, messageId: string): Promise<void> {
     return apiVoid(`${base}/channels/${channelId}/read`, {

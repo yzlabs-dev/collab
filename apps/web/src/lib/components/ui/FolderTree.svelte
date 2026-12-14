@@ -232,7 +232,7 @@
         data-tree-id={ALL_ID}
         class={cx(
           'flex min-h-9 items-center gap-1 rounded-md px-1 focus-visible:outline-2 focus-visible:outline-focus-ring',
-          selectedId === null ? 'bg-surface-raised' : 'hover:bg-surface-raised',
+          selectedId === null ? 'bg-surface-active before:bg-accent' : 'hover:bg-surface-hover',
         )}
         onclick={(event) => {
           const target = event.target as HTMLElement | null;
@@ -262,7 +262,7 @@
         data-tree-id={row.id}
         class={cx(
           'rounded-md outline-offset-0 focus-visible:outline-2 focus-visible:outline-focus-ring',
-          selectedId === row.id ? 'bg-surface-raised' : 'hover:bg-surface-raised',
+          selectedId === row.id ? 'bg-surface-active before:bg-accent' : 'hover:bg-surface-hover',
         )}
         onclick={(event) => onRowClick(event, row)}
         onkeydown={(event) => onRowKeydown(event, row)}
@@ -280,7 +280,7 @@
               tabindex="-1"
               aria-label={`${row.expanded ? 'Collapse' : 'Expand'} ${row.name}`}
               aria-expanded={row.expanded}
-              class="grid size-7 shrink-0 place-items-center rounded-sm text-text-muted hover:bg-surface"
+              class="grid size-7 shrink-0 place-items-center rounded-sm text-text-muted hover:bg-surface-hover"
               onclick={(event) => {
                 event.stopPropagation();
                 toggle(row.id);
@@ -309,7 +309,7 @@
                 label="Folder actions"
                 triggerLabel={`Actions for ${row.name}`}
                 items={menuItems(folder)}
-                class="z-50 min-w-44 rounded-md border border-border bg-surface-raised p-1 shadow-md"
+                class="z-50 min-w-44 rounded-lg border border-line bg-surface-raised p-1 shadow-md"
               >
                 {#snippet trigger()}
                   <MoreHorizontal size={16} aria-hidden="true" />

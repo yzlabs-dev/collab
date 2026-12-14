@@ -135,7 +135,7 @@
     {:else}
       <ol class="list-none space-y-4 p-0">
         {#each comments as comment (comment.id)}
-          <li class="rounded-md border border-border p-3">
+          <li class="rounded-md bg-surface p-3">
             <div class="flex items-center gap-2">
               <Avatar name={comment.author.name} src={comment.author.avatarUrl} class="size-7" />
               <span class="text-sm font-medium">{comment.author.name}</span>

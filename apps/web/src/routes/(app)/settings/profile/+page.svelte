@@ -5,7 +5,6 @@
   import Button from '$lib/components/ui/Button.svelte';
   import Input from '$lib/components/ui/Input.svelte';
   import { session } from '$lib/stores/session.svelte';
-  import { getThemePreference, setTheme, type ThemePreference } from '$lib/stores/theme.svelte';
 
   const fallbackZones = [
     'UTC',
@@ -23,7 +22,6 @@
 
   let name = $state(session.user?.name ?? '');
   let timezone = $state(session.user?.timezone ?? DEFAULT_TIMEZONE);
-  let theme = $state<ThemePreference>(getThemePreference());
   let saving = $state(false);
   let status = $state<string | null>(null);
   let error = $state<string | null>(null);
@@ -55,11 +53,6 @@
       saving = false;
     }
   }
-
-  function chooseTheme(next: ThemePreference): void {
-    theme = next;
-    setTheme(next);
-  }
 </script>
 
 <svelte:head>
@@ -69,46 +62,33 @@
 <h1 class="text-2xl font-semibold">Profile</h1>
 <p class="mt-2 text-sm text-text-muted">Your name and timezone appear on everything you create.</p>
 
-<form class="mt-6 max-w-lg space-y-5" onsubmit={save}>
-  <div>
-    <label for="profile-name" class="block text-sm font-medium">Name</label>
-    <Input id="profile-name" bind:value={name} required maxlength={100} class="mt-1" />
-  </div>
+<form class="mt-6 space-y-8" onsubmit={save}>
+  <section class="space-y-4" aria-labelledby="identity-heading">
+    <h2 id="identity-heading" class="text-sm font-medium text-text-muted">Identity</h2>
+    <div class="space-y-4 rounded-xl bg-surface p-4">
+      <div>
+        <label for="profile-name" class="block text-sm font-medium">Name</label>
+        <Input id="profile-name" bind:value={name} required maxlength={100} class="mt-1" />
+      </div>
 
-  <div>
-    <label for="profile-timezone" class="block text-sm font-medium">Timezone</label>
-    <input
-      id="profile-timezone"
-      list="timezone-options"
-      bind:value={timezone}
-      autocomplete="off"
-      class="mt-1 min-h-11 w-full rounded-md border border-border bg-surface px-3 text-sm text-text"
-    />
-    <datalist id="timezone-options">
-      {#each timezones as zone (zone)}
-        <option value={zone}></option>
-      {/each}
-    </datalist>
-    <p class="mt-1 text-xs text-text-muted">Search an IANA zone, for example Europe/Berlin.</p>
-  </div>
-
-  <fieldset>
-    <legend class="text-sm font-medium">Theme</legend>
-    <div class="mt-2 flex flex-wrap gap-4">
-      {#each [['dark', 'Dark'], ['light', 'Light'], ['system', 'System']] as [value, label] (value)}
-        <label class="inline-flex min-h-11 items-center gap-2 text-sm">
-          <input
-            type="radio"
-            name="theme"
-            {value}
-            checked={theme === value}
-            onchange={() => chooseTheme(value as ThemePreference)}
-          />
-          {label}
-        </label>
-      {/each}
+      <div>
+        <label for="profile-timezone" class="block text-sm font-medium">Timezone</label>
+        <input
+          id="profile-timezone"
+          list="timezone-options"
+          bind:value={timezone}
+          autocomplete="off"
+          class="mt-1 h-9 w-full rounded-md border border-border bg-surface-raised px-3 text-sm text-text coarse:h-11"
+        />
+        <datalist id="timezone-options">
+          {#each timezones as zone (zone)}
+            <option value={zone}></option>
+          {/each}
+        </datalist>
+        <p class="mt-1 text-xs text-text-muted">Search an IANA zone, for example Europe/Berlin.</p>
+      </div>
     </div>
-  </fieldset>
+  </section>
 
   <div class="flex items-center gap-3">
     <Button type="submit" loading={saving}>Save</Button>

@@ -2,6 +2,7 @@
   import { apiFetch } from '$lib/api/request';
   import type { AdminUserDto } from '@collab/shared';
   import { onMount } from 'svelte';
+  import Avatar from '$lib/components/ui/Avatar.svelte';
   import Badge from '$lib/components/ui/Badge.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Dialog from '$lib/components/ui/Dialog.svelte';
@@ -145,10 +146,10 @@
       description="People appear here after they accept an invite."
     />
   {:else}
-    <div class="overflow-x-auto rounded-lg border border-border">
+    <div class="overflow-x-auto rounded-xl bg-surface">
       <table class="w-full text-left text-sm">
         <caption class="sr-only">Members, their role, status and last sign-in</caption>
-        <thead class="bg-surface-raised text-text-muted">
+        <thead class="text-xs uppercase tracking-wide text-text-muted">
           <tr>
             <th scope="col" class="px-3 py-2 font-medium">Name</th>
             <th scope="col" class="px-3 py-2 font-medium">Email</th>
@@ -160,8 +161,12 @@
         </thead>
         <tbody>
           {#each users as user (user.id)}
-            <tr class="border-t border-border align-middle">
-              <td class="px-3 py-2">{user.name}</td>
+            <tr class="border-t border-line align-middle hover:bg-surface-hover">
+              <td class="px-3 py-2">
+                <span class="flex items-center gap-2">
+                  <Avatar name={user.name} size={24} />{user.name}
+                </span>
+              </td>
               <td class="px-3 py-2 text-text-muted">{user.email}</td>
               <td class="px-3 py-2">
                 <Badge tone={user.role === 'admin' ? 'info' : 'neutral'}>{user.role}</Badge>

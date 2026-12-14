@@ -338,9 +338,9 @@
     <ol class="list-none space-y-3 p-0" aria-label="Milestones in order">
       {#each milestones as milestone, index (milestone.id)}
         <li
-          class="rounded-lg border bg-surface p-4 {dragOverId === milestone.id
-            ? 'border-accent'
-            : 'border-border'}"
+          class="group rounded-xl bg-surface p-4 {dragOverId === milestone.id
+            ? 'ring-2 ring-accent'
+            : ''}"
           ondragover={(event) => onDragOver(event, milestone)}
           ondragleave={() => {
             if (dragOverId === milestone.id) dragOverId = null;
@@ -354,7 +354,7 @@
                 draggable="true"
                 aria-label={`Drag to reorder ${milestone.title}`}
                 title="Drag to reorder"
-                class="mt-1 inline-grid size-8 cursor-grab place-items-center rounded-md text-text-muted hover:bg-surface-raised hover:text-text active:cursor-grabbing"
+                class="mt-1 inline-grid size-8 cursor-grab place-items-center rounded-md text-text-muted opacity-0 hover:bg-surface-raised hover:text-text focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing"
                 ondragstart={(event) => onDragStart(event, milestone)}
                 ondragend={() => {
                   dragId = null;
@@ -450,7 +450,7 @@
                 <span class="text-sm text-text-muted">{taskLabel(milestone)}</span>
                 <a
                   href={`${resolve('/(app)/projects/[id]/board', { id: projectId })}?milestone=${milestone.id}`}
-                  class="text-sm text-accent underline-offset-2 hover:underline"
+                  class="text-sm text-accent-fg underline-offset-2 hover:underline"
                 >
                   View tasks
                 </a>

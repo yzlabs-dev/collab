@@ -8,12 +8,13 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "lint": "eslint . && prettier --check .",
+    "lint": "eslint . && prettier --check . && node scripts/check-ui-rules.mjs",
     "typecheck": "tsc -b && pnpm --filter @collab/web check && pnpm --filter @collab/e2e check",
     "test": "pnpm -r --if-present test",
     "test:api": "pnpm --filter @collab/api --if-present test",
     "test:web": "pnpm --filter @collab/web --if-present test",
     "e2e": "pnpm --filter @collab/e2e test:e2e",
+    "ui:shots": "pnpm --filter @collab/e2e test:shots",
     "build": "pnpm --filter @collab/shared build && pnpm --filter @collab/web build && pnpm --filter @collab/api build && pnpm --filter @collab/api check:bundle",
     "db:generate": "pnpm --filter @collab/api db:generate",
     "db:migrate:local": "pnpm --filter @collab/api db:migrate:local",
@@ -24,7 +25,8 @@
     "dev": "pnpm --filter @collab/shared build && pnpm --filter @collab/web build && pnpm --parallel --filter @collab/api --filter @collab/web dev",
     "setup:local": "pnpm install && pnpm db:migrate:local",
     "local": "pnpm db:migrate:local && pnpm dev",
-    "bootstrap:local": "tsx scripts/bootstrap-local.ts"
+    "bootstrap:local": "tsx scripts/bootstrap-local.ts",
+    "lint:ui": "node scripts/check-ui-rules.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

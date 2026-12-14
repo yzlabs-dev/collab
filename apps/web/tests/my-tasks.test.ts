@@ -74,8 +74,8 @@ describe('my tasks page', () => {
     );
 
     const { container } = render(MyTasksPage);
-    await screen.findByRole('heading', { name: 'Personal' });
-    expect(screen.getByRole('heading', { name: 'Launch' })).toBeVisible();
+    await screen.findByRole('heading', { name: 'No due date' });
+    expect(screen.getByText('Launch')).toBeVisible();
     expect(screen.getByText('Buy milk')).toBeVisible();
 
     await user.type(screen.getByLabelText('Personal task title'), 'Write notes');

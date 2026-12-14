@@ -17,9 +17,9 @@
   let { message, tone = 'info', class: className = '' }: ToastProps = $props();
 
   const tones: Record<Tone, string> = {
-    info: 'border-info text-text',
-    success: 'border-success text-text',
-    error: 'border-danger text-text',
+    info: 'text-text',
+    success: 'text-success',
+    error: 'text-danger',
   };
 </script>
 
@@ -28,7 +28,9 @@
   aria-live="polite"
   aria-atomic="true"
   class={cx(
-    message ? 'rounded-md border bg-surface-raised px-3 py-2 text-sm' : 'sr-only',
+    message
+      ? 'rounded-lg border border-line bg-surface-raised px-3 py-2 text-sm shadow-md'
+      : 'sr-only',
     message ? tones[tone] : '',
     className,
   )}

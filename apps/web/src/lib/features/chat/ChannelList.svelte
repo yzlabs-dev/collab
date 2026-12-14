@@ -1,15 +1,21 @@
 <!--
-  ChannelList: grouped navigation for DMs, workspace channels, project channels
-  and side chats nested under their parent label. Unread and mention badges are
-  capped at 99+ and come from GET /channels plus live `unread.updated` frames.
-  Archived side chats stay hidden until "Show archived" is checked.
-  Keyboard: links and buttons are native; Projects is a <details> disclosure.
+  ChannelList: grouped navigation for DMs, channels, project channels and side
+  chats. Rows are 56px with a preview on mobile and compact on desktop; unread
+  and mention badges stay live. The "Find…" field filters locally.
+  Keyboard: native links/buttons, disclosures are buttons with aria-expanded.
 -->
 <script lang="ts">
   import type { ChannelDto } from '@collab/shared';
+  import Avatar from '$lib/components/ui/Avatar.svelte';
+  import DropdownMenu, { type MenuItem } from '$lib/components/ui/DropdownMenu.svelte';
+  import IconButton from '$lib/components/ui/IconButton.svelte';
   import { projects } from '$lib/features/projects/store.svelte';
+  import { relativeTime } from '$lib/features/tasks/labels';
+  import { session } from '$lib/stores/session.svelte';
+  import { SvelteSet } from 'svelte/reactivity';
+  import { ChevronDown, ChevronRight, Ellipsis, Hash, Plus, Search, Settings } from 'lucide-svelte';
   import { channelDisplayName, unreadLabel } from './format';
-  import { chatSettings } from './settings.svelte';
+  import PresenceDot from './presence/PresenceDot.svelte';
 
   export interface ChannelListProps {
     channels: ChannelDto[];
@@ -18,9 +24,13 @@
     scope?: 'all' | 'project';
     projectId?: string;
     hrefFor: (channel: ChannelDto) => string;
+    desktop?: boolean;
     onBrowse?: () => void;
     onNewChannel?: () => void;
     onNewDm?: () => void;
+    onMarkRead?: (channel: ChannelDto) => void;
+    onLeave?: (channel: ChannelDto) => void;
+    onArchive?: (channel: ChannelDto) => void;
   }
 
   let {
@@ -30,9 +40,13 @@
     scope = 'all',
     projectId,
     hrefFor,
+    desktop = true,
     onBrowse,
     onNewChannel,
     onNewDm,
+    onMarkRead,
+    onLeave,
+    onArchive,
   }: ChannelListProps = $props();
 
   interface ProjectGroup {
@@ -47,7 +61,32 @@
     channels: ChannelDto[];
   }
 
+  const COLLAPSED_KEY = 'chat.collapsedProjects';
+
   let showArchived = $state(false);
+  let query = $state('');
+
+  function readCollapsed(): string[] {
+    try {
+      const raw = localStorage.getItem(COLLAPSED_KEY);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((value) => typeof value === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  const collapsedProjects = new SvelteSet<string>(readCollapsed());
+
+  function toggleProject(id: string): void {
+    if (collapsedProjects.has(id)) collapsedProjects.delete(id);
+    else collapsedProjects.add(id);
+    try {
+      localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsedProjects]));
+    } catch {
+      // Collapse persistence is optional.
+    }
+  }
 
   const visible = $derived(
     channels.filter(
@@ -55,7 +94,9 @@
         (channel.archivedAt === null ||
           channel.id === selectedId ||
           (channel.kind === 'side' && showArchived)) &&
-        (scope === 'all' || channel.projectId === projectId),
+        (scope === 'all' || channel.projectId === projectId) &&
+        (query.trim() === '' ||
+          channelDisplayName(channel, viewerId).toLowerCase().includes(query.trim().toLowerCase())),
     ),
   );
 
@@ -145,132 +186,199 @@
     return parts.join(', ');
   }
 
-  function toggleAnnouncements(event: Event): void {
-    chatSettings.setAnnounceMessages((event.currentTarget as HTMLInputElement).checked);
+  function rowMenu(channel: ChannelDto): MenuItem[] {
+    const items: MenuItem[] = [];
+    if (onMarkRead && channel.lastMessageId && channel.unreadCount > 0) {
+      items.push({ label: 'Mark read', onSelect: () => onMarkRead(channel) });
+    }
+    if (onLeave && channel.kind === 'workspace' && channel.name !== 'general') {
+      items.push({ label: 'Leave channel', onSelect: () => onLeave(channel) });
+    }
+    if (onArchive && channel.kind === 'side') {
+      items.push({
+        label: channel.archivedAt === null ? 'Archive' : 'Unarchive',
+        onSelect: () => onArchive(channel),
+      });
+    }
+    return items;
+  }
+
+  function onNavKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const current = (event.target as HTMLElement).closest('[data-channel-link]');
+    if (!current) return;
+    const links = [
+      ...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[data-channel-link]'),
+    ];
+    const index = links.indexOf(current as HTMLElement);
+    if (index === -1) return;
+    const delta = event.key === 'ArrowDown' ? 1 : -1;
+    links[(index + delta + links.length) % links.length]?.focus();
+    event.preventDefault();
+  }
+
+  function otherMember(channel: ChannelDto): { name: string; avatarUrl: string | null } {
+    const member =
+      channel.members.find((candidate) => candidate.userId !== viewerId) ?? channel.members[0];
+    return { name: member?.name ?? 'Unknown', avatarUrl: member?.avatarUrl ?? null };
   }
 </script>
 
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <nav
   aria-label="Channels"
-  class="flex h-full flex-col gap-3 rounded-lg border border-border bg-surface p-3"
+  class="flex h-full min-h-0 flex-col bg-surface lg:border-r lg:border-line"
+  onkeydown={onNavKeydown}
 >
-  <div class="flex flex-wrap gap-2">
-    <button
-      type="button"
-      onclick={onNewChannel}
-      class="inline-flex min-h-11 items-center rounded-md border border-border bg-surface px-3 text-sm font-medium text-text hover:bg-surface-raised"
-    >
-      New channel
-    </button>
-    <button
-      type="button"
-      onclick={onNewDm}
-      class="inline-flex min-h-11 items-center rounded-md border border-border bg-surface px-3 text-sm font-medium text-text hover:bg-surface-raised"
-    >
-      New DM
-    </button>
+  <div class="hidden shrink-0 items-center justify-between gap-2 px-3 pt-2 lg:flex">
+    <h2 class="text-sm font-semibold text-text">Chat</h2>
     {#if onBrowse}
-      <button
-        type="button"
-        onclick={onBrowse}
-        class="inline-flex min-h-11 items-center rounded-md border border-border bg-surface px-3 text-sm text-text-muted hover:bg-surface-raised hover:text-text"
-      >
-        Browse channels
-      </button>
+      <IconButton label="Browse channels" onclick={onBrowse}>
+        <Plus size={18} aria-hidden="true" />
+      </IconButton>
     {/if}
   </div>
 
-  <div class="min-h-0 flex-1 space-y-4 overflow-y-auto">
+  <div class="relative shrink-0 px-2 py-2">
+    <Search
+      size={16}
+      aria-hidden="true"
+      class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"
+    />
+    <label class="sr-only" for="chat-find">Find conversations</label>
+    <input
+      id="chat-find"
+      type="search"
+      bind:value={query}
+      placeholder="Find…"
+      autocomplete="off"
+      class="h-9 w-full rounded-md border border-border bg-surface-raised pl-9 pr-3 text-sm text-text placeholder:text-text-subtle focus-visible:border-border-strong coarse:h-11"
+    />
+  </div>
+
+  <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-2 pb-2">
     <section aria-labelledby="dm-heading">
-      <h2
-        id="dm-heading"
-        class="px-1 text-xs font-semibold tracking-wide text-text-muted uppercase"
-      >
-        Direct messages
-      </h2>
+      <div class="flex h-8 items-center justify-between pl-2">
+        <h2 id="dm-heading" class="text-xs font-medium uppercase tracking-wide text-text-muted">
+          Direct messages
+        </h2>
+        {#if onNewDm}
+          <IconButton label="New DM" class="size-6 coarse:size-10" onclick={onNewDm}>
+            <Plus size={16} aria-hidden="true" />
+          </IconButton>
+        {/if}
+      </div>
       {#if directMessages.length === 0}
-        <p class="px-1 py-1 text-sm text-text-muted">No direct messages yet.</p>
+        <p class="px-2 py-1 text-sm text-text-muted">No direct messages yet.</p>
       {:else}
         <ul class="mt-1 list-none space-y-0.5 p-0">
           {#each directMessages as channel (channel.id)}
-            {@render channelLink(channel)}
+            {@render channelRow(channel)}
           {/each}
         </ul>
       {/if}
     </section>
 
     <section aria-labelledby="workspace-heading">
-      <h2
-        id="workspace-heading"
-        class="px-1 text-xs font-semibold tracking-wide text-text-muted uppercase"
-      >
-        Workspace channels
-      </h2>
+      <div class="flex h-8 items-center justify-between pl-2">
+        <h2
+          id="workspace-heading"
+          class="text-xs font-medium uppercase tracking-wide text-text-muted"
+        >
+          Channels
+        </h2>
+        <div class="flex items-center gap-0.5">
+          {#if onBrowse}
+            <IconButton label="Browse channels" class="size-6 coarse:size-10" onclick={onBrowse}>
+              <Search size={16} aria-hidden="true" />
+            </IconButton>
+          {/if}
+          {#if onNewChannel}
+            <IconButton label="New channel" class="size-6 coarse:size-10" onclick={onNewChannel}>
+              <Plus size={16} aria-hidden="true" />
+            </IconButton>
+          {/if}
+        </div>
+      </div>
       {#if workspaceChannels.length === 0}
-        <p class="px-1 py-1 text-sm text-text-muted">No workspace channels yet.</p>
+        <p class="px-2 py-1 text-sm text-text-muted">No workspace channels yet.</p>
       {:else}
         <ul class="mt-1 list-none space-y-0.5 p-0">
           {#each workspaceChannels as channel (channel.id)}
-            {@render channelLink(channel)}
+            {@render channelRow(channel)}
           {/each}
         </ul>
       {/if}
     </section>
 
     {#if scope === 'all' || projectId}
-      <details open class="group">
-        <summary
-          class="flex min-h-9 cursor-pointer list-none items-center justify-between rounded-md px-1 text-xs font-semibold tracking-wide text-text-muted uppercase hover:text-text"
+      <section aria-labelledby="projects-heading">
+        <h2
+          id="projects-heading"
+          class="px-2 text-xs font-medium uppercase tracking-wide text-text-muted"
         >
           Projects
-          <span aria-hidden="true" class="text-[0.65rem]">▾</span>
-        </summary>
+        </h2>
         {#if projectGroups.length === 0}
-          <p class="px-1 py-1 text-sm text-text-muted">No project channels yet.</p>
+          <p class="px-2 py-1 text-sm text-text-muted">No project channels yet.</p>
         {:else}
-          <div class="mt-1 space-y-2">
+          <div class="mt-1 space-y-1">
             {#each projectGroups as group (group.id)}
               <div>
-                <h3 class="px-1 text-sm font-medium text-text">{group.name}</h3>
-                <ul class="list-none space-y-0.5 p-0">
-                  {#each group.channels as channel (channel.id)}
-                    {@render channelLink(channel)}
-                  {/each}
-                </ul>
+                <button
+                  type="button"
+                  aria-expanded={!collapsedProjects.has(group.id)}
+                  onclick={() => toggleProject(group.id)}
+                  class="flex h-8 w-full items-center gap-1 rounded-md px-2 text-sm font-medium text-text-muted hover:bg-surface-hover hover:text-text"
+                >
+                  {#if collapsedProjects.has(group.id)}
+                    <ChevronRight size={14} aria-hidden="true" />
+                  {:else}
+                    <ChevronDown size={14} aria-hidden="true" />
+                  {/if}
+                  <span class="truncate">{group.name}</span>
+                </button>
+                {#if !collapsedProjects.has(group.id)}
+                  <ul class="list-none space-y-0.5 p-0">
+                    {#each group.channels as channel (channel.id)}
+                      {@render channelRow(channel)}
+                    {/each}
+                  </ul>
+                {/if}
               </div>
             {/each}
           </div>
         {/if}
-      </details>
+      </section>
     {/if}
 
     <section aria-labelledby="side-chats-heading">
-      <div class="flex items-center justify-between gap-2 px-1">
+      <div class="flex h-8 items-center justify-between pl-2">
         <h2
           id="side-chats-heading"
-          class="text-xs font-semibold tracking-wide text-text-muted uppercase"
+          class="text-xs font-medium uppercase tracking-wide text-text-muted"
         >
           Side chats
         </h2>
         {#if archivedSideChatCount > 0}
-          <label class="flex min-h-9 items-center gap-1.5 text-xs text-text-muted">
+          <label class="flex items-center gap-1.5 pr-1 text-xs text-text-muted">
             <input type="checkbox" class="size-3.5 accent-accent" bind:checked={showArchived} />
             Show archived
           </label>
         {/if}
       </div>
       {#if sideChatGroups.length === 0}
-        <p class="px-1 py-1 text-sm text-text-muted">No side chats yet.</p>
+        <p class="px-2 py-1 text-sm text-text-muted">No side chats yet.</p>
       {:else}
         <div class="mt-1 space-y-2">
           {#each sideChatGroups as group (group.id)}
             <div>
-              <h3 class="truncate px-1 text-sm font-medium text-text" title={group.label}>
+              <h3 class="truncate px-2 text-xs font-medium text-text-muted" title={group.label}>
                 {group.label}
               </h3>
-              <ul class="ml-2 list-none space-y-0.5 border-l border-border pl-1">
+              <ul class="ml-2 list-none space-y-0.5 border-l border-line pl-1">
                 {#each group.channels as channel (channel.id)}
-                  {@render channelLink(channel)}
+                  {@render channelRow(channel)}
                 {/each}
               </ul>
             </div>
@@ -280,41 +388,72 @@
     </section>
   </div>
 
-  <label
-    class="flex items-start gap-2 border-t border-border pt-3 text-sm text-text-muted"
-    title="Screen readers announce new messages in the open channel"
-  >
-    <input
-      type="checkbox"
-      class="mt-1 size-4 accent-accent"
-      checked={chatSettings.announceMessages}
-      onchange={toggleAnnouncements}
-    />
-    <span>Announce new messages</span>
-  </label>
+  {#if session.user}
+    <div class="shrink-0 border-t border-line p-2">
+      <div class="flex items-center gap-2 rounded-md px-1 py-1">
+        <span class="relative inline-flex">
+          <Avatar name={session.user.name} src={session.user.avatarUrl} size={28} />
+          <PresenceDot userId={session.user.id} class="absolute -right-0.5 -bottom-0.5" />
+        </span>
+        <span class="min-w-0 flex-1 truncate text-sm text-text">{session.user.name}</span>
+        <a
+          href="/settings/chat"
+          aria-label="Chat settings"
+          class="grid size-8 place-items-center rounded-md text-text-muted hover:bg-surface-hover hover:text-text coarse:size-10"
+        >
+          <Settings size={16} aria-hidden="true" />
+        </a>
+      </div>
+    </div>
+  {/if}
 </nav>
 
-{#snippet channelLink(channel: ChannelDto)}
-  <li>
+{#snippet channelRow(channel: ChannelDto)}
+  {@const name = channelDisplayName(channel, viewerId)}
+  {@const unread = channel.unreadCount > 0 || channel.mentionCount > 0}
+  {@const menu = rowMenu(channel)}
+  {@const direct = channel.kind === 'dm' || channel.kind === 'side'}
+  {@const person = direct ? otherMember(channel) : null}
+  <li class="group/row relative">
     <a
       href={hrefFor(channel)}
+      data-channel-link
       aria-current={channel.id === selectedId ? 'page' : undefined}
-      class="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-text-muted hover:bg-surface-raised hover:text-text aria-[current=page]:bg-surface-raised aria-[current=page]:text-text"
+      class="relative flex min-h-14 items-center gap-2 rounded-md py-1 pl-2 pr-8 text-sm text-text-muted hover:bg-surface-hover hover:text-text aria-[current=page]:bg-surface-active aria-[current=page]:text-text lg:min-h-8 lg:py-0 lg:pr-7"
     >
-      <span class="min-w-0 flex-1 truncate">
-        {channel.kind === 'dm' || channel.kind === 'side' ? '' : '#'}{channelDisplayName(
-          channel,
-          viewerId,
-        )}
-        {#if channel.archivedAt !== null}
-          <span class="ml-1 text-xs text-warning">(archived)</span>
+      {#if direct}
+        <span class="relative inline-flex shrink-0">
+          <Avatar name={person?.name ?? name} src={person?.avatarUrl} size={20} />
+          <PresenceDot
+            userId={channel.members.find((member) => member.userId !== viewerId)?.userId ?? ''}
+            class="absolute -right-0.5 -bottom-0.5"
+          />
+        </span>
+      {:else}
+        <Hash size={16} aria-hidden="true" class="shrink-0 text-text-subtle" />
+      {/if}
+
+      <span class="min-w-0 flex-1">
+        <span class="flex items-baseline justify-between gap-2">
+          <span class:font-semibold={unread} class="truncate">{name}</span>
+          {#if !desktop && channel.lastMessageAt}
+            <span class="shrink-0 text-[11px] text-text-subtle">
+              {relativeTime(channel.lastMessageAt)}
+            </span>
+          {/if}
+        </span>
+        {#if !desktop}
+          <span class="block truncate text-xs text-text-muted">
+            {channel.lastMessagePreview || 'No messages yet'}
+          </span>
         {/if}
       </span>
+
       {#if channel.mentionCount > 0}
         <span class="sr-only">{badgeLabel(channel)}</span>
         <span
           aria-hidden="true"
-          class="rounded-full bg-danger px-1.5 py-0.5 text-xs font-semibold text-text-inverse"
+          class="shrink-0 rounded-full bg-danger-solid px-1.5 py-0.5 text-xs font-semibold text-text-inverse"
         >
           {unreadLabel(channel.mentionCount)}
         </span>
@@ -322,11 +461,28 @@
         <span class="sr-only">{badgeLabel(channel)}</span>
         <span
           aria-hidden="true"
-          class="rounded-full bg-accent px-1.5 py-0.5 text-xs font-semibold text-accent-text"
+          class="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-xs font-semibold text-accent-text"
         >
           {unreadLabel(channel.unreadCount)}
         </span>
       {/if}
     </a>
+
+    {#if menu.length > 0}
+      <div
+        class="absolute right-0.5 top-1/2 hidden -translate-y-1/2 max-lg:flex lg:group-hover/row:flex lg:group-focus-within/row:flex"
+      >
+        <DropdownMenu
+          label={`${name} channel menu`}
+          triggerLabel={`${name} channel menu`}
+          items={menu}
+          triggerClass="size-7 border-0 bg-transparent p-0 hover:bg-surface-active"
+        >
+          {#snippet trigger()}
+            <Ellipsis size={16} aria-hidden="true" />
+          {/snippet}
+        </DropdownMenu>
+      </div>
+    {/if}
   </li>
 {/snippet}

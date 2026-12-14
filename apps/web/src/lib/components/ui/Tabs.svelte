@@ -1,5 +1,6 @@
 <!--
-  Tabs: bits-ui tabs. Keyboard: Left/Right move between tabs, Home/End jump.
+  Tabs: bits-ui tabs with underline recipe. Keyboard: Left/Right move between
+  tabs, Home/End jump.
   Usage: <Tabs value="one" items={[{ value: 'one', label: 'One', content: '...' }]} />
 -->
 <script lang="ts">
@@ -24,13 +25,15 @@
 </script>
 
 <TabsPrimitive.Root bind:value class={className}>
-  <TabsPrimitive.List class="flex gap-1 border-b border-border">
+  <TabsPrimitive.List
+    class="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]"
+  >
     {#each items as item (item.value)}
       <TabsPrimitive.Trigger
         value={item.value}
         class={cx(
-          'min-h-11 rounded-t-md px-3 text-sm text-text-muted',
-          'data-[state=active]:border-b-2 data-[state=active]:border-accent data-[state=active]:text-text',
+          'h-10 shrink-0 px-3 text-sm text-text-muted transition-colors hover:text-text',
+          'border-b-2 border-transparent data-[state=active]:border-accent data-[state=active]:text-text',
         )}
       >
         {item.label}

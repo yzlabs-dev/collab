@@ -52,6 +52,13 @@ export default tseslint.config(
     },
   },
   {
+    // Primitive `href` props are caller-supplied (resolved pages or absolute URLs).
+    files: ['apps/web/src/lib/components/ui/**'],
+    rules: {
+      'svelte/no-navigation-without-resolve': ['error', { ignoreLinks: true }],
+    },
+  },
+  {
     // Search builds item links from API DTOs and query strings at runtime.
     files: ['apps/web/src/lib/features/search/**', 'apps/web/src/routes/(app)/search/**'],
     rules: {

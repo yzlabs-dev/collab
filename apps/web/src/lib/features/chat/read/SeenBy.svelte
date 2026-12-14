@@ -1,6 +1,7 @@
 <!--
-  SeenBy: "Seen by" avatar stack for the latest read position in DMs and
-  channels with at most ten members. Names are exposed as an accessible label.
+  SeenBy: 16px avatar stack under the latest read position in DMs and channels
+  with at most ten members. Names are exposed through the group label and each
+  avatar's title.
 -->
 <script lang="ts">
   import type { ChannelMemberSummary } from '@collab/shared';
@@ -16,12 +17,11 @@
 </script>
 
 {#if users.length > 0}
-  <div class="flex items-center justify-end gap-1.5 px-2 py-0.5" data-testid="seen-by">
-    <span class="text-xs text-text-muted">Seen by</span>
-    <span class="flex items-center -space-x-1" aria-label={`Seen by ${names}`} role="group">
+  <div class="flex justify-end px-4 py-0.5" data-testid="seen-by">
+    <span class="flex items-center -space-x-1" role="group" aria-label={`Seen by ${names}`}>
       {#each users as user (user.userId)}
-        <span title={user.name} class="rounded-full ring-2 ring-surface">
-          <Avatar name={user.name} src={user.avatarUrl} class="size-4 text-[0.55rem]" />
+        <span title={user.name} class="rounded-full ring-2 ring-bg">
+          <Avatar name={user.name} src={user.avatarUrl} class="size-4 text-[0.5rem]" />
         </span>
       {/each}
     </span>

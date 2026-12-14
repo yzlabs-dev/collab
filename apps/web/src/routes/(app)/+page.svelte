@@ -73,12 +73,7 @@
       </h1>
       <p class="text-sm text-text-muted">What needs your attention today.</p>
     </div>
-    <a
-      href={resolve('/(app)/me')}
-      class="inline-flex min-h-11 items-center rounded-md border border-border bg-surface px-4 text-sm font-medium text-text hover:bg-surface-raised"
-    >
-      Open my work
-    </a>
+    <Button href={resolve('/(app)/me')} variant="secondary">Open my work</Button>
   </header>
 
   {#if loading}
@@ -90,12 +85,12 @@
     <p role="alert" class="text-sm text-danger">{error}</p>
     <Button variant="secondary" onclick={() => void load()}>Try again</Button>
   {:else}
-    <section class="rounded-lg border border-border bg-surface p-4" aria-labelledby="due-heading">
+    <section class="rounded-xl bg-surface p-5" aria-labelledby="due-heading">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 id="due-heading" class="text-base font-semibold">My tasks due soon</h2>
         <a
           href={resolve('/(app)/me/tasks')}
-          class="text-sm text-accent underline-offset-2 hover:underline"
+          class="text-sm text-accent-fg underline-offset-2 hover:underline"
         >
           View all
         </a>
@@ -103,12 +98,12 @@
       {#if dueSoon.length === 0}
         <p class="mt-2 text-sm text-text-muted">No tasks due in the next 7 days.</p>
       {:else}
-        <ul class="mt-3 list-none divide-y divide-border p-0">
+        <ul class="mt-3 list-none divide-y divide-line p-0">
           {#each dueSoon as task (task.id)}
             <li>
               <a
                 href={resolve('/(app)/me/tasks/[taskId]', { taskId: task.id })}
-                class="flex flex-wrap items-center gap-2 py-2 text-sm hover:text-accent"
+                class="flex flex-wrap items-center gap-2 py-2 text-sm hover:text-accent-fg"
               >
                 <span class="min-w-0 flex-1">{task.title}</span>
                 <span
@@ -124,15 +119,12 @@
       {/if}
     </section>
 
-    <section
-      class="rounded-lg border border-border bg-surface p-4"
-      aria-labelledby="projects-heading"
-    >
+    <section class="rounded-xl bg-surface p-5" aria-labelledby="projects-heading">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 id="projects-heading" class="text-base font-semibold">Active projects</h2>
         <a
           href={resolve('/(app)/projects')}
-          class="text-sm text-accent underline-offset-2 hover:underline"
+          class="text-sm text-accent-fg underline-offset-2 hover:underline"
         >
           All projects
         </a>
@@ -142,10 +134,10 @@
       {:else}
         <ul class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {#each activeProjects.slice(0, 6) as project (project.id)}
-            <li class="rounded-md border border-border p-3">
+            <li class="rounded-lg bg-surface-raised p-3">
               <a
                 href={resolve('/(app)/projects/[id]', { id: project.id })}
-                class="flex items-center justify-between gap-2 text-sm font-medium hover:text-accent"
+                class="flex items-center justify-between gap-2 text-sm font-medium hover:text-accent-fg"
               >
                 <span class="truncate">{project.name}</span>
                 <span class="shrink-0 text-text-muted">{project.progress}%</span>
@@ -171,7 +163,7 @@
           <h2 id="events-heading" class="text-base font-semibold">Today’s events</h2>
           <a
             href={resolve('/(app)/calendar')}
-            class="text-sm text-accent underline-offset-2 hover:underline"
+            class="text-sm text-accent-fg underline-offset-2 hover:underline"
           >
             Calendar
           </a>
@@ -191,7 +183,7 @@
           <h2 id="activity-heading" class="text-base font-semibold">Recent activity</h2>
           <a
             href={resolve('/(app)/me')}
-            class="text-sm text-accent underline-offset-2 hover:underline"
+            class="text-sm text-accent-fg underline-offset-2 hover:underline"
           >
             View all
           </a>

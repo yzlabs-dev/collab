@@ -102,11 +102,12 @@
     <h1 class="text-2xl font-semibold">Search</h1>
     <p class="text-sm text-text-muted">
       Projects, tasks, notes, documents and messages you can access. Press
-      <kbd class="rounded border border-border px-1.5 py-0.5 text-xs">/</kbd> to search from anywhere.
+      <kbd class="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-xs">/</kbd> to search
+      from anywhere.
     </p>
   </header>
 
-  <div class="flex flex-wrap items-end gap-4 rounded-lg border border-border bg-surface p-4">
+  <div class="flex flex-wrap items-end gap-4 rounded-lg bg-surface p-4">
     <fieldset class="min-w-0">
       <legend class="mb-2 text-sm font-medium text-text">Types</legend>
       <div class="flex flex-wrap gap-x-4 gap-y-2">
@@ -140,7 +141,7 @@
   </div>
 
   {#if q.trim().length < 2}
-    <p class="rounded-md border border-border bg-surface p-4 text-sm text-text-muted">
+    <p class="rounded-md bg-surface p-4 text-sm text-text-muted">
       Type at least two characters in the search box to see results.
     </p>
   {:else}

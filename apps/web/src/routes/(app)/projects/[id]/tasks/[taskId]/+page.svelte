@@ -225,8 +225,14 @@
   <title>{task ? `${task.title} · collab` : 'Task · collab'}</title>
 </svelte:head>
 
-<Sheet bind:open title="Task details" onOpenChange={onSheetChange} class="w-[min(36rem,100vw)]">
-  <div class="space-y-4">
+<Sheet
+  bind:open
+  title="Task details"
+  onOpenChange={onSheetChange}
+  widthClass="w-full sm:w-[32rem]"
+  paddingClass="p-4 sm:p-6"
+>
+  <div class="space-y-5 px-4 py-2 sm:px-0 sm:py-0">
     <p class="sr-only" role="status" aria-live="polite">{liveMessage}</p>
 
     {#if loading}
@@ -250,7 +256,7 @@
           bind:this={conflictBanner}
           tabindex="-1"
           role="alert"
-          class="rounded-md border border-warning bg-surface-raised p-3 text-sm"
+          class="rounded-md bg-warning/15 p-3 text-sm text-warning"
         >
           <p class="font-medium">Someone else edited this task.</p>
           <div class="mt-2 flex flex-wrap gap-2">
@@ -262,7 +268,7 @@
 
       <header class="space-y-2">
         <form
-          class="flex flex-wrap items-end gap-2"
+          class="flex flex-wrap items-center gap-2"
           onsubmit={(event) => {
             event.preventDefault();
             saveTitle();
@@ -275,11 +281,13 @@
               bind:value={titleDraft}
               disabled={readOnly || saving}
               maxlength={500}
-              class="min-h-11 w-full rounded-md border border-border bg-surface px-3 text-lg font-semibold text-text"
+              class="min-h-11 w-full rounded-md border-0 bg-transparent px-0 text-xl font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-4"
             />
           </div>
           {#if titleDraft.trim() !== task.title}
-            <Button type="submit" variant="secondary" disabled={saving || readOnly}>Save title</Button>
+            <Button type="submit" variant="secondary" size="sm" disabled={saving || readOnly}>
+              Save
+            </Button>
           {/if}
         </form>
         <div class="flex flex-wrap items-center gap-2 text-xs text-text-muted">
@@ -299,42 +307,42 @@
         </div>
       </header>
 
-      <div class="grid gap-3 sm:grid-cols-2">
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-medium">Status</span>
+      <div class="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+        <label class="flex min-h-10 items-center justify-between gap-2 text-sm">
+          <span class="text-text-muted">Status</span>
           <select
             value={task.status}
             disabled={readOnly || saving}
             onchange={(event) =>
               void savePatch({ status: (event.currentTarget as HTMLSelectElement).value as TaskStatus })}
-            class="min-h-11 rounded-md border border-border bg-surface px-3 text-text"
+            class="h-8 min-w-0 rounded-md bg-transparent px-2 text-right text-text hover:bg-surface-hover disabled:opacity-60"
           >
             {#each STATUS_ORDER as status (status)}
               <option value={status}>{STATUS_LABELS[status]}</option>
             {/each}
           </select>
         </label>
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-medium">Priority</span>
+        <label class="flex min-h-10 items-center justify-between gap-2 text-sm">
+          <span class="text-text-muted">Priority</span>
           <select
             value={task.priority}
             disabled={readOnly || saving}
             onchange={(event) =>
               void savePatch({ priority: (event.currentTarget as HTMLSelectElement).value as Priority })}
-            class="min-h-11 rounded-md border border-border bg-surface px-3 text-text"
+            class="h-8 min-w-0 rounded-md bg-transparent px-2 text-right text-text hover:bg-surface-hover disabled:opacity-60"
           >
             {#each PRIORITY_ORDER as priority (priority)}
               <option value={priority}>{PRIORITY_LABELS[priority]}</option>
             {/each}
           </select>
         </label>
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-medium">Assignee</span>
+        <label class="flex min-h-10 items-center justify-between gap-2 text-sm">
+          <span class="text-text-muted">Assignee</span>
           <select
             value={task.assignee?.id ?? ''}
             disabled={readOnly || saving}
             onchange={(event) => assigneeChange((event.currentTarget as HTMLSelectElement).value)}
-            class="min-h-11 rounded-md border border-border bg-surface px-3 text-text"
+            class="h-8 min-w-0 rounded-md bg-transparent px-2 text-right text-text hover:bg-surface-hover disabled:opacity-60"
           >
             <option value="">Unassigned</option>
             {#each members as member (member.id)}
@@ -342,23 +350,23 @@
             {/each}
           </select>
         </label>
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-medium">Due date</span>
+        <label class="flex min-h-10 items-center justify-between gap-2 text-sm">
+          <span class="text-text-muted">Due date</span>
           <input
             type="date"
             value={task.dueDate ?? ''}
             disabled={readOnly || saving}
             onchange={(event) => dueChange((event.currentTarget as HTMLInputElement).value)}
-            class="min-h-11 rounded-md border border-border bg-surface px-3 text-text"
+            class="h-8 min-w-0 rounded-md bg-transparent px-2 text-right text-text hover:bg-surface-hover disabled:opacity-60"
           />
         </label>
-        <label class="flex flex-col gap-1 text-sm sm:col-span-2">
-          <span class="font-medium">Milestone</span>
+        <label class="flex min-h-10 items-center justify-between gap-2 text-sm sm:col-span-2">
+          <span class="text-text-muted">Milestone</span>
           <select
             value={task.milestoneId ?? ''}
             disabled={readOnly || saving}
             onchange={(event) => milestoneChange((event.currentTarget as HTMLSelectElement).value)}
-            class="min-h-11 rounded-md border border-border bg-surface px-3 text-text"
+            class="h-8 min-w-0 rounded-md bg-transparent px-2 text-right text-text hover:bg-surface-hover disabled:opacity-60"
           >
             <option value="">No milestone</option>
             {#each milestones as milestone (milestone.id)}
@@ -378,7 +386,7 @@
       </div>
 
       {#if task.visibility === 'private'}
-        <p class="rounded-md border border-border bg-surface p-3 text-sm text-text-muted">
+        <p class="rounded-md bg-surface p-3 text-sm text-text-muted">
           This task is private. Its todos stay private to each person; comments open up after you
           publish it.
         </p>

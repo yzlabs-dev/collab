@@ -125,6 +125,8 @@ function staticRoutes(): string[] {
     '/notifications',
     '/settings',
     '/settings/profile',
+    '/settings/appearance',
+    '/settings/chat',
     '/settings/devices',
     '/settings/notifications',
     '/admin/members',
@@ -154,7 +156,13 @@ async function audit(page: Page): Promise<void> {
   await expectNoSeriousA11yViolations(page);
 }
 
-for (const theme of ['dark', 'light'] as const) {
+/** `A11Y_THEME=dark|light` runs one theme; the default audits both. */
+function themesToAudit(): Array<'dark' | 'light'> {
+  const requested = process.env.A11Y_THEME;
+  return requested === 'dark' || requested === 'light' ? [requested] : ['dark', 'light'];
+}
+
+for (const theme of themesToAudit()) {
   test(`axe: routes in ${theme} theme`, async ({ page }) => {
     await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
     for (const route of [...staticRoutes(), ...seededRoutes()]) {
@@ -170,7 +178,7 @@ for (const theme of ['dark', 'light'] as const) {
 }
 
 test('axe: public routes', async ({ page }) => {
-  for (const theme of ['dark', 'light'] as const) {
+  for (const theme of themesToAudit()) {
     await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
     for (const route of ['/login', '/invite/not-a-real-token', '/privacy']) {
       await test.step(`${theme} ${route}`, async () => {
@@ -183,7 +191,7 @@ test('axe: public routes', async ({ page }) => {
 });
 
 test('axe: project create dialog and task sheet in both themes', async ({ page }) => {
-  for (const theme of ['dark', 'light'] as const) {
+  for (const theme of themesToAudit()) {
     await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
     await test.step(theme, async () => {
       await page.goto('/projects');
@@ -277,8 +285,14 @@ test('touch targets: primary controls are at least 44px tall on mobile', async (
           .filter((element) => {
             const rect = element.getBoundingClientRect();
             const style = getComputedStyle(element);
+            // UI_DESIGN_SYSTEM §4.2: 44px for primary controls, 40px for
+            // icon-only buttons on coarse pointers.
+            const minimum = element.getAttribute('aria-label') ? 40 : 44;
             return (
-              rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && rect.height < 44
+              rect.width > 0 &&
+              rect.height > 0 &&
+              style.visibility !== 'hidden' &&
+              rect.height < minimum
             );
           })
           .map((element) =>

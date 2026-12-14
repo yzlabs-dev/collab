@@ -52,7 +52,7 @@
       aria-describedby={error ? errorId : undefined}
       placeholder="Write Markdown…"
       spellcheck="true"></textarea>
-    <div class="min-h-48 rounded-md border border-border bg-surface p-3">
+    <div class="min-h-48 rounded-md border border-line bg-surface p-3">
       <p class="mb-1 text-xs font-medium tracking-wide text-text-muted uppercase">Preview</p>
       {#if value.trim()}
         <Markdown source={value} />

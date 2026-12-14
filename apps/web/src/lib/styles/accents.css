@@ -1,0 +1,130 @@
+/*
+  Accent presets (U10). Each block overrides only the five accent tokens from
+  `docs/UI_DESIGN_SYSTEM.md` §2. Indigo matches the base values in tokens.css.
+  Every value is checked by `tests/tokens-contrast.test.ts` in both themes:
+  white on accent/accent-hover ≥ 4.5, accent-fg on every surface ≥ 4.5 and
+  focus-ring on every surface ≥ 3. Do not change a value without re-running it.
+*/
+
+[data-accent='indigo'][data-theme='dark'] {
+  --accent: #5b61f0;
+  --accent-hover: #6065f2;
+  --accent-fg: #a3a9ff;
+  --accent-soft: rgb(91 97 240 / 0.16);
+  --focus-ring: #8f96ff;
+}
+
+[data-accent='indigo'][data-theme='light'] {
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-fg: #4338ca;
+  --accent-soft: rgb(79 70 229 / 0.1);
+  --focus-ring: #4338ca;
+}
+
+[data-accent='blue'][data-theme='dark'] {
+  --accent: #3168dd;
+  --accent-hover: #3a6edf;
+  --accent-fg: #c6d7fa;
+  --accent-soft: rgb(49 104 221 / 0.16);
+  --focus-ring: #c6d7fa;
+}
+
+[data-accent='blue'][data-theme='light'] {
+  --accent: #3168dd;
+  --accent-hover: #245edb;
+  --accent-fg: #3168dd;
+  --accent-soft: rgb(49 104 221 / 0.1);
+  --focus-ring: #3168dd;
+}
+
+[data-accent='teal'][data-theme='dark'] {
+  --accent: #147b6f;
+  --accent-hover: #137267;
+  --accent-fg: #c6faf4;
+  --accent-soft: rgb(20 123 111 / 0.16);
+  --focus-ring: #c6faf4;
+}
+
+[data-accent='teal'][data-theme='light'] {
+  --accent: #147b6f;
+  --accent-hover: #126e63;
+  --accent-fg: #147b6f;
+  --accent-soft: rgb(20 123 111 / 0.1);
+  --focus-ring: #147b6f;
+}
+
+[data-accent='green'][data-theme='dark'] {
+  --accent: #157f3c;
+  --accent-hover: #137638;
+  --accent-fg: #c6fad9;
+  --accent-soft: rgb(21 127 60 / 0.16);
+  --focus-ring: #c6fad9;
+}
+
+[data-accent='green'][data-theme='light'] {
+  --accent: #157f3c;
+  --accent-hover: #126e35;
+  --accent-fg: #157f3c;
+  --accent-soft: rgb(21 127 60 / 0.1);
+  --focus-ring: #157f3c;
+}
+
+[data-accent='orange'][data-theme='dark'] {
+  --accent: #ab581c;
+  --accent-hover: #b45c1d;
+  --accent-fg: #fadcc6;
+  --accent-soft: rgb(171 88 28 / 0.16);
+  --focus-ring: #fadcc6;
+}
+
+[data-accent='orange'][data-theme='light'] {
+  --accent: #ab581c;
+  --accent-hover: #9a4e18;
+  --accent-fg: #ab581c;
+  --accent-soft: rgb(171 88 28 / 0.1);
+  --focus-ring: #ab581c;
+}
+
+[data-accent='rose'][data-theme='dark'] {
+  --accent: #d7234a;
+  --accent-hover: #dc284f;
+  --accent-fg: #fac6d2;
+  --accent-soft: rgb(215 35 74 / 0.16);
+  --focus-ring: #fac6d2;
+}
+
+[data-accent='rose'][data-theme='light'] {
+  --accent: #d7234a;
+  --accent-hover: #c01f42;
+  --accent-fg: #d7234a;
+  --accent-soft: rgb(215 35 74 / 0.1);
+  --focus-ring: #d7234a;
+}
+
+[data-accent='violet'][data-theme='dark'] {
+  --accent: #8a4be2;
+  --accent-hover: #9054e3;
+  --accent-fg: #dcc6fa;
+  --accent-soft: rgb(138 75 226 / 0.16);
+  --focus-ring: #dcc6fa;
+}
+
+[data-accent='violet'][data-theme='light'] {
+  --accent: #8a4be2;
+  --accent-hover: #7c3fd8;
+  --accent-fg: #8a4be2;
+  --accent-soft: rgb(138 75 226 / 0.1);
+  --focus-ring: #8a4be2;
+}
+
+/* Forced colours: the system palette wins, the accent hue is ignored. */
+@media (forced-colors: active) {
+  :root {
+    --accent: Canvas;
+    --accent-hover: Canvas;
+    --accent-fg: CanvasText;
+    --accent-soft: Canvas;
+    --focus-ring: CanvasText;
+  }
+}

@@ -96,13 +96,13 @@
   }
 </script>
 
-<div class="mt-1 rounded-lg border border-border bg-surface p-3" data-poll-id={poll.id}>
+<div class="mt-1 max-w-md rounded-lg bg-surface-raised p-3" data-poll-id={poll.id}>
   <div class="flex flex-wrap items-start justify-between gap-2">
     <p class="text-sm font-semibold text-text">{poll.question}</p>
     <span
       class={cx(
         'rounded-full px-2 py-0.5 text-xs',
-        poll.closed ? 'bg-surface-raised text-text-muted' : 'bg-accent-soft text-text',
+        poll.closed ? 'bg-surface-active text-text-muted' : 'bg-accent-soft text-text',
       )}
     >
       {poll.closed ? 'Closed' : poll.multiChoice ? 'Multi-choice' : 'Single choice'}
@@ -114,13 +114,12 @@
     {total === 1 ? 'vote' : 'votes'} · {closeWhen()}
   </p>
 
-  <fieldset class="mt-2 space-y-2" disabled={busy || poll.closed}>
+  <fieldset class="mt-2 space-y-0.5" disabled={busy || poll.closed}>
     <legend class="sr-only">Your vote on {poll.question}</legend>
     {#each poll.options as option (option.id)}
-      <div class="rounded-md border border-border p-2">
-        <label class="flex items-start gap-2 text-sm text-text">
+      <div class="rounded-md px-1.5 py-1 hover:bg-surface-hover">
+        <label class="flex cursor-pointer items-center gap-2 text-sm text-text">
           <input
-            class="mt-1"
             type={poll.multiChoice ? 'checkbox' : 'radio'}
             name={`poll-${poll.id}`}
             value={option.id}
@@ -130,9 +129,12 @@
               toggle(option.id, (event.currentTarget as HTMLInputElement).checked)}
           />
           <span class="min-w-0 flex-1">{option.label}</span>
+          <span class="shrink-0 text-xs tabular-nums text-text-muted">
+            {percent(option.count)}%
+          </span>
         </label>
         <div
-          class="mt-1 h-2 overflow-hidden rounded-full bg-surface-raised"
+          class="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-active"
           role="progressbar"
           aria-label={`${option.label}: ${option.count} of ${total} votes`}
           aria-valuemin="0"
@@ -144,14 +146,18 @@
             style={`width: ${percent(option.count)}%`}
           ></div>
         </div>
-        <div class="mt-1 flex flex-wrap items-center justify-between gap-1 text-xs text-text-muted">
+        <div
+          class="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-xs text-text-muted"
+        >
           <span>
             {option.count}
             {option.count === 1 ? 'vote' : 'votes'} · {percent(option.count)}%
           </span>
           {#if option.voters.length > 0}
             <details>
-              <summary class="cursor-pointer">Voters ({option.voters.length})</summary>
+              <summary class="cursor-pointer text-text-subtle">
+                Voters ({option.voters.length})
+              </summary>
               <ul class="mt-1 space-y-0.5">
                 {#each option.voters as voter (voter.id)}
                   <li>{voter.name}</li>
@@ -164,11 +170,11 @@
     {/each}
   </fieldset>
 
-  <div class="mt-2 flex flex-wrap gap-2">
+  <div class="mt-2 flex flex-wrap gap-1">
     {#if !poll.closed && selected.length > 0}
       <button
         type="button"
-        class="min-h-8 rounded-md border border-border px-2 text-xs text-text-muted hover:bg-surface-raised hover:text-text"
+        class="h-7 rounded-md px-2 text-xs text-text-muted hover:bg-surface-hover hover:text-text"
         disabled={busy}
         onclick={() => void clear()}
       >
@@ -178,7 +184,7 @@
     {#if canClose}
       <button
         type="button"
-        class="min-h-8 rounded-md border border-border px-2 text-xs text-text-muted hover:bg-surface-raised hover:text-text"
+        class="h-7 rounded-md px-2 text-xs text-text-muted hover:bg-surface-hover hover:text-text"
         disabled={busy}
         onclick={() => void close()}
       >

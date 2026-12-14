@@ -7,13 +7,22 @@
   import type { SearchHitDto } from '@collab/shared';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
+  import Kbd from '$lib/components/ui/Kbd.svelte';
   import { Search as SearchIcon } from 'lucide-svelte';
   import { onDestroy } from 'svelte';
   import { searchApi } from './api';
   import { hitHref, SEARCH_TYPE_LABELS } from './links';
   import SnippetText from './SnippetText.svelte';
 
-  let { class: className = '' }: { class?: string } = $props();
+  export interface SearchBoxProps {
+    class?: string;
+    /** Shows the `/` shortcut hint inside the field (desktop top bar). */
+    hint?: boolean;
+    /** Focuses the field on mount (mobile search sheet). */
+    autofocus?: boolean;
+  }
+
+  let { class: className = '', hint = false, autofocus = false }: SearchBoxProps = $props();
 
   let root = $state<HTMLDivElement | null>(null);
   let input = $state<HTMLInputElement | null>(null);
@@ -35,6 +44,10 @@
   onDestroy(() => {
     if (timer !== undefined) clearTimeout(timer);
     requestId += 1;
+  });
+
+  $effect(() => {
+    if (autofocus) input?.focus();
   });
 
   // When the results page is opened or its ?q changes, mirror it in the box.
@@ -172,12 +185,23 @@
     onfocus={() => {
       if (hasQuery) open = true;
     }}
-    class="min-h-11 w-full rounded-md border border-border bg-surface pl-9 pr-3 text-sm text-text placeholder:text-text-muted"
+    class="h-9 w-full rounded-md border border-border bg-surface pl-9 text-sm text-text placeholder:text-text-muted coarse:h-11 {hint
+      ? 'pr-10'
+      : 'pr-3'}"
   />
+
+  {#if hint}
+    <span
+      class="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 lg:block"
+      aria-hidden="true"
+    >
+      <Kbd>/</Kbd>
+    </span>
+  {/if}
 
   {#if open && hasQuery}
     <div
-      class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-md border border-border bg-surface shadow-lg"
+      class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-md border border-line bg-surface shadow-lg"
     >
       {#if loading}
         <p role="status" class="px-3 py-2 text-sm text-text-muted">Searching…</p>
@@ -220,7 +244,7 @@
 
       <a
         href={`/search?q=${encodeURIComponent(query.trim())}`}
-        class="block border-t border-border px-3 py-2 text-sm font-medium text-accent hover:bg-surface-raised"
+        class="block border-t border-border px-3 py-2 text-sm font-medium text-accent-fg hover:bg-surface-raised"
       >
         All results for “{query.trim()}”
       </a>

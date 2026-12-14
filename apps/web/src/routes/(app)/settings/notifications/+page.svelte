@@ -222,7 +222,7 @@
   </div>
   <a
     href={resolve('/notifications')}
-    class="text-sm text-accent underline-offset-2 hover:underline"
+    class="text-sm text-accent-fg underline-offset-2 hover:underline"
     onclick={(event) => {
       event.preventDefault();
       void goto(resolve('/notifications'));
@@ -238,7 +238,7 @@
   <p role="status" aria-live="polite" class="mt-4 text-sm text-text-muted">{status}</p>
 {/if}
 {#if error}
-  <p role="alert" class="mt-4 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
+  <p role="alert" class="mt-4 rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
     {error}
   </p>
 {/if}
@@ -324,7 +324,7 @@
 
     <section aria-labelledby="push-heading">
       <h2 id="push-heading" class="text-lg font-semibold">Push notifications</h2>
-      <div class="mt-3 max-w-xl space-y-3 rounded-lg border border-border bg-surface p-4">
+      <div class="mt-3 space-y-3 rounded-xl bg-surface p-4">
         {#if pushState === 'checking'}
           <p class="text-sm text-text-muted" aria-busy="true">Checking this device…</p>
         {:else if pushState === 'unsupported'}
@@ -367,7 +367,7 @@
           <p role="status" aria-live="polite" class="text-sm text-text-muted">{pushMessage}</p>
         {/if}
 
-        <div class="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+        <div class="flex flex-wrap items-center gap-3 border-t border-line pt-3">
           <Button variant="secondary" loading={testing} onclick={() => void sendTest()}>
             Send test notification
           </Button>
@@ -387,7 +387,7 @@
         <p class="mt-3 text-sm text-text-muted">No devices are subscribed to push yet.</p>
       {:else}
         <ul
-          class="mt-3 m-0 max-w-xl list-none divide-y divide-border rounded-lg border border-border bg-surface p-0"
+          class="mt-3 m-0 list-none divide-y divide-line overflow-hidden rounded-xl bg-surface p-0"
         >
           {#each devices as device (device.id)}
             <li class="flex flex-wrap items-center gap-3 p-4">

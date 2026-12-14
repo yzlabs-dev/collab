@@ -127,9 +127,9 @@
   bind:this={grid}
   role="grid"
   aria-label={`${monthLabel(anchorKey)} calendar`}
-  class="overflow-hidden rounded-lg border border-border bg-surface"
+  class="overflow-hidden rounded-xl bg-surface"
 >
-  <div role="row" class="grid grid-cols-7 border-b border-border bg-surface-raised">
+  <div role="row" class="grid grid-cols-7 border-b border-line">
     {#each weekdays as weekday (weekday)}
       <div role="columnheader" class="px-2 py-2 text-xs font-medium text-text-muted">
         {weekday}
@@ -137,7 +137,7 @@
     {/each}
   </div>
   {#each matrix as week (week[0])}
-    <div role="row" class="grid grid-cols-7 border-b border-border last:border-b-0">
+    <div role="row" class="grid grid-cols-7 border-b border-line last:border-b-0">
       {#each week as key (key)}
         {@const dayEvents = eventsByDay.get(key) ?? []}
         {@const dayOverlays = overlaysByDay.get(key) ?? []}
@@ -155,7 +155,7 @@
           onkeydown={(event) => onkeydown(event, key)}
           onfocus={() => (focusedKey = key)}
           class={cx(
-            'group relative flex min-h-24 flex-col gap-0.5 border-r border-border p-1 text-left align-top last:border-r-0 focus-visible:z-10',
+            'group relative flex min-h-24 flex-col gap-0.5 border-r border-line p-1 text-left align-top last:border-r-0 focus-visible:z-10',
             Number(key.slice(5, 7)) !== monthNumber && 'bg-bg/40 text-text-muted',
             selectedKey === key && 'bg-surface-raised',
           )}
@@ -173,7 +173,7 @@
             <span
               class={cx(
                 'grid size-6 place-items-center rounded-full text-xs tabular-nums',
-                key === todayKey && 'bg-accent font-semibold text-accent-text',
+                key === todayKey && 'bg-accent-soft font-semibold text-accent-fg',
               )}
             >
               {Number(key.slice(8, 10))}

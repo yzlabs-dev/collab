@@ -18,17 +18,17 @@
   let { tone = 'neutral', class: className = '', children }: BadgeProps = $props();
 
   const tones: Record<Tone, string> = {
-    neutral: 'border-border text-text-muted',
-    success: 'border-success text-success',
-    warning: 'border-warning text-warning',
-    danger: 'border-danger text-danger',
-    info: 'border-info text-info',
+    neutral: 'bg-surface-active text-text-muted',
+    success: 'bg-surface text-success',
+    warning: 'bg-surface text-warning',
+    danger: 'bg-surface text-danger',
+    info: 'bg-surface text-info',
   };
 </script>
 
 <span
   class={cx(
-    'inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium',
+    'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
     tones[tone],
     className,
   )}

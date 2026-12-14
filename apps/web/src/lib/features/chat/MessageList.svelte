@@ -32,9 +32,12 @@
     showReadDivider?: boolean;
     /** Receipts are limited to DMs and channels with at most ten members. */
     receiptsEnabled?: boolean;
+    /** Unread count shown on the "Jump to latest" pill. */
+    unreadCount?: number;
     onloadolder: () => Promise<void> | void;
     onjumplatest: () => Promise<void> | void;
     onretry: (clientMsgId: string) => void;
+    ondiscard?: (clientMsgId: string) => void;
     onreact: (messageId: string, emoji: string) => Promise<void> | void;
     onedit: (messageId: string, body: string) => Promise<void> | void;
     ondelete: (messageId: string) => Promise<void> | void;
@@ -59,9 +62,11 @@
     viewerLastReadId = null,
     showReadDivider = false,
     receiptsEnabled = false,
+    unreadCount = 0,
     onloadolder,
     onjumplatest,
     onretry,
+    ondiscard = () => {},
     onreact,
     onedit,
     ondelete,
@@ -299,7 +304,7 @@
     aria-label="Messages"
     aria-live={announce ? 'polite' : 'off'}
     aria-relevant="additions"
-    class="h-full overflow-y-auto px-1 py-2"
+    class="h-full overflow-y-auto py-2"
     onscroll={onScroll}
   >
     {#if hasMoreBefore}
@@ -320,24 +325,24 @@
         No messages yet. Say hello to start the conversation.
       </p>
     {:else}
-      <div class="space-y-1">
+      <div>
         {#each rows as row (row.key)}
           {#if row.kind === 'day'}
-            <div class="flex items-center gap-3 px-2 py-3" role="separator" aria-label={row.label}>
-              <span class="h-px flex-1 bg-border"></span>
-              <span class="text-xs font-medium text-text-muted">{row.label}</span>
-              <span class="h-px flex-1 bg-border"></span>
+            <div class="my-2 flex items-center gap-3 px-4" role="separator" aria-label={row.label}>
+              <span class="h-px flex-1 border-t border-line"></span>
+              <span class="rounded bg-bg px-3 text-xs text-text-muted">{row.label}</span>
+              <span class="h-px flex-1 border-t border-line"></span>
             </div>
           {:else if row.kind === 'unread'}
             <div
-              class="flex items-center gap-3 px-2 py-2"
+              class="my-1 flex items-center gap-3 px-4"
               role="separator"
               aria-label="New messages"
               data-testid="unread-divider"
             >
-              <span class="h-px flex-1 bg-accent"></span>
-              <span class="text-xs font-semibold text-accent">New messages</span>
-              <span class="h-px flex-1 bg-accent"></span>
+              <span class="h-px flex-1 bg-danger"></span>
+              <span class="rounded bg-bg px-3 text-xs font-semibold text-danger">New</span>
+              <span class="h-px flex-1 bg-danger"></span>
             </div>
           {:else if row.kind === 'seen'}
             <SeenBy users={row.users} />
@@ -350,6 +355,7 @@
               {viewerId}
               {viewerIsAdmin}
               {channelKind}
+              {channelId}
               highlight={row.highlight}
               onreact={(emoji) => onreact(row.message.id, emoji)}
               onedit={(body) => onedit(row.message.id, body)}
@@ -364,8 +370,8 @@
               authorName={authorName(row.pending.authorId)}
               authorAvatar={authorAvatar(row.pending.authorId)}
               showHeader={row.showHeader}
-              {viewerId}
               onretry={() => onretry(row.pending.clientMsgId)}
+              ondelete={() => ondiscard(row.pending.clientMsgId)}
             />
           {/if}
         {/each}
@@ -376,10 +382,15 @@
   {#if !atBottom}
     <button
       type="button"
-      class="absolute right-3 bottom-3 min-h-10 rounded-full border border-border bg-surface-raised px-4 text-sm font-medium text-text shadow-md hover:bg-surface"
+      class="absolute bottom-3 left-1/2 flex h-9 -translate-x-1/2 items-center gap-2 rounded-full bg-accent px-4 text-sm font-medium text-accent-text shadow-md hover:bg-accent-hover"
       onclick={() => void jumpToLatest()}
     >
       Jump to latest
+      {#if unreadCount > 0}
+        <span class="rounded-full bg-accent-text/20 px-1.5 text-xs tabular-nums">
+          {unreadCount}
+        </span>
+      {/if}
     </button>
   {/if}
 </div>

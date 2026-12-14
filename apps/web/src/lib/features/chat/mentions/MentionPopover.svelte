@@ -20,6 +20,8 @@
     type MentionToken,
     type MentionValidationContext,
   } from '@collab/shared';
+  import Avatar from '$lib/components/ui/Avatar.svelte';
+  import { CheckSquare, FileText, Flag, Megaphone, StickyNote } from 'lucide-svelte';
   import { mentionsApi } from './api';
 
   export interface MentionPopoverProps {
@@ -57,6 +59,13 @@
     domId: string;
     index: number;
   }
+
+  const TYPE_LABELS: Record<MentionItemType, string> = {
+    task: 'Task',
+    milestone: 'Milestone',
+    document: 'Document',
+    note: 'Note',
+  };
 
   interface OptionGroup {
     key: string;
@@ -250,22 +259,25 @@
 </script>
 
 <div
-  class="absolute inset-x-0 top-full z-20 mt-1 rounded-md border border-border bg-surface shadow-lg"
+  class="absolute bottom-full left-0 z-20 mb-1 w-72 max-w-[calc(100vw-1rem)] rounded-lg border border-line bg-surface-raised p-1 shadow-md"
 >
   <div
     id={listId}
     role="listbox"
     aria-label="Mention suggestions"
-    class="max-h-64 overflow-y-auto p-1"
+    class="max-h-64 overflow-y-auto p-0.5"
   >
     {#if groups.length === 0}
-      <p class="px-2 py-1 text-sm text-text-muted">
+      <p class="px-2 py-1.5 text-sm text-text-muted">
         {searching ? 'Searching…' : failed ? 'Could not search mentions.' : 'No matches.'}
       </p>
     {:else}
       {#each groups as group (group.key)}
         <div role="group" aria-label={group.label}>
-          <div class="px-2 py-1 text-xs font-medium uppercase text-text-muted" aria-hidden="true">
+          <div
+            class="px-2 pb-0.5 pt-1.5 text-[11px] font-medium uppercase tracking-wide text-text-muted"
+            aria-hidden="true"
+          >
             {group.label}
           </div>
           {#each group.options as option (option.domId)}
@@ -273,8 +285,9 @@
               id={option.domId}
               role="option"
               tabindex="-1"
+              aria-label={`@${option.label}`}
               aria-selected={option.index === activeIndex}
-              class="cursor-pointer rounded-sm px-2 py-1 text-sm text-text aria-selected:bg-surface-raised"
+              class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-text aria-selected:bg-surface-active"
               onmousedown={(event) => event.preventDefault()}
               onclick={() => select(option)}
               onkeydown={(event) => {
@@ -282,7 +295,47 @@
               }}
               onmouseenter={() => (activeIndex = option.index)}
             >
-              <span class="text-accent">@</span>{option.label}
+              {#if option.token.type === 'user'}
+                <Avatar name={option.label} size={24} />
+              {:else if option.token.type === 'all'}
+                <span
+                  class="grid size-6 shrink-0 place-items-center rounded-full bg-surface-active text-text-muted"
+                >
+                  <Megaphone size={13} aria-hidden="true" />
+                </span>
+              {:else if option.token.type === 'task'}
+                <span
+                  class="grid size-6 shrink-0 place-items-center rounded-full bg-surface-active text-text-muted"
+                >
+                  <CheckSquare size={13} aria-hidden="true" />
+                </span>
+              {:else if option.token.type === 'milestone'}
+                <span
+                  class="grid size-6 shrink-0 place-items-center rounded-full bg-surface-active text-text-muted"
+                >
+                  <Flag size={13} aria-hidden="true" />
+                </span>
+              {:else if option.token.type === 'document'}
+                <span
+                  class="grid size-6 shrink-0 place-items-center rounded-full bg-surface-active text-text-muted"
+                >
+                  <FileText size={13} aria-hidden="true" />
+                </span>
+              {:else}
+                <span
+                  class="grid size-6 shrink-0 place-items-center rounded-full bg-surface-active text-text-muted"
+                >
+                  <StickyNote size={13} aria-hidden="true" />
+                </span>
+              {/if}
+              <span class="min-w-0 flex-1 truncate">{option.label}</span>
+              <span class="shrink-0 text-xs text-text-muted">
+                {option.token.type === 'user'
+                  ? 'Person'
+                  : option.token.type === 'all'
+                    ? 'Everyone'
+                    : TYPE_LABELS[option.token.type]}
+              </span>
             </div>
           {/each}
         </div>

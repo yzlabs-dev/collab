@@ -87,6 +87,7 @@ test('board moves with the keyboard, and private todos stay private', async ({
   await manage.getByRole('button', { name: 'Done' }).click();
 
   await page.getByRole('link', { name: 'Board', exact: true }).click();
+  await page.getByRole('button', { name: 'Show quick add for To do' }).click();
   await page.getByLabel('Add to To do').fill(taskTitle);
   await page.getByRole('button', { name: 'Add task to To do' }).click();
   await expect(page.getByRole('link', { name: taskTitle })).toBeVisible();
@@ -94,10 +95,15 @@ test('board moves with the keyboard, and private todos stay private', async ({
   const moveButton = page.getByRole('button', { name: `Move to… ${taskTitle}` });
   await moveButton.focus();
   await page.keyboard.press('Enter');
+  // Wait for the menu before arrowing: a missed open turns the keystrokes into
+  // no-ops and the card never moves.
+  const moveMenu = page.getByRole('menu');
+  await expect(moveMenu).toBeVisible();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
+  await expect(moveMenu).toBeHidden();
 
   const inProgress = page.getByRole('region', { name: /In progress/ });
   await expect(inProgress.getByRole('link', { name: taskTitle })).toBeVisible();
@@ -185,6 +191,7 @@ test('E2E-03: a card moves with the mouse and progress updates', async ({
   expect(milestoneResponse.status(), await milestoneResponse.text()).toBe(201);
 
   await page.goto(`/projects/${project.id}/board`);
+  await page.getByRole('button', { name: 'Show quick add for To do' }).click();
   await page.getByLabel('Add to To do').fill(taskTitle);
   await page.getByRole('button', { name: 'Add task to To do' }).click();
   const taskLink = page.getByRole('link', { name: taskTitle });

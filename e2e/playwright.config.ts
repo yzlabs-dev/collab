@@ -4,7 +4,6 @@ const APP_PORT = 8787;
 
 export default defineConfig({
   testDir: '.',
-  testMatch: ['tests/**/*.spec.ts', 'a11y/**/*.spec.ts'],
   fullyParallel: true,
   // Local D1 rejects concurrent writes (SQLITE_BUSY) while several tests seed
   // users through wrangler; one worker keeps the suite deterministic.
@@ -27,6 +26,7 @@ export default defineConfig({
     : [
         {
           command: 'pnpm db:migrate:local && pnpm dev',
+          env: process.env.UI_SHOTS ? { VITE_UI_GALLERY: '1' } : {},
           url: `http://localhost:${APP_PORT}/api/v1/health`,
           cwd: '..',
           // A stale dev server can be alive but unresponsive; fail fast instead
@@ -35,5 +35,19 @@ export default defineConfig({
           timeout: 240_000,
         },
       ],
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      testMatch: ['tests/**/*.spec.ts', 'a11y/**/*.spec.ts'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      // Screenshot harness (`pnpm ui:shots`). Excluded from `pnpm e2e` and CI,
+      // which pass `--project=chromium`.
+      name: 'ui-shots',
+      testMatch: ['ui/**/*.spec.ts'],
+      timeout: 300_000,
+      use: { ...devices['Desktop Chrome'] },
+    },
+  ],
 });

@@ -157,7 +157,6 @@ describe('SeenBy', () => {
       props: { users: [member('user-2', 'Maria'), member('user-3', 'John')] },
     });
     expect(screen.getByRole('group', { name: 'Seen by Maria, John' })).toBeVisible();
-    expect(screen.getByText('Seen by')).toBeVisible();
   });
 });
 
@@ -186,7 +185,7 @@ describe('MessageList unread divider and receipts', () => {
       },
     });
 
-    expect(screen.getByTestId('unread-divider')).toHaveTextContent('New messages');
+    expect(screen.getByTestId('unread-divider')).toHaveTextContent('New');
     expect(screen.getByRole('group', { name: 'Seen by Maria' })).toBeVisible();
   });
 

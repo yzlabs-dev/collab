@@ -38,7 +38,7 @@
       <li>
         <a
           href={resolve('/(app)/chat/[channelId]', { channelId: channel.id })}
-          class="flex min-h-10 items-center gap-2 py-1 text-sm hover:text-accent"
+          class="flex min-h-10 items-center gap-2 py-1 text-sm hover:text-accent-fg"
         >
           <span class="min-w-0 flex-1 truncate">
             {channel.kind === 'dm' ? '' : '#'}{channelDisplayName(channel, viewerId)}

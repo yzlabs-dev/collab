@@ -43,7 +43,7 @@ describe('TaskCard', () => {
       '/projects/project-1/tasks/task-1',
     );
     expect(screen.getByText('High')).toBeVisible();
-    expect(screen.getByText(/overdue/)).toBeVisible();
+    expect(screen.getByText(/Overdue/)).toBeVisible();
     expect(screen.getByText('Private')).toBeVisible();
     expect(screen.getByText('2 todos')).toBeVisible();
     await expectNoViolations(container);

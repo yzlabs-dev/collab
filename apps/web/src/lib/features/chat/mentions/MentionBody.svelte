@@ -19,11 +19,10 @@
 
   export interface MentionBodyProps {
     body: string;
-    viewerId?: string;
     class?: string;
   }
 
-  let { body, viewerId = '', class: className = '' }: MentionBodyProps = $props();
+  let { body, class: className = '' }: MentionBodyProps = $props();
 
   let root = $state<HTMLDivElement | null>(null);
   const tokens = $derived(parseMentionTokens(body));
@@ -38,13 +37,9 @@
         };
   }
 
-  function chipClass(token: MentionToken, accessible: boolean | undefined): string {
-    const base = 'mention-chip inline-flex items-center rounded-sm px-1 font-medium no-underline';
-    const tone = accessible
-      ? token.type === 'user' && viewerId && token.id === viewerId
-        ? 'bg-accent/15 text-accent'
-        : 'bg-surface-raised text-accent'
-      : 'text-text-muted italic';
+  function chipClass(accessible: boolean | undefined): string {
+    const base = 'mention-chip inline-flex items-center rounded px-1 font-medium no-underline';
+    const tone = accessible ? 'bg-mention text-accent-fg' : 'text-text-muted italic';
     return cx(base, tone);
   }
 
@@ -80,7 +75,7 @@
         const item = resolveItem(token);
         const accessible = item?.accessible;
         const chip = item?.url ? document.createElement('a') : document.createElement('span');
-        chip.className = chipClass(token, accessible);
+        chip.className = chipClass(accessible);
         chip.dataset.mentionType = token.type;
         if (accessible) {
           const label = item?.label ?? token.type;

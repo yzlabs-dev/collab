@@ -3,7 +3,9 @@
   import Badge from '$lib/components/ui/Badge.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Dialog from '$lib/components/ui/Dialog.svelte';
-  import Input from '$lib/components/ui/Input.svelte';
+  import IconButton from '$lib/components/ui/IconButton.svelte';
+  import Popover from '$lib/components/ui/Popover.svelte';
+  import Select from '$lib/components/ui/Select.svelte';
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
   import Textarea from '$lib/components/ui/Textarea.svelte';
   import Toast from '$lib/components/ui/Toast.svelte';
@@ -29,7 +31,7 @@
   import { replaceState } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { Plus } from 'lucide-svelte';
+  import { ListFilter, Plus, Search, X } from 'lucide-svelte';
   import { getContext, onMount } from 'svelte';
   import { SvelteURLSearchParams } from 'svelte/reactivity';
 
@@ -58,6 +60,18 @@
   let loadedOnce = $state(false);
 
   let dragOverStatus = $state<TaskStatus | null>(null);
+  let boardScroller = $state<HTMLDivElement | undefined>();
+
+  function jumpToColumn(status: TaskStatus): void {
+    if (!boardScroller) return;
+    const target = boardScroller.querySelector<HTMLElement>(`#column-${status}`);
+    if (!target) return;
+    const left =
+      target.getBoundingClientRect().left -
+      boardScroller.getBoundingClientRect().left +
+      boardScroller.scrollLeft;
+    boardScroller.scrollTo({ left: Math.max(0, left - 16), behavior: 'smooth' });
+  }
   let draggingId = $state<string | null>(null);
   let quickAdd = $state<Record<TaskStatus, string>>({
     todo: '',
@@ -66,6 +80,13 @@
     done: '',
   });
   let quickBusy = $state<TaskStatus | null>(null);
+  let quickAddOpen = $state<Record<TaskStatus, boolean>>({
+    todo: false,
+    in_progress: false,
+    in_review: false,
+    done: false,
+  });
+  let filterOpen = $state(false);
 
   let createOpen = $state(false);
   let createStatus = $state<TaskStatus>('todo');
@@ -90,6 +111,19 @@
   let sortDirection = $state<'ascending' | 'descending'>('ascending');
 
   const milestoneById = $derived(new Map(milestones.map((item) => [item.id, item])));
+  const activeFilterCount = $derived(
+    Number(Boolean(assignee)) +
+      Number(Boolean(priority)) +
+      Number(Boolean(milestoneId)) +
+      Number(privateOnly),
+  );
+  const assigneeLabel = $derived(
+    assignee === 'me'
+      ? 'Me'
+      : assignee === 'unassigned'
+        ? 'Unassigned'
+        : (members.find((member) => member.id === assignee)?.name ?? ''),
+  );
 
   const visibleTasks = $derived.by(() => {
     let list = tasks;
@@ -261,6 +295,7 @@
       });
       tasks = [...tasks, created];
       quickAdd[status] = '';
+      quickAddOpen[status] = false;
       announcement = `Added ${created.title} to ${STATUS_LABELS[status]}.`;
     } catch (error) {
       toast = error instanceof Error ? error.message : 'Could not add the task.';
@@ -268,6 +303,21 @@
     } finally {
       quickBusy = null;
     }
+  }
+
+  function toggleQuickAdd(status: TaskStatus): void {
+    quickAddOpen[status] = !quickAddOpen[status];
+    if (quickAddOpen[status]) {
+      requestAnimationFrame(() => document.getElementById(`quick-${status}`)?.focus());
+    }
+  }
+
+  function clearFilters(): void {
+    assignee = '';
+    priority = '';
+    milestoneId = '';
+    privateOnly = false;
+    syncUrl();
   }
 
   function openCreate(status: TaskStatus): void {
@@ -369,10 +419,10 @@
   <Toast message={toast} tone={toastTone} />
   <p class="sr-only" role="status" aria-live="polite">{announcement}</p>
 
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="flex flex-wrap items-center justify-between gap-3">
     <h2 class="text-xl font-semibold">Tasks</h2>
     <div class="flex flex-wrap items-center gap-2">
-      <div role="group" aria-label="View" class="flex rounded-md border border-border p-0.5">
+      <div role="group" aria-label="View" class="flex rounded-md bg-surface p-0.5">
         <button
           type="button"
           aria-pressed={view === 'board'}
@@ -398,61 +448,167 @@
     </div>
   </div>
 
-  <section aria-label="Task filters" class="rounded-lg border border-border bg-surface p-3">
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <Input label="Search tasks" type="search" bind:value={q} oninput={onSearchInput} />
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium">Assignee</span>
-        <select
-          class="min-h-11 rounded-md border border-border bg-surface px-3 text-sm text-text"
+  <div class="flex flex-wrap items-center gap-2">
+    <div class="relative min-w-48 flex-1">
+      <Search
+        size={16}
+        aria-hidden="true"
+        class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+      />
+      <label class="sr-only" for="board-search">Search tasks</label>
+      <input
+        id="board-search"
+        type="search"
+        bind:value={q}
+        oninput={onSearchInput}
+        aria-label="Search tasks"
+        placeholder="Search tasks…"
+        class="h-9 w-full rounded-md border border-border bg-surface pl-9 pr-3 text-sm text-text placeholder:text-text-muted coarse:h-11"
+      />
+    </div>
+    <Popover bind:open={filterOpen} label="Filters">
+      {#snippet trigger()}
+        <ListFilter size={16} aria-hidden="true" />
+        Filter
+        {#if activeFilterCount > 0}
+          <span
+            class="inline-grid size-5 place-items-center rounded-full bg-accent text-[0.6875rem] font-semibold text-accent-text"
+          >
+            {activeFilterCount}
+          </span>
+        {/if}
+      {/snippet}
+      <div class="space-y-3">
+        <Select
+          label="Assignee"
           bind:value={assignee}
           onchange={syncUrl}
-        >
-          <option value="">Anyone</option>
-          <option value="me">Me</option>
-          <option value="unassigned">Unassigned</option>
-          {#each members as member (member.id)}
-            <option value={member.id}>{member.name}</option>
-          {/each}
-        </select>
-      </label>
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium">Priority</span>
-        <select
-          class="min-h-11 rounded-md border border-border bg-surface px-3 text-sm text-text"
+          options={[
+            { value: '', label: 'Anyone' },
+            { value: 'me', label: 'Me' },
+            { value: 'unassigned', label: 'Unassigned' },
+            ...members.map((member) => ({ value: member.id, label: member.name })),
+          ]}
+        />
+        <Select
+          label="Priority"
           bind:value={priority}
           onchange={syncUrl}
-        >
-          <option value="">Any priority</option>
-          {#each PRIORITY_ORDER as value (value)}
-            <option {value}>{PRIORITY_LABELS[value]}</option>
-          {/each}
-        </select>
-      </label>
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium">Milestone</span>
-        <select
-          class="min-h-11 rounded-md border border-border bg-surface px-3 text-sm text-text"
+          options={[
+            { value: '', label: 'Any priority' },
+            ...PRIORITY_ORDER.map((value) => ({ value, label: PRIORITY_LABELS[value] })),
+          ]}
+        />
+        <Select
+          label="Milestone"
           bind:value={milestoneId}
           onchange={syncUrl}
+          options={[
+            { value: '', label: 'Any milestone' },
+            ...milestones.map((milestone) => ({
+              value: milestone.id,
+              label: milestone.title,
+            })),
+          ]}
+        />
+        <label class="flex min-h-9 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            class="size-4 accent-accent"
+            bind:checked={privateOnly}
+            onchange={syncUrl}
+          />
+          Private tasks only
+        </label>
+        {#if activeFilterCount > 0}
+          <Button variant="ghost" size="sm" onclick={clearFilters}>Clear filters</Button>
+        {/if}
+      </div>
+    </Popover>
+  </div>
+
+  {#if activeFilterCount > 0}
+    <ul class="flex list-none flex-wrap gap-2 p-0" aria-label="Active filters">
+      {#if assignee}
+        <li>
+          <button
+            type="button"
+            class="inline-flex h-7 items-center gap-1 rounded-full bg-surface px-2.5 text-xs text-text hover:bg-surface-hover"
+            onclick={() => {
+              assignee = '';
+              syncUrl();
+            }}
+          >
+            {assigneeLabel}
+            <X size={12} aria-hidden="true" /><span class="sr-only">Remove filter</span>
+          </button>
+        </li>
+      {/if}
+      {#if priority}
+        <li>
+          <button
+            type="button"
+            class="inline-flex h-7 items-center gap-1 rounded-full bg-surface px-2.5 text-xs text-text hover:bg-surface-hover"
+            onclick={() => {
+              priority = '';
+              syncUrl();
+            }}
+          >
+            {PRIORITY_LABELS[priority as Priority]}
+            <X size={12} aria-hidden="true" /><span class="sr-only">Remove filter</span>
+          </button>
+        </li>
+      {/if}
+      {#if milestoneId}
+        <li>
+          <button
+            type="button"
+            class="inline-flex h-7 items-center gap-1 rounded-full bg-surface px-2.5 text-xs text-text hover:bg-surface-hover"
+            onclick={() => {
+              milestoneId = '';
+              syncUrl();
+            }}
+          >
+            {milestoneById.get(milestoneId)?.title ?? 'Milestone'}
+            <X size={12} aria-hidden="true" /><span class="sr-only">Remove filter</span>
+          </button>
+        </li>
+      {/if}
+      {#if privateOnly}
+        <li>
+          <button
+            type="button"
+            class="inline-flex h-7 items-center gap-1 rounded-full bg-surface px-2.5 text-xs text-text hover:bg-surface-hover"
+            onclick={() => {
+              privateOnly = false;
+              syncUrl();
+            }}
+          >
+            Private only
+            <X size={12} aria-hidden="true" /><span class="sr-only">Remove filter</span>
+          </button>
+        </li>
+      {/if}
+    </ul>
+  {/if}
+
+  {#if view === 'board'}
+    <div
+      role="group"
+      aria-label="Jump to column"
+      class="flex gap-0.5 overflow-x-auto rounded-md bg-surface p-0.5 md:hidden"
+    >
+      {#each columns as column (column.status)}
+        <button
+          type="button"
+          class="min-h-9 flex-1 whitespace-nowrap rounded-sm px-2 text-xs text-text-muted hover:bg-surface-raised hover:text-text"
+          onclick={() => jumpToColumn(column.status)}
         >
-          <option value="">Any milestone</option>
-          {#each milestones as milestone (milestone.id)}
-            <option value={milestone.id}>{milestone.title}</option>
-          {/each}
-        </select>
-      </label>
+          {column.label}
+        </button>
+      {/each}
     </div>
-    <label class="mt-3 flex min-h-11 items-center gap-2 text-sm">
-      <input
-        type="checkbox"
-        class="size-5 accent-[var(--accent)]"
-        bind:checked={privateOnly}
-        onchange={syncUrl}
-      />
-      Show private tasks only
-    </label>
-  </section>
+  {/if}
 
   {#if loading && !loadedOnce}
     <div
@@ -472,12 +628,16 @@
       <Button onclick={() => void load()}>Try again</Button>
     </div>
   {:else if view === 'board'}
-    <div class="grid items-start gap-3 overflow-x-auto md:grid-cols-2 xl:grid-cols-4">
+    <div
+      bind:this={boardScroller}
+      class="-mx-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:snap-none md:grid-cols-2 md:overflow-visible md:px-0 xl:grid-cols-4"
+    >
       {#each columns as column (column.status)}
         <section
           aria-labelledby={`column-${column.status}`}
-          class="rounded-lg border border-border bg-surface p-2 {dragOverStatus === column.status
-            ? 'outline-2 outline-[var(--accent)]'
+          class="w-[85vw] shrink-0 snap-start rounded-xl bg-surface p-2 md:w-auto md:shrink {dragOverStatus ===
+          column.status
+            ? 'ring-2 ring-accent'
             : ''}"
           ondragover={(event) => {
             event.preventDefault();
@@ -491,11 +651,45 @@
           ondrop={(event) => handleDrop(column.status, event)}
         >
           <header class="flex items-center justify-between px-1 pb-2">
-            <h3 id={`column-${column.status}`} class="text-sm font-semibold">
+            <h3
+              id={`column-${column.status}`}
+              class="flex items-center gap-1.5 text-sm font-semibold"
+            >
               {column.label}
-              <span class="ml-1 text-text-muted">({column.items.length})</span>
+              <span class="font-normal text-text-muted">{column.items.length}</span>
             </h3>
+            {#if !readOnly}
+              <IconButton
+                label={`Show quick add for ${column.label}`}
+                onclick={() => toggleQuickAdd(column.status)}
+              >
+                <Plus size={16} aria-hidden="true" />
+              </IconButton>
+            {/if}
           </header>
+          {#if !readOnly && quickAddOpen[column.status]}
+            <form
+              class="mb-2 flex gap-1"
+              onsubmit={(event) => void quickAddTask(column.status, event)}
+            >
+              <label class="sr-only" for={`quick-${column.status}`}>Add to {column.label}</label>
+              <input
+                id={`quick-${column.status}`}
+                bind:value={quickAdd[column.status]}
+                placeholder="Add a task…"
+                class="h-9 min-w-0 flex-1 rounded-md border border-border bg-surface-raised px-2 text-sm text-text placeholder:text-text-muted coarse:h-11"
+              />
+              <Button
+                type="submit"
+                variant="secondary"
+                size="sm"
+                loading={quickBusy === column.status}
+                aria-label={`Add task to ${column.label}`}
+              >
+                <Plus size={16} aria-hidden="true" />
+              </Button>
+            </form>
+          {/if}
           <ul class="min-h-16 list-none space-y-2 p-0">
             {#each column.items as task (task.id)}
               <li>
@@ -510,35 +704,13 @@
               </li>
             {/each}
           </ul>
-          {#if column.items.length === 0}
+          {#if column.items.length === 0 && !quickAddOpen[column.status]}
             <p class="px-1 py-3 text-xs text-text-muted">No tasks.</p>
           {/if}
           {#if column.status === 'done' && column.items.length >= 50}
             <Button variant="ghost" class="mt-2 w-full" onclick={() => void loadMoreDone()}>
               Load more
             </Button>
-          {/if}
-          {#if !readOnly}
-            <form
-              class="mt-2 flex gap-1"
-              onsubmit={(event) => void quickAddTask(column.status, event)}
-            >
-              <label class="sr-only" for={`quick-${column.status}`}>Add to {column.label}</label>
-              <input
-                id={`quick-${column.status}`}
-                bind:value={quickAdd[column.status]}
-                placeholder="Add a task…"
-                class="min-h-10 min-w-0 flex-1 rounded-md border border-border bg-bg px-2 text-sm text-text placeholder:text-text-muted"
-              />
-              <Button
-                type="submit"
-                variant="secondary"
-                loading={quickBusy === column.status}
-                aria-label={`Add task to ${column.label}`}
-              >
-                <Plus size={16} aria-hidden="true" />
-              </Button>
-            </form>
           {/if}
         </section>
       {/each}
@@ -549,7 +721,7 @@
       role="region"
       aria-labelledby="task-table-caption"
       tabindex="0"
-      class="overflow-x-auto rounded-lg border border-border"
+      class="overflow-x-auto rounded-lg bg-surface"
     >
       <table class="w-full min-w-[44rem] text-left text-sm">
         <caption id="task-table-caption" class="sr-only">

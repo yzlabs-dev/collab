@@ -5,6 +5,10 @@ export interface NoteEditorProps {
   readOnly?: boolean;
   /** Incremented by the page when server content must replace local content. */
   reloadToken?: number;
+  /** `source` renders the Markdown textarea instead of the rich editor. */
+  mode?: 'rich' | 'source';
+  /** Header menu and Ctrl/Cmd+/ ask the page to swap modes. */
+  ontogglemode?: () => void;
   onchange: (bodyMd: string) => void;
 }
 

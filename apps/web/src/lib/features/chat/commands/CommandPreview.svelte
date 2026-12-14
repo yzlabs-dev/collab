@@ -35,28 +35,27 @@
 </script>
 
 <div
-  class="mb-2 rounded-md border border-border bg-surface-raised px-3 py-2 text-xs"
+  class="mb-1 flex min-w-0 items-center gap-2 rounded-md bg-surface px-2.5 py-1.5 text-xs"
   aria-live="polite"
 >
   {#if !command}
-    <p role="alert" class="text-danger">
+    <p role="alert" class="truncate text-danger">
       Unknown command /{name}. Type / to pick one from the list.
     </p>
   {:else}
-    <p class="font-mono text-text-muted">{command.usage}</p>
+    <span class="shrink-0 font-mono text-text-muted">{command.usage}</span>
     {#if !available}
-      <p role="alert" class="mt-1 text-danger">{summary}</p>
+      <p role="alert" class="truncate text-danger">{summary}</p>
     {:else if rawArgs.trim().length === 0}
-      <p class="mt-1 text-text-muted">
-        {command.description}
-        {#if command.examples[0]}
-          <span class="block font-mono">Example: {command.examples[0]}</span>
+      <p class="truncate text-text-muted">
+        {command.description}{#if command.examples[0]}
+          <span class="font-mono"> · {command.examples[0]}</span>
         {/if}
       </p>
     {:else if parsed && !parsed.ok}
-      <p role="alert" class="mt-1 text-danger">{summary}</p>
+      <p role="alert" class="truncate text-danger">{summary}</p>
     {:else if parsed?.ok}
-      <p class="mt-1 text-accent">{summary}</p>
+      <p class="truncate text-accent-fg">{summary}</p>
     {/if}
   {/if}
 </div>

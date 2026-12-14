@@ -122,7 +122,7 @@
     {:else}
       <ol class="list-none space-y-2 p-0">
         {#each todos as todo, index (todo.id)}
-          <li class="flex flex-wrap items-center gap-2 rounded-md border border-border p-2">
+          <li class="flex flex-wrap items-center gap-2 rounded-md bg-surface p-2">
             <input
               type="checkbox"
               checked={todo.done}

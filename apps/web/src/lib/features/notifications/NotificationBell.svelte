@@ -10,6 +10,7 @@
   import { resolve } from '$app/paths';
   import { Bell } from 'lucide-svelte';
   import { onMount } from 'svelte';
+  import { SvelteMap } from 'svelte/reactivity';
   import { relativeTime } from '$lib/features/tasks/labels';
   import { notificationTypeLabel } from './labels';
   import { notifications, type NotificationsStore } from '$lib/stores/notifications.svelte';
@@ -25,6 +26,20 @@
   let actionError = $state('');
 
   const latest = $derived(store.items.slice(0, 10));
+  const groups = $derived.by(() => {
+    const map = new SvelteMap<string, NotificationDto[]>();
+    for (const item of latest) {
+      const key = new Date(item.createdAt).toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      });
+      const list = map.get(key);
+      if (list) list.push(item);
+      else map.set(key, [item]);
+    }
+    return [...map.entries()].map(([label, items]) => ({ label, items }));
+  });
   const triggerLabel = $derived(
     store.unreadCount > 0
       ? `${store.unreadCount} unread notification${store.unreadCount === 1 ? '' : 's'}`
@@ -67,13 +82,13 @@
 <Menu.Root bind:open>
   <Menu.Trigger
     aria-label={triggerLabel}
-    class="relative grid size-11 place-items-center rounded-md text-text-muted hover:bg-surface-raised hover:text-text"
+    class="relative grid size-8 place-items-center rounded-md text-text-muted hover:bg-surface-hover hover:text-text coarse:size-10"
   >
     <Bell size={18} aria-hidden="true" />
     {#if store.unreadCount > 0}
       <span
         aria-hidden="true"
-        class="absolute right-1 top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[0.625rem] font-semibold leading-4 text-text-inverse"
+        class="absolute right-0 top-0 inline-flex min-w-4 items-center justify-center rounded-full bg-danger-solid px-1 text-[0.625rem] font-semibold leading-4 text-text-inverse"
       >
         {visibleCount}
       </span>
@@ -81,7 +96,7 @@
   </Menu.Trigger>
   <Menu.Portal>
     <Menu.Content
-      class="z-50 w-[min(24rem,calc(100vw-2rem))] rounded-md border border-border bg-surface-raised p-2 shadow-md"
+      class="z-50 w-[min(24rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface-raised p-2 shadow-md"
     >
       <div class="flex items-center justify-between gap-2 px-2 py-1">
         <p class="text-sm font-semibold text-text">Notifications</p>
@@ -99,32 +114,41 @@
       {:else if latest.length === 0}
         <p class="px-2 py-3 text-sm text-text-muted">You have no notifications yet.</p>
       {:else}
-        <ul class="m-0 max-h-96 list-none overflow-y-auto p-0">
-          {#each latest as notification (notification.id)}
-            <li>
-              <Menu.Item
-                class="flex w-full cursor-pointer flex-col gap-0.5 rounded-sm px-2 py-2 text-left text-sm text-text data-[highlighted]:bg-surface"
-                onSelect={() => void openNotification(notification)}
-              >
-                <span class="flex flex-wrap items-center gap-2">
-                  <span class="font-medium">{notification.title}</span>
-                  {#if notification.readAt === null}
-                    <span class="rounded-full border border-info px-1.5 text-[0.625rem] text-info">
-                      Unread
+        <div class="max-h-96 overflow-y-auto">
+          {#each groups as group (group.label)}
+            <p
+              class="px-2 pb-1 pt-2 text-[0.6875rem] font-medium tracking-wide text-text-muted uppercase"
+            >
+              {group.label}
+            </p>
+            <ul class="m-0 list-none p-0">
+              {#each group.items as notification (notification.id)}
+                <li>
+                  <Menu.Item
+                    class="flex w-full cursor-pointer gap-2 rounded-sm px-2 py-2 text-left text-sm text-text data-[highlighted]:bg-surface"
+                    onSelect={() => void openNotification(notification)}
+                  >
+                    <span
+                      class="mt-1.5 size-1.5 shrink-0 rounded-full {notification.readAt === null
+                        ? 'bg-accent'
+                        : 'bg-transparent'}"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span class="font-medium">{notification.title}</span>
+                      <span class="line-clamp-2 text-xs text-text-muted">{notification.body}</span>
+                      <span class="text-[0.6875rem] text-text-muted">
+                        {notificationTypeLabel(notification.type)} ·
+                        {relativeTime(notification.createdAt)}
+                      </span>
                     </span>
-                  {/if}
-                </span>
-                <span class="line-clamp-2 text-xs text-text-muted">{notification.body}</span>
-                <span class="text-[0.6875rem] text-text-muted">
-                  {notificationTypeLabel(notification.type)} ·
-                  {relativeTime(notification.createdAt)}
-                </span>
-              </Menu.Item>
-            </li>
+                  </Menu.Item>
+                </li>
+              {/each}
+            </ul>
           {/each}
-        </ul>
+        </div>
       {/if}
-
       <Menu.Separator class="my-1 h-px bg-border" />
       <Menu.Item
         disabled={store.unreadCount === 0}
@@ -134,7 +158,7 @@
         Mark all read
       </Menu.Item>
       <Menu.Item
-        class="flex min-h-10 cursor-pointer items-center rounded-sm px-2 text-sm text-accent data-[highlighted]:bg-surface"
+        class="flex min-h-10 cursor-pointer items-center rounded-sm px-2 text-sm text-accent-fg data-[highlighted]:bg-surface"
         onSelect={() => void goto(resolve('/notifications'))}
       >
         View all notifications
@@ -155,7 +179,7 @@
     <div class="mt-2 flex items-center justify-between gap-2">
       <a
         href={store.toast.url}
-        class="text-sm text-accent underline-offset-2 hover:underline"
+        class="text-sm text-accent-fg underline-offset-2 hover:underline"
         onclick={(event) => {
           event.preventDefault();
           void openToast();

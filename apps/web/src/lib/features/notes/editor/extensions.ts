@@ -1,9 +1,11 @@
 import type { Editor, Extensions } from '@tiptap/core';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
+import Placeholder from '@tiptap/extension-placeholder';
 import { TableKit } from '@tiptap/extension-table';
 import StarterKit from '@tiptap/starter-kit';
 import { isAllowedLink } from '$lib/markdown/links';
 import { Markdown } from 'tiptap-markdown';
+import { createSlashExtension, type SlashController } from './slash';
 
 /**
  * Note editor schema (NOTE-02). Tiptap's StarterKit supplies headings, bold,
@@ -21,7 +23,7 @@ import { Markdown } from 'tiptap-markdown';
  *   preserved. Ordered lists restart at 1 in Markdown.
  * - Raw HTML is disabled for the parser; pasted tags become text.
  */
-export function createNoteEditorExtensions(): Extensions {
+export function createNoteEditorExtensions(slash?: SlashController): Extensions {
   return [
     StarterKit.configure({
       link: {
@@ -33,6 +35,11 @@ export function createNoteEditorExtensions(): Extensions {
     }),
     TaskList,
     TaskItem.configure({ nested: true }),
+    Placeholder.configure({
+      placeholder: ({ node }) =>
+        node.type.name === 'heading' ? 'Heading' : "Type '/' for commands…",
+      includeChildren: true,
+    }),
     TableKit.configure({
       table: { resizable: false, HTMLAttributes: { class: 'note-table' } },
     }),
@@ -45,6 +52,7 @@ export function createNoteEditorExtensions(): Extensions {
       transformPastedText: true,
       transformCopiedText: true,
     }),
+    ...(slash ? [createSlashExtension(slash)] : []),
   ];
 }
 

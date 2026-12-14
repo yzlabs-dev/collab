@@ -125,7 +125,7 @@
   class={cx(
     'bg-surface',
     view === 'grid'
-      ? 'flex flex-col gap-3 rounded-lg border border-border p-3'
+      ? 'flex flex-col gap-3 rounded-xl bg-surface p-3 hover:bg-surface-hover'
       : 'flex flex-wrap items-start gap-3 px-3 py-3',
   )}
   draggable={editable}
@@ -175,7 +175,7 @@
       {:else}
         <button
           type="button"
-          class="block max-w-full truncate text-left font-medium text-text hover:text-accent focus-visible:outline-2 focus-visible:outline-focus-ring"
+          class="block max-w-full truncate text-left font-medium text-text hover:text-accent-fg focus-visible:outline-2 focus-visible:outline-focus-ring"
           onclick={() => onpreview(doc)}
         >
           {doc.name}
@@ -195,14 +195,14 @@
       <p class="flex flex-wrap items-center gap-2 text-xs">
         {#if doc.visibility === 'private'}
           <span
-            class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-text-muted"
+            class="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-text-muted"
           >
             <Lock size={12} aria-hidden="true" />
             Private
           </span>
         {:else}
           <span
-            class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-text-muted"
+            class="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-text-muted"
           >
             <Globe size={12} aria-hidden="true" />
             Public
@@ -220,7 +220,7 @@
       label="Document actions"
       triggerLabel={`Actions for ${doc.name}`}
       items={menuItems()}
-      class="z-50 min-w-44 rounded-md border border-border bg-surface-raised p-1 shadow-md"
+      class="z-50 min-w-44 rounded-md border border-line bg-surface-raised p-1 shadow-md"
     >
       {#snippet trigger()}
         <MoreHorizontal size={16} aria-hidden="true" />

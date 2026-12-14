@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-accent="indigo">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#0b0f14" />
+    <meta name="theme-color" content="#0d1015" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -26,8 +26,15 @@
               : 'dark';
           document.documentElement.dataset.theme = resolved;
           document.documentElement.dataset.themePreference = preference;
+          var accent = localStorage.getItem('accent');
+          var accents = ['indigo', 'blue', 'teal', 'green', 'orange', 'rose', 'violet'];
+          document.documentElement.dataset.accent =
+            accents.indexOf(accent) >= 0 ? accent : 'indigo';
           document.querySelector('meta[name="color-scheme"]').content =
             preference === 'system' ? 'light dark' : resolved;
+          // Mirrors --bg in tokens.css; the stylesheet is not applied yet.
+          document.querySelector('meta[name="theme-color"]').content =
+            resolved === 'light' ? '#ffffff' : '#0d1015';
         } catch (error) {
           document.documentElement.dataset.theme = 'dark';
         }

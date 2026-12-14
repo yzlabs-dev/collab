@@ -100,7 +100,7 @@ describe('ChannelList', () => {
         ],
         viewerId: viewer,
         selectedId: 'ch-1',
-        hrefFor: (item) => `/chat/${item.id}`,
+        hrefFor: (item: ChannelDto) => `/chat/${item.id}`,
         onNewChannel,
         onNewDm: vi.fn(),
         onBrowse: vi.fn(),
@@ -108,7 +108,7 @@ describe('ChannelList', () => {
     });
 
     expect(screen.getByRole('heading', { name: 'Direct messages' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Workspace channels' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Channels' })).toBeVisible();
     expect(screen.getByText('Projects')).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Side chats' })).toBeVisible();
     expect(screen.getByText('No side chats yet.')).toBeVisible();
@@ -146,7 +146,7 @@ describe('ChannelList', () => {
           }),
         ],
         viewerId: viewer,
-        hrefFor: (item) => `/chat/${item.id}`,
+        hrefFor: (item: ChannelDto) => `/chat/${item.id}`,
         onNewChannel: vi.fn(),
         onNewDm: vi.fn(),
       },
@@ -218,8 +218,50 @@ describe('Composer', () => {
 
     expect(screen.getByLabelText('Message')).toBeDisabled();
     expect(screen.getByText(/Messaging is disabled/)).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
     expect(onsend).not.toHaveBeenCalled();
+  });
+
+  it('shows the composer hint once and stores that it was seen', async () => {
+    const user = userEvent.setup();
+    const first = render(Composer, { props: { channelId: 'hint-channel', onsend: vi.fn() } });
+
+    await user.click(screen.getByLabelText('Message'));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Type @ to mention');
+    expect(localStorage.getItem('chat.composerHint')).toBe('1');
+    first.unmount();
+
+    render(Composer, { props: { channelId: 'hint-channel', onsend: vi.fn() } });
+    await user.click(screen.getByLabelText('Message'));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('inserts a newline on Enter with a coarse pointer and sends via the button', async () => {
+    const user = userEvent.setup();
+    const onsend = vi.fn();
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes('coarse'),
+          media: query,
+          onchange: null,
+          addListener: () => undefined,
+          removeListener: () => undefined,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+          dispatchEvent: () => false,
+        }) as MediaQueryList,
+    );
+    render(Composer, { props: { channelId: 'coarse-channel', onsend } });
+
+    const textarea = screen.getByLabelText('Message');
+    await user.type(textarea, 'Line one');
+    await user.keyboard('{Enter}');
+    expect(onsend).not.toHaveBeenCalled();
+    expect(textarea).toHaveValue('Line one\n');
+
+    await user.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(onsend).toHaveBeenCalledWith('Line one', expect.any(Object)));
   });
 
   it('shows inline validation for a blocked attachment type', async () => {

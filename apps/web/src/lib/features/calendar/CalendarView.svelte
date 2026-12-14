@@ -235,16 +235,14 @@
       </svelte:element>
       <p class="text-sm text-text-muted" aria-live="polite">{rangeTitle}</p>
     </div>
-    <div class="flex flex-wrap items-end gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       {#if !projectId}
         <div class="flex flex-col gap-1">
-          <label for="calendar-project-filter" class="text-xs font-medium text-text-muted">
-            Calendar
-          </label>
+          <label for="calendar-project-filter" class="sr-only">Calendar</label>
           <select
             id="calendar-project-filter"
             bind:value={projectFilter}
-            class="min-h-11 rounded-md border border-border bg-surface px-3 text-sm text-text"
+            class="h-9 rounded-md bg-surface px-3 text-sm text-text coarse:h-11"
           >
             <option value="">All calendars</option>
             {#each projects.items.filter((project) => project.status === 'active') as project (project.id)}
@@ -261,7 +259,16 @@
   </div>
 
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <div role="group" aria-label="Calendar view" class="flex rounded-md border border-border p-0.5">
+    <div class="flex items-center gap-1">
+      <IconButton label="Previous period" onclick={() => move(-1)}>
+        <ChevronLeft size={18} aria-hidden="true" />
+      </IconButton>
+      <IconButton label="Next period" onclick={() => move(1)}>
+        <ChevronRight size={18} aria-hidden="true" />
+      </IconButton>
+      <Button variant="secondary" size="sm" onclick={goToday}>Today</Button>
+    </div>
+    <div role="group" aria-label="Calendar view" class="flex rounded-md bg-surface p-0.5">
       {#each [{ value: 'month', label: 'Month' }, { value: 'week', label: 'Week' }, { value: 'agenda', label: 'Agenda' }] as const as item (item.value)}
         <button
           type="button"
@@ -273,19 +280,11 @@
         </button>
       {/each}
     </div>
-    <div class="flex items-center gap-1">
-      <Button variant="secondary" onclick={goToday}>Today</Button>
-      <IconButton label="Previous period" onclick={() => move(-1)}>
-        <ChevronLeft size={18} aria-hidden="true" />
-      </IconButton>
-      <IconButton label="Next period" onclick={() => move(1)}>
-        <ChevronRight size={18} aria-hidden="true" />
-      </IconButton>
-    </div>
   </div>
 
-  <p class="text-xs text-text-muted">
-    Solid items are events. Outlined items are read-only milestone or task due dates.
+  <p class="flex items-center gap-2 text-xs text-text-muted">
+    <span class="size-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+    Events are filled; outlined items are read-only milestone or task due dates.
   </p>
 
   {#if loading && events.length === 0 && overlays.length === 0}
@@ -294,7 +293,7 @@
       <Skeleton class="h-64 w-full" />
     </div>
   {:else if error}
-    <div role="alert" class="space-y-3 rounded-lg border border-danger bg-surface p-4">
+    <div role="alert" class="space-y-3 rounded-xl bg-danger/10 p-4">
       <p class="text-sm text-danger">{error}</p>
       <Button variant="secondary" onclick={retry}>Try again</Button>
     </div>

@@ -1,42 +1,16 @@
 /*
  * Design tokens — the only place colour literals live.
- * Contrast targets: text 4.5:1, large text and UI boundaries 3:1, both themes.
+ * Rules: docs/UI_DESIGN_SYSTEM.md §2. Contrast: pairs in §2.3, enforced by
+ * apps/web/tests/tokens-contrast.test.ts.
+ *
+ * Two dark values differ from the §2.1 table because the listed value failed
+ * the required pair: --accent-hover (#6a70f5 → #6065f2, white text 4.0 → 4.52)
+ * and --danger-solid (#d93f3f → #dd4646, inverse text 4.29 → 4.57).
  */
 
 :root {
   /* Follows <meta name="color-scheme">; JS only writes the user override there. */
   color-scheme: light dark;
-}
-
-:root:has(> head > meta[name='color-scheme'][content='dark']) {
-  color-scheme: dark;
-}
-
-:root:has(> head > meta[name='color-scheme'][content='light']) {
-  color-scheme: light;
-}
-
-:root[data-theme='dark'] {
-  --bg: #0b0f14;
-  --surface: #11161d;
-  --surface-raised: #18202a;
-  --border: #5a6b80;
-  --border-strong: #78899e;
-
-  --text: #e6edf3;
-  --text-muted: #9aa7b4;
-  --text-inverse: #0b0f14;
-
-  --accent: #4f9cf9;
-  --accent-hover: #74b3ff;
-  --accent-text: #06121f;
-
-  --danger: #ff7b72;
-  --warning: #e3b341;
-  --success: #3fb950;
-  --info: #58a6ff;
-  --focus-ring: #8ab4f8;
-  --overlay: rgb(0 0 0 / 0.6);
 
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
@@ -51,52 +25,102 @@
   --space-7: 1.75rem;
   --space-8: 2rem;
 
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.5);
-
-  --priority-urgent: #ff7b72;
-  --priority-high: #e3b341;
-  --priority-medium: #58a6ff;
-  --priority-low: #9aa7b4;
-
-  --progress-track: #26303c;
-  --progress-fill: #4f9cf9;
-
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 }
 
-:root[data-theme='light'] {
-  --bg: #ffffff;
-  --surface: #f6f8fa;
-  --surface-raised: #ffffff;
-  --border: #7d8792;
-  --border-strong: #59636e;
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
 
-  --text: #1f2328;
-  --text-muted: #59636e;
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg: #0d1015;
+  --surface: #13171d;
+  --surface-raised: #1a1f27;
+  --surface-hover: #20262f;
+  --surface-active: #272e39;
+
+  --text: #e8ecf1;
+  --text-muted: #9ba5b3;
+  --text-subtle: #8791a0;
+  --text-inverse: #0d1015;
+
+  --border: #64707f;
+  --border-strong: #7a8696;
+  --line: rgb(255 255 255 / 0.07);
+
+  --accent: #5b61f0;
+  --accent-hover: #6065f2;
+  --accent-text: #ffffff;
+  --accent-fg: #a3a9ff;
+  --accent-soft: rgb(91 97 240 / 0.16);
+
+  --danger: #ff7b7b;
+  --danger-solid: #dd4646;
+  --warning: #f0b429;
+  --success: #4ade80;
+  --info: #7aa7ff;
+  --focus-ring: #8f96ff;
+  --overlay: rgb(0 0 0 / 0.6);
+  --mention-bg: rgb(91 97 240 / 0.22);
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.5);
+
+  --priority-urgent: #ff7b7b;
+  --priority-high: #f0b429;
+  --priority-medium: #7aa7ff;
+  --priority-low: #9ba5b3;
+
+  --progress-track: #262d38;
+  --progress-fill: #7b82ff;
+}
+
+[data-theme='light'] {
+  --bg: #ffffff;
+  --surface: #f5f6f8;
+  --surface-raised: #ffffff;
+  --surface-hover: #eceef2;
+  --surface-active: #e2e5ea;
+
+  --text: #14171c;
+  --text-muted: #505a69;
+  --text-subtle: #5f6978;
   --text-inverse: #ffffff;
 
-  --accent: #0969da;
-  --accent-hover: #0550ae;
-  --accent-text: #ffffff;
+  --border: #7d8796;
+  --border-strong: #59636f;
+  --line: rgb(0 0 0 / 0.08);
 
-  --danger: #cf222e;
-  --warning: #9a6700;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-text: #ffffff;
+  --accent-fg: #4338ca;
+  --accent-soft: rgb(79 70 229 / 0.1);
+
+  --danger: #c62828;
+  --danger-solid: #c62828;
+  --warning: #8a5a00;
   --success: #1a7f37;
-  --info: #0969da;
-  --focus-ring: #0969da;
+  --info: #0b5cd5;
+  --focus-ring: #4338ca;
   --overlay: rgb(0 0 0 / 0.45);
+  --mention-bg: rgb(79 70 229 / 0.12);
 
   --shadow-sm: 0 1px 2px rgb(31 35 40 / 0.12);
   --shadow-md: 0 8px 24px rgb(31 35 40 / 0.18);
 
-  --priority-urgent: #cf222e;
-  --priority-high: #9a6700;
-  --priority-medium: #0969da;
-  --priority-low: #59636e;
+  --priority-urgent: #c62828;
+  --priority-high: #8a5a00;
+  --priority-medium: #0b5cd5;
+  --priority-low: #505a69;
 
-  --progress-track: #d8dee4;
-  --progress-fill: #0969da;
+  --progress-track: #dde1e7;
+  --progress-fill: #4f46e5;
 }

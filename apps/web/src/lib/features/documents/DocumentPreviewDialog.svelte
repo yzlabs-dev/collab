@@ -42,9 +42,7 @@
 <Dialog bind:open title={doc?.name ?? 'Document'} description="Document preview">
   {#if doc}
     <div class="space-y-4">
-      <div
-        class="grid max-h-[60vh] place-items-center overflow-auto rounded-md border border-border bg-surface p-2"
-      >
+      <div class="grid max-h-[60vh] place-items-center overflow-auto rounded-md bg-surface p-2">
         {#if previewable && isPdf}
           <iframe
             sandbox=""

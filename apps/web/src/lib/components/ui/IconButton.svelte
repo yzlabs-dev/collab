@@ -1,5 +1,6 @@
 <!--
-  IconButton: 44x44 icon-only button. Always requires an accessible label.
+  IconButton: icon-only control, 32px on desktop and 40px on coarse pointers.
+  Always requires an accessible label.
   Keyboard: Enter/Space activate, native focus.
   Usage: <IconButton label="Notifications"><Bell /></IconButton>
 -->
@@ -22,7 +23,8 @@
   type={rest.type ?? 'button'}
   aria-label={label}
   class={cx(
-    'inline-grid size-11 place-items-center rounded-md text-text-muted transition-colors hover:bg-surface-raised hover:text-text disabled:cursor-not-allowed disabled:opacity-60',
+    'inline-grid size-8 shrink-0 place-items-center rounded-md text-text-muted transition-colors coarse:size-10',
+    'hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-50',
     className,
   )}
 >

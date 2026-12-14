@@ -33,7 +33,7 @@
 {#if visible}
   <aside
     aria-labelledby="ios-install-heading"
-    class="mt-4 flex flex-wrap items-start gap-3 rounded-lg border border-border bg-surface p-4"
+    class="mt-4 flex flex-wrap items-start gap-3 rounded-lg bg-surface p-4"
   >
     <div class="min-w-0 flex-1">
       <h2 id="ios-install-heading" class="text-sm font-medium">

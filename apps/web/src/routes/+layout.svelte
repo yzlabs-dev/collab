@@ -1,9 +1,9 @@
 <script lang="ts">
   import '../app.css';
   import '$lib/features/pwa/install.svelte';
-  import OfflineBanner from '$lib/features/pwa/OfflineBanner.svelte';
   import UpdateToast from '$lib/features/pwa/UpdateToast.svelte';
   import { connectivity } from '$lib/features/pwa/connectivity.svelte';
+  import { shellState } from '$lib/features/shell/shell-state.svelte';
   import { initTheme } from '$lib/stores/theme.svelte';
   import { onMount, type Snippet } from 'svelte';
 
@@ -19,9 +19,13 @@
   Skip to content
 </a>
 
-{#if !connectivity.online}
-  <div class="sticky top-0 z-50 px-3 py-2">
-    <OfflineBanner />
+{#if !connectivity.online && !shellState.mounted}
+  <div
+    role="status"
+    aria-live="polite"
+    class="sticky top-0 z-50 flex h-8 items-center justify-center border-b border-warning/30 bg-warning/15 px-4 text-xs text-warning"
+  >
+    You are offline. Changes can't be saved and messages will send when the connection returns.
   </div>
 {/if}
 

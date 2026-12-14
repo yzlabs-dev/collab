@@ -103,7 +103,7 @@
   <p role="status" aria-live="polite" class="mt-4 text-sm text-text-muted">{status}</p>
 {/if}
 {#if error}
-  <p role="alert" class="mt-4 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
+  <p role="alert" class="mt-4 rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
     {error}
   </p>
 {/if}
@@ -117,9 +117,9 @@
   {:else if sessions.length === 0}
     <EmptyState title="No active devices" description="Sign in again to start a session." />
   {:else}
-    <ul class="divide-y divide-border rounded-lg border border-border bg-surface">
+    <ul class="list-none divide-y divide-line overflow-hidden rounded-xl bg-surface p-0">
       {#each sessions as item (item.id)}
-        <li class="flex flex-wrap items-center gap-3 p-4">
+        <li class="flex flex-wrap items-center gap-3 px-4 py-3">
           <div class="min-w-0 flex-1">
             <p class="flex flex-wrap items-center gap-2 text-sm font-medium">
               {item.deviceLabel}

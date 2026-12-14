@@ -43,7 +43,7 @@
   const containerClass = $derived(
     view === 'grid'
       ? 'grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3'
-      : 'list-none divide-y divide-border rounded-lg border border-border bg-surface p-0',
+      : 'list-none divide-y divide-line overflow-hidden rounded-xl bg-surface p-0',
   );
 </script>
 

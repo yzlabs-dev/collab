@@ -13,4 +13,4 @@
   let { class: className = '' }: SkeletonProps = $props();
 </script>
 
-<div aria-hidden="true" class={cx('animate-pulse rounded-md bg-surface-raised', className)}></div>
+<div aria-hidden="true" class={cx('animate-pulse rounded-md bg-surface-active', className)}></div>

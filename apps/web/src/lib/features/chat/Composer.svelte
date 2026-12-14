@@ -17,23 +17,25 @@
   import {
     buildMentionToken,
     commands as allCommands,
-    MAX_UPLOAD_BYTES,
     MESSAGE_MAX_ATTACHMENTS,
     MESSAGE_MAX_CHARS,
     parseMentionTokens,
   } from '@collab/shared';
+  import DropdownMenu, { type MenuItem } from '$lib/components/ui/DropdownMenu.svelte';
+  import Kbd from '$lib/components/ui/Kbd.svelte';
+  import Popover from '$lib/components/ui/Popover.svelte';
   import { chatDrafts } from './drafts.svelte';
   import { unsavedDrafts } from '$lib/features/pwa/drafts.svelte';
   import { validateUploadFiles } from '$lib/features/documents/validation';
-  import { Paperclip } from 'lucide-svelte';
-  import { onDestroy } from 'svelte';
+  import { AlarmClock, ArrowUp, FileText, FileUp, ListChecks, Plus, Smile } from 'lucide-svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import DocumentSharePicker from './attachments/DocumentSharePicker.svelte';
   import PendingAttachmentList from './attachments/PendingAttachmentList.svelte';
   import { attachmentFromDocument, attachmentFromFile } from './attachments/types';
   import type { PendingUpload, SendAttachments } from './attachments/types';
   import { uploadChatFile } from './attachments/upload';
-  import { formatBytes } from '$lib/features/documents/format';
+  import { CURATED_EMOJI, emojiLabel } from './format';
   import MentionChipList from './mentions/MentionChipList.svelte';
   import MentionPopover from './mentions/MentionPopover.svelte';
   import { typing } from './typing/store.svelte';
@@ -71,12 +73,16 @@
   const generatedId = $props.id();
   const inputId = `${generatedId}-message`;
   const helpId = `${generatedId}-help`;
+  const hintId = `${generatedId}-hint`;
   const mentionListId = `${generatedId}-mention-list`;
   const commandListId = `${generatedId}-command-list`;
   const disabled = $derived(Boolean(disabledReason));
   const canShareDocument = $derived(channelKind === 'dm');
 
-  let text = $state('');
+  // svelte-ignore state_referenced_locally
+  let text = $state(chatDrafts.get(channelId));
+  // svelte-ignore state_referenced_locally
+  let textChannel = channelId;
   let error = $state('');
   let textarea = $state<HTMLTextAreaElement | null>(null);
   let mentionQuery = $state<string | null>(null);
@@ -92,10 +98,15 @@
   let commandIndex = $state(0);
   let ephemeral = $state('');
   let fileInput = $state<HTMLInputElement | null>(null);
-  let dragging = $state(false);
   let activeUploadId = $state<string | null>(null);
   let sequence = 0;
   let destroyed = false;
+  let commandDismissed = $state(false);
+  let emojiOpen = $state(false);
+  let hintOpen = $state(false);
+  let hintShown = false;
+  let pointerCoarse = $state(false);
+  let hintTimer: ReturnType<typeof setTimeout> | null = null;
 
   const controllers = new SvelteMap<string, AbortController>();
 
@@ -115,7 +126,7 @@
   const mentionOpen = $derived(!disabled && mentionQuery !== null);
   const commandInput = $derived(parseCommandInput(text));
   const commandPaletteOpen = $derived(
-    !disabled && commandInput !== null && !commandInput.argsStarted,
+    !disabled && commandInput !== null && !commandInput.argsStarted && !commandDismissed,
   );
   const paletteOptions = $derived.by(() => {
     const input = commandInput;
@@ -136,9 +147,26 @@
 
   $effect(() => {
     const id = channelId;
+    if (id === textChannel) return;
+    textChannel = id;
     text = chatDrafts.get(id);
     error = '';
     mentionQuery = null;
+    commandDismissed = false;
+  });
+
+  $effect(() => {
+    const element = textarea;
+    if (!element) return;
+    // Autogrow from one line to eight, then scroll inside the textarea.
+    element.value = text;
+    element.style.height = '0px';
+    const max = 8 * 22 + 6;
+    element.style.height = `${Math.min(Math.max(element.scrollHeight, 32), max)}px`;
+  });
+
+  onMount(() => {
+    pointerCoarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   });
 
   let previousChannel = '';
@@ -164,6 +192,7 @@
     typing.stop(channelId);
     for (const controller of controllers.values()) controller.abort();
     controllers.clear();
+    if (hintTimer) clearTimeout(hintTimer);
     releasePreviews(uploads);
   });
 
@@ -185,6 +214,7 @@
   function onInput(event: Event): void {
     text = (event.currentTarget as HTMLTextAreaElement).value;
     commandIndex = 0;
+    commandDismissed = false;
     chatDrafts.set(channelId, text);
     updateMentionContext();
     if (text.trim()) typing.start(channelId);
@@ -248,7 +278,7 @@
     mentionQuery = null;
   }
 
-  function addFiles(files: Iterable<File>): void {
+  export function addFiles(files: Iterable<File>): void {
     if (disabled) return;
     const list = [...files];
     if (list.length === 0) return;
@@ -468,11 +498,9 @@
   function handleCommandKeydown(event: KeyboardEvent): boolean {
     if (event.key === 'Escape') {
       event.preventDefault();
-      text = '';
-      chatDrafts.clear(channelId);
+      commandDismissed = true;
       commandIndex = 0;
-      mentionQuery = null;
-      announce('Command cancelled.');
+      textarea?.focus();
       return true;
     }
     if (paletteOptions.length === 0) return false;
@@ -514,7 +542,7 @@
     if (commandPaletteOpen && handleCommandKeydown(event)) return;
     if (mentionOpen && popover?.handleKeydown(event)) return;
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (pointerCoarse || event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault();
     void submit();
   }
@@ -527,25 +555,88 @@
     }
   }
 
-  function onDragOver(event: DragEvent): void {
-    if (disabled || !event.dataTransfer?.types.includes('Files')) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'copy';
-    dragging = true;
+  function insertText(value: string, selectStart?: number, selectEnd?: number): void {
+    const element = textarea;
+    const start = element?.selectionStart ?? text.length;
+    const end = element?.selectionEnd ?? start;
+    const next = `${text.slice(0, start)}${value}${text.slice(end)}`;
+    text = next;
+    commandDismissed = false;
+    chatDrafts.set(channelId, next);
+    mentionQuery = null;
+    queueMicrotask(() => {
+      element?.focus();
+      const caret = start + value.length;
+      element?.setSelectionRange(
+        selectStart === undefined ? caret : start + selectStart,
+        selectEnd === undefined ? caret : start + selectEnd,
+      );
+    });
   }
 
-  function onDragLeave(event: DragEvent): void {
-    const next = event.relatedTarget as Node | null;
-    if (next && (event.currentTarget as Node).contains(next)) return;
-    dragging = false;
+  function insertEmoji(emoji: string): void {
+    insertText(emoji);
+    emojiOpen = false;
   }
 
-  function onDrop(event: DragEvent): void {
-    event.preventDefault();
-    dragging = false;
-    if (disabled) return;
-    addFiles(event.dataTransfer?.files ?? []);
+  function insertTemplate(value: string, selection?: [number, number]): void {
+    insertText(value, selection?.[0], selection?.[1]);
   }
+
+  function onFirstFocus(): void {
+    if (hintShown || localStorage.getItem('chat.composerHint') === '1') return;
+    hintShown = true;
+    localStorage.setItem('chat.composerHint', '1');
+    hintOpen = true;
+    hintTimer = setTimeout(() => {
+      hintOpen = false;
+      hintTimer = null;
+    }, 4000);
+  }
+
+  function closeHint(): void {
+    hintOpen = false;
+    if (hintTimer) {
+      clearTimeout(hintTimer);
+      hintTimer = null;
+    }
+  }
+
+  const menuItems = $derived.by((): MenuItem[] => {
+    const items: MenuItem[] = [
+      {
+        label: 'Upload file',
+        icon: FileUp,
+        onSelect: () => {
+          fileInput?.click();
+          queueMicrotask(() => textarea?.focus());
+        },
+      },
+    ];
+    if (canShareDocument) {
+      items.push({
+        label: 'Share document',
+        icon: FileText,
+        onSelect: () => {
+          shareOpen = true;
+          queueMicrotask(() => textarea?.focus());
+        },
+      });
+    }
+    items.push(
+      {
+        label: 'Poll',
+        icon: ListChecks,
+        onSelect: () => insertTemplate('/poll "Question" "Option A" "Option B"', [7, 15]),
+      },
+      {
+        label: 'Reminder',
+        icon: AlarmClock,
+        onSelect: () => insertTemplate('/remind me in 30m '),
+      },
+    );
+    return items;
+  });
 
   function announce(message: string): void {
     if (destroyed) return;
@@ -553,27 +644,15 @@
   }
 </script>
 
-<div
-  class={dragging ? 'rounded-md border border-accent bg-surface-raised p-1' : ''}
-  role="group"
-  aria-label="Message composer"
-  ondragover={onDragOver}
-  ondragleave={onDragLeave}
-  ondrop={onDrop}
->
+<div role="group" aria-label="Message composer">
   {#if disabled}
-    <p id={helpId} class="mb-2 text-sm text-warning">{disabledReason}</p>
-  {:else}
-    <p id={helpId} class="mb-2 text-xs text-text-muted">
-      Enter sends. Shift+Enter adds a new line. Type @ to mention a person or item, or / for
-      commands. Paste or drop files to attach them.
-    </p>
+    <p id={helpId} class="mb-2 text-xs text-warning">{disabledReason}</p>
   {/if}
   {#if error}
-    <p role="alert" class="mb-2 text-sm text-danger">{error}</p>
+    <p role="alert" class="mb-1.5 text-sm text-danger">{error}</p>
   {/if}
   {#if validationErrors.length > 0}
-    <ul role="alert" class="mb-2 list-none space-y-1 p-0 text-sm text-danger">
+    <ul role="alert" class="mb-1.5 list-none space-y-1 p-0 text-sm text-danger">
       {#each validationErrors as message, index (index)}
         <li>{message}</li>
       {/each}
@@ -591,23 +670,26 @@
     />
   {/if}
 
-  <PendingAttachmentList
-    {uploads}
-    {shared}
-    busy={sending}
-    oncancel={cancelUpload}
-    onremoveupload={removeUpload}
-    onremoveshared={removeSharedDocument}
-  />
-
-  <form
-    class="flex items-end gap-2"
-    onsubmit={(event) => {
-      event.preventDefault();
-      void submit();
-    }}
+  <div
+    class="composer-shell relative rounded-xl border border-border bg-surface-raised p-1.5"
+    data-control
   >
-    <div class="flex flex-col gap-1">
+    <PendingAttachmentList
+      {uploads}
+      {shared}
+      busy={sending}
+      oncancel={cancelUpload}
+      onremoveupload={removeUpload}
+      onremoveshared={removeSharedDocument}
+    />
+
+    <form
+      class="flex items-end gap-1"
+      onsubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
       <input
         bind:this={fileInput}
         type="file"
@@ -619,94 +701,154 @@
         onchange={(event) => {
           addFiles(event.currentTarget.files ?? []);
           event.currentTarget.value = '';
+          textarea?.focus();
         }}
       />
-      <button
-        type="button"
-        class="grid size-11 place-items-center rounded-md border border-border text-text-muted hover:bg-surface-raised hover:text-text disabled:cursor-not-allowed disabled:opacity-60"
-        aria-label="Attach files"
-        title={`Attach files (max ${formatBytes(MAX_UPLOAD_BYTES)} each)`}
-        {disabled}
-        onclick={() => fileInput?.click()}
+
+      <DropdownMenu
+        label="Add"
+        triggerLabel="Add attachment or command"
+        items={menuItems}
+        class="w-60"
+        unstyledTrigger
+        triggerClass="inline-grid size-8 shrink-0 place-items-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text coarse:size-10"
+        onOpenChange={(isOpen) => {
+          if (!isOpen) queueMicrotask(() => textarea?.focus());
+        }}
       >
-        <Paperclip size={18} aria-hidden="true" />
-      </button>
-    </div>
-    <div class="relative min-w-0 flex-1">
-      {#if commandPaletteOpen && paletteOptions.length > 0}
-        <CommandPalette
-          options={paletteOptions}
-          listId={commandListId}
-          activeId={commandActiveId}
-          onselect={selectCommand}
-          onhover={(index) => (commandIndex = index)}
-        />
-      {/if}
-      <MentionChipList tokens={mentionTokens} onremove={removeMention} />
-      <label for={inputId} class="sr-only">Message</label>
-      <textarea
-        id={inputId}
-        rows="2"
-        class="min-h-11 w-full resize-y rounded-md border border-border bg-surface px-3 py-2 text-sm text-text placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-60"
-        {placeholder}
-        maxlength={MESSAGE_MAX_CHARS}
-        {disabled}
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={mentionOpen || commandPaletteOpen}
-        aria-controls={mentionOpen ? mentionListId : commandPaletteOpen ? commandListId : undefined}
-        aria-activedescendant={mentionOpen && mentionActiveId
-          ? mentionActiveId
-          : commandPaletteOpen && commandActiveId
-            ? commandActiveId
-            : undefined}
-        aria-describedby={helpId}
-        bind:this={textarea}
-        bind:value={text}
-        oninput={onInput}
-        onkeyup={onKeyup}
-        onkeydown={onKeydown}
-        onblur={() => typing.stop(channelId)}
-        onclick={updateMentionContext}
-        onpaste={onPaste}></textarea>
-      {#if mentionOpen}
-        <MentionPopover
-          bind:this={popover}
-          {channelId}
-          {channelKind}
-          {memberCount}
-          query={mentionQuery ?? ''}
-          listId={mentionListId}
-          bind:activeId={mentionActiveId}
-          onselect={(token) => insertMention(token)}
-          onclose={() => (mentionQuery = null)}
-        />
-      {/if}
-    </div>
-    <div class="flex flex-col gap-1">
-      {#if canShareDocument}
-        <button
-          type="button"
-          class="min-h-9 rounded-md border border-border px-2 text-xs text-text-muted hover:bg-surface-raised hover:text-text disabled:opacity-60"
+        {#snippet trigger()}
+          <Plus size={18} aria-hidden="true" />
+        {/snippet}
+        {#snippet footer()}
+          <p class="text-xs leading-5 text-text-muted">
+            Type <Kbd>@</Kbd> to mention, <Kbd>/</Kbd> for commands.
+            <span class="block"><Kbd>Shift</Kbd>+<Kbd>Enter</Kbd> for a new line.</span>
+          </p>
+        {/snippet}
+      </DropdownMenu>
+
+      <div class="relative min-w-0 flex-1">
+        {#if commandPaletteOpen && paletteOptions.length > 0}
+          <CommandPalette
+            options={paletteOptions}
+            listId={commandListId}
+            activeId={commandActiveId}
+            onselect={selectCommand}
+            onhover={(index) => (commandIndex = index)}
+          />
+        {/if}
+        <MentionChipList tokens={mentionTokens} onremove={removeMention} />
+        <label for={inputId} class="sr-only">Message</label>
+        <textarea
+          id={inputId}
+          rows="1"
+          class="block max-h-[11.5rem] min-h-8 w-full resize-none border-0 bg-transparent px-1 py-[3px] text-[15px] leading-[22px] text-text placeholder:text-text-subtle focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          {placeholder}
+          maxlength={MESSAGE_MAX_CHARS}
           {disabled}
-          onclick={() => (shareOpen = true)}
+          enterkeyhint="send"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={mentionOpen || commandPaletteOpen}
+          aria-controls={mentionOpen
+            ? mentionListId
+            : commandPaletteOpen
+              ? commandListId
+              : undefined}
+          aria-activedescendant={mentionOpen && mentionActiveId
+            ? mentionActiveId
+            : commandPaletteOpen && commandActiveId
+              ? commandActiveId
+              : undefined}
+          aria-describedby={hintOpen ? hintId : disabled ? helpId : undefined}
+          bind:this={textarea}
+          bind:value={text}
+          oninput={(event) => {
+            closeHint();
+            onInput(event);
+          }}
+          onkeyup={onKeyup}
+          onkeydown={onKeydown}
+          onfocus={onFirstFocus}
+          onblur={() => {
+            closeHint();
+            typing.stop(channelId);
+          }}
+          onclick={updateMentionContext}
+          onpaste={onPaste}></textarea>
+
+        {#if hintOpen}
+          <div
+            id={hintId}
+            role="tooltip"
+            class="absolute bottom-full left-0 z-30 mb-2 w-64 rounded-md bg-surface-active px-2 py-1.5 text-xs leading-5 text-text shadow-md"
+          >
+            Type <Kbd>@</Kbd> to mention, <Kbd>/</Kbd> for commands.
+            <span class="block"><Kbd>Shift</Kbd>+<Kbd>Enter</Kbd> for a new line.</span>
+          </div>
+        {/if}
+
+        {#if mentionOpen}
+          <MentionPopover
+            bind:this={popover}
+            {channelId}
+            {channelKind}
+            {memberCount}
+            query={mentionQuery ?? ''}
+            listId={mentionListId}
+            bind:activeId={mentionActiveId}
+            onselect={(token) => insertMention(token)}
+            onclose={() => (mentionQuery = null)}
+          />
+        {/if}
+      </div>
+
+      <div class="hidden lg:block">
+        <Popover
+          bind:open={emojiOpen}
+          label="Insert emoji"
+          class="w-64 p-2"
+          unstyledTrigger
+          triggerClass="inline-grid size-8 shrink-0 place-items-center rounded-md text-text-muted transition-colors hover:bg-surface-hover hover:text-text coarse:size-10"
         >
-          Share document
-        </button>
-      {/if}
+          {#snippet trigger()}
+            <span class="sr-only">Insert emoji</span>
+            <Smile size={18} aria-hidden="true" />
+          {/snippet}
+          <div class="grid grid-cols-8 gap-0.5">
+            {#each CURATED_EMOJI as item (item.emoji)}
+              <button
+                type="button"
+                class="grid size-7 place-items-center rounded text-base hover:bg-surface-hover"
+                aria-label={emojiLabel(item.emoji)}
+                onclick={() => insertEmoji(item.emoji)}
+              >
+                <span aria-hidden="true">{item.emoji}</span>
+              </button>
+            {/each}
+          </div>
+        </Popover>
+      </div>
+
       <button
         type="submit"
-        class="inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-medium text-accent-text hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+        aria-label="Send message"
+        class="send-button"
+        class:send-ready={canSend}
         disabled={!canSend}
       >
-        {sending ? 'Sending…' : uploadBusy ? 'Uploading…' : 'Send'}
+        {#if sending}
+          <span
+            class="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+            aria-hidden="true"
+          ></span>
+        {:else}
+          <ArrowUp size={18} aria-hidden="true" />
+        {/if}
       </button>
-    </div>
-  </form>
+    </form>
+  </div>
 
-  {#if uploadBusy}
-    <p class="mt-1 text-xs text-text-muted">Wait for uploads to finish before sending.</p>
-  {/if}
   <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>
 </div>
 
@@ -718,3 +860,56 @@
     onselect={addSharedDocument}
   />
 {/if}
+
+<style>
+  .composer-shell {
+    transition: border-color 120ms ease-out;
+  }
+
+  .composer-shell:focus-within {
+    border-color: var(--accent);
+  }
+
+  .send-button {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    color: var(--text-muted);
+    transition: background-color 120ms ease-out;
+  }
+
+  .send-button:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+
+  .send-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .send-button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .send-ready {
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .send-ready:hover:not(:disabled) {
+    background: var(--accent-hover);
+    color: var(--accent-text);
+  }
+
+  @media (pointer: coarse) {
+    .send-button {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+  }
+</style>

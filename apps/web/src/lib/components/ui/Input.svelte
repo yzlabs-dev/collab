@@ -34,14 +34,14 @@
     bind:value
     id={inputId}
     class={cx(
-      'min-h-11 w-full rounded-md border bg-surface px-3 text-sm text-text placeholder:text-text-muted',
-      error ? 'border-danger' : 'border-border',
+      'h-9 w-full rounded-md border bg-surface-raised px-3 text-sm text-text placeholder:text-text-subtle coarse:h-11',
+      error ? 'border-danger' : 'border-border focus-visible:border-border-strong',
       className,
     )}
     aria-invalid={error ? 'true' : undefined}
     aria-describedby={error ? errorId : undefined}
   />
   {#if error}
-    <p id={errorId} class="text-sm text-danger">{error}</p>
+    <p id={errorId} class="text-xs text-danger">{error}</p>
   {/if}
 </div>

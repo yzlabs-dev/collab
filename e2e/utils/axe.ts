@@ -10,7 +10,6 @@ export async function expectNoSeriousA11yViolations(page: Page): Promise<void> {
   const blocking = results.violations.filter(
     (violation) => violation.impact === 'serious' || violation.impact === 'critical',
   );
-
   expect(
     blocking.map((violation) => ({
       id: violation.id,

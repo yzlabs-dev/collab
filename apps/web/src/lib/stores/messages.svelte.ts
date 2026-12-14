@@ -263,6 +263,16 @@ export class MessagesStore {
     this.#dispatch(pending);
   }
 
+  /** Drops a failed optimistic message and cancels its pending ack. */
+  discard(channelId: string, clientMsgId: string): void {
+    const thread = this.threads.get(channelId);
+    if (!thread) return;
+    const pending = thread.pending.find((item) => item.clientMsgId === clientMsgId);
+    if (!pending) return;
+    if (pending.requestId) this.#clearRequest(pending.requestId);
+    thread.pending = thread.pending.filter((item) => item.clientMsgId !== clientMsgId);
+  }
+
   async edit(channelId: string, messageId: string, body: string): Promise<void> {
     const trimmed = body.trim();
     if (!trimmed) throw new Error('A message cannot be empty.');

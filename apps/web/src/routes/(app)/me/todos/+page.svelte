@@ -142,8 +142,8 @@
 
   <Toast {message} />
 
-  <section class="rounded-lg border border-border bg-surface p-4" aria-labelledby="add-heading">
-    <h2 id="add-heading" class="text-sm font-semibold">Add a todo</h2>
+  <section class="rounded-xl bg-surface p-4" aria-labelledby="add-heading">
+    <h2 id="add-heading" class="sr-only">Add a todo</h2>
     <form class="mt-2 flex flex-wrap items-end gap-2" onsubmit={(event) => void add(event)}>
       <div class="min-w-48 flex-1">
         <Input label="Todo text" bind:value={text} maxlength={2000} />
@@ -173,14 +173,12 @@
       {#if standalone.length === 0}
         <p class="mt-2 text-sm text-text-muted">No standalone todos yet.</p>
       {:else}
-        <ul
-          class="mt-2 list-none divide-y divide-border rounded-lg border border-border bg-surface p-0"
-        >
+        <ul class="mt-2 list-none divide-y divide-line rounded-xl bg-surface p-0">
           {#each standalone as todo, index (todo.id)}
             <li class="flex flex-wrap items-center gap-2 p-3">
               <input
                 type="checkbox"
-                class="size-4 accent-accent"
+                class="size-5 accent-accent"
                 checked={todo.done}
                 disabled={busy === todo.id}
                 aria-label={`Mark ${todo.text} as ${todo.done ? 'not done' : 'done'}`}
@@ -240,11 +238,11 @@
       {:else}
         <div class="mt-2 space-y-3">
           {#each taskGroups as group (group.task.id)}
-            <section class="rounded-lg border border-border bg-surface p-4">
+            <section class="rounded-xl bg-surface p-4">
               <h3 class="text-sm font-semibold">
                 <a
                   href={resolve('/(app)/me/tasks/[taskId]', { taskId: group.task.id })}
-                  class="text-accent underline-offset-2 hover:underline"
+                  class="text-accent-fg underline-offset-2 hover:underline"
                 >
                   {group.task.title}
                 </a>
@@ -254,7 +252,7 @@
                   <li class="flex flex-wrap items-center gap-2 py-2">
                     <input
                       type="checkbox"
-                      class="size-4 accent-accent"
+                      class="size-5 accent-accent"
                       checked={todo.done}
                       disabled={busy === todo.id}
                       aria-label={`Mark ${todo.text} as ${todo.done ? 'not done' : 'done'}`}

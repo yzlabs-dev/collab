@@ -45,6 +45,9 @@ Agents: do not change a CONFIRMED or DEFAULT decision without asking the owner. 
 | D35 | Product name is `collab`. Used as-is for `APP_NAME`, the UI, manifest and email templates | CONFIRMED |
 | D36 | Production host is `https://collab.yzlabs.dev` on Cloudflare, served by the single Worker | CONFIRMED |
 | D37 | Notes and documents are organized in nested folders, not flat lists. Folder trees are per content kind (`note` or `document`) and per scope (personal or project) | CONFIRMED |
+| D38 | Visual direction: Discord-style chat, Obsidian-style notes navigation, Notion-style editor, Linear-style lists and board. `docs/UI_DESIGN_SYSTEM.md` and `docs/UI_SCREENS.md` are authoritative over `FRONTEND_DESIGN.md` where they conflict. Cards and panels have no borders, and surface steps separate regions | CONFIRMED |
+| D39 | Themes: Dark (default), Light and System, all first-class. Every UI change is reviewed in both themes. Optional per-device accent presets (U10) | CONFIRMED |
+| D40 | Mobile navigation: five bottom items (Home, Chat, Projects, Calendar, Me). Chat and notes use list and conversation/editor as separate routes and hide the bottom nav. Chat and notes use a full-bleed shell. The 44px touch rule applies only to coarse pointers, via a `coarse:` variant, not as a global `!important` | CONFIRMED |
 
 ## 2. Defaults applied (accepted)
 

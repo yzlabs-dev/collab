@@ -6,7 +6,8 @@
   "scripts": {
     "test:ui": "playwright test --ui",
     "install:browsers": "playwright install --with-deps chromium",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project=chromium",
+    "test:shots": "UI_SHOTS=1 playwright test ui/screenshots.spec.ts --project=ui-shots",
     "check": "tsc --noEmit"
   },
   "devDependencies": {

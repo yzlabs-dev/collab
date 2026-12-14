@@ -144,6 +144,17 @@ T### — <title>
 
 State what you tried, what the spec says, and the smallest decision needed from the owner. Do not work around a blocker by changing other tasks' code or the spec.
 
+## 12. UI work (tasks U00–U11)
+
+Applies to any change under `apps/web` that affects how something looks.
+
+- Read `docs/UI_DESIGN_SYSTEM.md` and the relevant screen in `docs/UI_SCREENS.md` before changing UI. They override `docs/FRONTEND_DESIGN.md` where they conflict. Use tokens only, never raw colours.
+- Check the banned patterns table (`UI_DESIGN_SYSTEM.md` §9): no bordered cards, no `opacity-0` toolbars that reserve space, no raw hand-styled buttons, no global `!important` size rules.
+- Both themes are required. Dark is the default, Light must look just as intentional. Check each change in both.
+- Screenshot loop: run `pnpm ui:shots` (task U00), open the images for the screens you touched at 390×844 and 1440×900 in both themes, compare with the wireframe, fix, repeat. Do not report a UI task done without having looked at the screenshots.
+- Tracker: `tasks/UI_STATUS.md`. Order: U00, U01, U02, U03, then U04–U09 (U04→U05→U06 chat, U07→U08 notes, U09 rest), U10 optional, U11 last.
+- One screen group per PR. Keep existing component props, tests and API usage unless the task says otherwise.
+
 ## Notes
 
 - Use plan mode for tasks that touch more than one package, then implement.

@@ -7,6 +7,7 @@
   import DropdownMenu from '$lib/components/ui/DropdownMenu.svelte';
   import { STATUS_LABELS, STATUS_ORDER } from './labels';
   import type { TaskDto, TaskStatus } from '@collab/shared';
+  import { Ellipsis } from 'lucide-svelte';
 
   export interface TaskMoveMenuProps {
     task: TaskDto;
@@ -34,7 +35,13 @@
 </script>
 
 <DropdownMenu
-    label="Move to…"
-    triggerLabel={`Move to… ${task.title}`}
-    {items}
-  />
+  label="Move to…"
+  triggerLabel={`Move to… ${task.title}`}
+  {items}
+  unstyledTrigger
+  triggerClass="grid size-7 place-items-center rounded-md text-text-subtle hover:bg-surface hover:text-text"
+>
+  {#snippet trigger()}
+    <Ellipsis size={16} aria-hidden="true" />
+  {/snippet}
+</DropdownMenu>

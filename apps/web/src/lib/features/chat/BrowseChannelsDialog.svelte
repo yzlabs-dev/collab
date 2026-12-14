@@ -72,7 +72,7 @@
   {:else}
     <ul class="max-h-96 list-none space-y-2 overflow-y-auto p-0">
       {#each available as channel (channel.id)}
-        <li class="flex flex-wrap items-center gap-2 rounded-md border border-border p-2">
+        <li class="flex flex-wrap items-center gap-2 rounded-md bg-surface p-2">
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-medium text-text">
               {channelDisplayName(channel, viewerId)}

@@ -163,6 +163,36 @@ describe('MessagesStore', () => {
     client.disconnect();
   });
 
+  it('discards a failed optimistic message', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(page([], false))),
+    );
+    const client = new WsClient({
+      url: 'ws://test/api/v1/ws',
+      WebSocketImpl: MockSocket as unknown as typeof WebSocket,
+    });
+    const store = new MessagesStore(client, chatApi);
+    client.connect();
+    const socket = MockSocket.instances[0]!;
+    socket.open();
+
+    const pending = store.send(CHANNEL, 'discard me', 'user-1');
+    const frame = JSON.parse(socket.sent.at(-1)!) as { id: string };
+    socket.message({
+      t: 'ack',
+      id: frame.id,
+      ok: false,
+      error: { code: 'internal', message: 'Write failed' },
+    });
+
+    store.discard(CHANNEL, pending!.clientMsgId);
+    expect(store.thread(CHANNEL).pending).toHaveLength(0);
+
+    store.reset();
+    client.disconnect();
+  });
+
   it('applies message edits, deletes and reactions from WS frames', async () => {
     const id = ids.ulid();
     const channelId = CHANNEL;

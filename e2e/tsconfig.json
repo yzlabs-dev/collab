@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["playwright.config.ts", "tests", "a11y", "support", "utils"]
+  "include": ["playwright.config.ts", "tests", "a11y", "ui", "support", "utils"]
 }

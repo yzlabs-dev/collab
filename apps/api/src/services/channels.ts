@@ -8,13 +8,14 @@ import {
   type CreateSideChatInput,
   type UpdateChannelInput,
 } from '@collab/shared';
-import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { createDb, type Database } from '../db/client';
 import {
   channelMembers,
   channels,
   documents,
+  messages,
   milestones,
   projectMembers,
   projects,
@@ -148,6 +149,7 @@ function toDto(
   muted = false,
   counts: UnreadCounts = { unreadCount: 0, mentionCount: 0 },
   sideView?: SideChatParentView,
+  preview?: { body: string; createdAt: number } | null,
 ): ChannelDto {
   return {
     id: channel.id,
@@ -162,12 +164,37 @@ function toDto(
     createdAt: channel.createdAt,
     updatedAt: channel.updatedAt,
     lastMessageId: channel.lastMessageId,
+    lastMessagePreview: preview ? preview.body.slice(0, 160) : null,
+    lastMessageAt: preview?.createdAt ?? null,
     archivedAt: channel.archivedAt,
     unreadCount: counts.unreadCount,
     mentionCount: counts.mentionCount,
     muted,
     members,
   };
+}
+
+async function latestPreviews(
+  db: Database,
+  channelIds: string[],
+): Promise<Map<string, { body: string; createdAt: number }>> {
+  const entries = await Promise.all(
+    channelIds.map(async (channelId) => {
+      const row = await db
+        .select({ body: messages.body, createdAt: messages.createdAt })
+        .from(messages)
+        .where(and(eq(messages.channelId, channelId), isNull(messages.deletedAt)))
+        .orderBy(desc(messages.createdAt))
+        .limit(1)
+        .get();
+      return [channelId, row ?? null] as const;
+    }),
+  );
+  const map = new Map<string, { body: string; createdAt: number }>();
+  for (const [channelId, row] of entries) {
+    if (row) map.set(channelId, row);
+  }
+  return map;
 }
 
 async function loadChannelRow(db: Database, id: string): Promise<ChannelRow> {
@@ -259,6 +286,10 @@ export async function listChannelsForUser(
     actor,
     rows.map((row) => row.channel),
   );
+  const previews = await latestPreviews(
+    db,
+    rows.map((row) => row.channel.id),
+  );
   return rows.map((row) =>
     toDto(
       row.channel,
@@ -266,6 +297,7 @@ export async function listChannelsForUser(
       row.muted === 1,
       counts.get(row.channel.id),
       sideViews.get(row.channel.id),
+      previews.get(row.channel.id),
     ),
   );
 }

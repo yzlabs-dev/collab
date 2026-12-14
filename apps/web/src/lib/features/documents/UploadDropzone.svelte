@@ -67,18 +67,20 @@
   ondragleave={onDragLeave}
   ondrop={onDrop}
 >
-  <div class="flex flex-wrap items-center gap-3">
-    <span
-      class="grid size-10 shrink-0 place-items-center rounded-md bg-surface-raised text-text-muted"
-      aria-hidden="true"
-    >
-      <Upload size={20} />
-    </span>
-    <div class="min-w-0 flex-1">
-      <p class="text-sm font-medium">Drag files here or choose files</p>
-      <p id={`${id}-hint`} class="text-xs text-text-muted">
-        Up to 25 MB per file. Executables, scripts and web pages are blocked.
-      </p>
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <div class="flex min-w-0 flex-1 items-start gap-3">
+      <span
+        class="grid size-10 shrink-0 place-items-center rounded-md bg-surface-raised text-text-muted"
+        aria-hidden="true"
+      >
+        <Upload size={20} />
+      </span>
+      <div class="min-w-0">
+        <p class="text-sm font-medium">Drag files here or choose files</p>
+        <p id={`${id}-hint`} class="text-xs text-text-muted">
+          Up to 25 MB per file. Executables, scripts and web pages are blocked.
+        </p>
+      </div>
     </div>
     <input
       bind:this={input}
@@ -93,7 +95,7 @@
         event.currentTarget.value = '';
       }}
     />
-    <Button variant="secondary" {disabled} onclick={() => input?.click()}>
+    <Button variant="secondary" class="w-full sm:w-auto" {disabled} onclick={() => input?.click()}>
       <Upload size={16} aria-hidden="true" />
       Choose files
     </Button>

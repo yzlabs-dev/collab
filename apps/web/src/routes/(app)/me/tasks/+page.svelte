@@ -6,7 +6,6 @@
   import Button from '$lib/components/ui/Button.svelte';
   import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import Input from '$lib/components/ui/Input.svelte';
-  import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
   import { loadMyTasks, loadProjects } from '$lib/features/personal/api';
   import { tasksApi } from '$lib/features/tasks/api';
@@ -48,27 +47,33 @@
   );
 
   const groups = $derived.by(() => {
-    const result: { key: string; name: string; items: TaskDto[] }[] = [];
+    const buckets: { key: string; name: string; items: TaskDto[] }[] = [
+      { key: 'overdue', name: 'Overdue', items: [] },
+      { key: 'today', name: 'Today', items: [] },
+      { key: 'week', name: 'Next 7 days', items: [] },
+      { key: 'later', name: 'Later', items: [] },
+      { key: 'none', name: 'No due date', items: [] },
+      { key: 'done', name: 'Completed', items: [] },
+    ];
+    const today = todayDateOnly();
+    const week = dateOnlyInDays(7);
     for (const task of filtered) {
-      const key = task.projectId ?? 'personal';
-      let group = result.find((entry) => entry.key === key);
-      if (!group) {
-        group = {
-          key,
-          name: task.projectId ? (projectNames[task.projectId] ?? 'Project') : 'Personal',
-          items: [],
-        };
-        result.push(group);
-      }
-      group.items.push(task);
+      const bucket =
+        task.status === 'done'
+          ? 'done'
+          : !task.dueDate
+            ? 'none'
+            : task.dueDate < today
+              ? 'overdue'
+              : task.dueDate === today
+                ? 'today'
+                : task.dueDate <= week
+                  ? 'week'
+                  : 'later';
+      buckets.find((entry) => entry.key === bucket)?.items.push(task);
     }
-    return result.sort((left, right) => {
-      if (left.key === 'personal') return -1;
-      if (right.key === 'personal') return 1;
-      return left.name.localeCompare(right.name);
-    });
+    return buckets.filter((entry) => entry.items.length > 0);
   });
-
   const openCount = $derived(tasks.filter((task) => task.status !== 'done').length);
 
   let loaded = false;
@@ -99,7 +104,7 @@
   async function addPersonal(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     const title = quickTitle.trim();
-    if (!title || adding) return;
+    if (!title || adding || loading) return;
     adding = true;
     error = '';
     try {
@@ -119,11 +124,6 @@
       adding = false;
     }
   }
-
-  function projectProgress(items: TaskDto[]): number {
-    if (items.length === 0) return 0;
-    return Math.round((items.filter((task) => task.status === 'done').length / items.length) * 100);
-  }
 </script>
 
 <svelte:head>
@@ -140,13 +140,13 @@
 
   <p role="status" aria-live="polite" class="sr-only">{message}</p>
 
-  <section class="rounded-lg border border-border bg-surface p-4" aria-labelledby="quick-add-heading">
+  <section class="rounded-xl bg-surface p-4" aria-labelledby="quick-add-heading">
     <h2 id="quick-add-heading" class="text-sm font-semibold">Add a personal task</h2>
     <form class="mt-2 flex flex-wrap items-end gap-2" onsubmit={(event) => void addPersonal(event)}>
       <div class="min-w-48 flex-1">
         <Input label="Personal task title" bind:value={quickTitle} maxlength={500} />
       </div>
-      <Button type="submit" loading={adding} disabled={!quickTitle.trim()}>Add task</Button>
+      <Button type="submit" loading={adding} disabled={!quickTitle.trim() || loading}>Add task</Button>
     </form>
     <p class="mt-2 flex items-center gap-1 text-xs text-text-muted">
       <Lock size={12} aria-hidden="true" />
@@ -154,7 +154,7 @@
     </p>
   </section>
 
-  <section aria-label="Task filters" class="rounded-lg border border-border bg-surface p-3">
+  <section aria-label="Task filters" class="rounded-xl bg-surface p-3">
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <label class="flex flex-col gap-1 text-sm">
         <span class="font-medium">Status</span>
@@ -200,29 +200,22 @@
     />
   {:else}
     {#each groups as group (group.key)}
-      <section
-        class="rounded-lg border border-border bg-surface p-4"
-        aria-labelledby={`group-${group.key}`}
-      >
+      <section class="rounded-xl bg-surface p-4" aria-labelledby={`group-${group.key}`}>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 id={`group-${group.key}`} class="text-base font-semibold">{group.name}</h2>
-          <span class="text-xs text-text-muted">
-            {group.items.filter((task) => task.status === 'done').length}/{group.items.length} done
-          </span>
+          <span class="text-xs text-text-muted">{group.items.length}</span>
         </div>
-        <ProgressBar
-          value={projectProgress(group.items)}
-          label={`${group.name} task progress`}
-          class="mt-2"
-        />
         <ul class="mt-3 list-none divide-y divide-border p-0">
           {#each group.items as task (task.id)}
             <li>
               <a
                 href={resolve('/(app)/me/tasks/[taskId]', { taskId: task.id })}
-                class="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 hover:text-accent"
+                class="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 hover:text-accent-fg"
               >
-                <span class="min-w-0 flex-1 text-sm font-medium">{task.title}</span>
+                <span class="w-full min-w-0 text-sm font-medium sm:w-auto sm:flex-1">{task.title}</span>
+                {#if task.projectId}
+                  <span class="text-xs text-text-subtle">{projectNames[task.projectId] ?? 'Project'}</span>
+                {/if}
                 {#if !task.projectId}
                   <span class="inline-flex items-center gap-1 text-xs text-text-muted">
                     <Lock size={12} aria-hidden="true" /> Private

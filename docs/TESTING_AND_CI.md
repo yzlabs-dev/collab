@@ -9,7 +9,8 @@
 | Realtime | Same pool, two or more WebSocket clients | Delivery, ordering, reconnect, eviction |
 | Component | Vitest + Testing Library for Svelte | Non-trivial components (composer, kanban card, editor wrapper) |
 | E2E | Playwright (Chromium; WebKit smoke) | Critical journeys against a locally built app served by `wrangler dev` |
-| Accessibility | `@axe-core/playwright` plus manual checklist | Every top-level route in E2E |
+| Accessibility | `@axe-core/playwright` plus manual checklist | Every top-level route in E2E, in both themes (`A11Y_THEME`) |
+| Visual | Playwright screenshots (`pnpm ui:shots`) | Every key screen × mobile/desktop × dark/light, compared against `docs/UI_SCREENS.md` |
 | Contract | OpenAPI snapshot and WS frame schema tests | Prevent accidental API drift |
 
 Verify current package names and Workers testing setup in official docs before wiring it. Do not copy snippets from memory.
@@ -27,12 +28,14 @@ Verify current package names and Workers testing setup in official docs before w
 ## 3. Commands (root `package.json` scripts)
 
 ```
-pnpm lint            # eslint + prettier check
+pnpm lint            # eslint + prettier check + banned UI patterns (lint:ui)
+pnpm lint:ui         # scripts/check-ui-rules.mjs only
 pnpm typecheck       # tsc -b / svelte-check
 pnpm test            # all unit + integration
 pnpm test:api        # api only
 pnpm test:web        # web only
 pnpm e2e             # playwright (builds web, starts wrangler dev)
+pnpm ui:shots        # screenshots into .ui-shots/ (not part of e2e/CI)
 pnpm build           # shared → web → api bundle check
 pnpm db:generate     # drizzle-kit generate
 pnpm db:migrate:local
@@ -122,7 +125,7 @@ Notifications:
 | E2E-10 | Disable a member: their open session is signed out and the socket closes |
 | E2E-11 | PWA: manifest valid, service worker registered, app shell loads offline with banner |
 
-Axe checks run on every top-level route inside these journeys with zero serious or critical violations.
+Axe checks run on every top-level route in both themes (`A11Y_THEME=dark|light` to run one) with zero serious or critical violations. Visual review uses `pnpm ui:shots`, which is deliberately excluded from `pnpm e2e` and CI; open the images for the screens you touched at 390×844 and 1440×900 in dark and light. `pnpm lint` also runs `lint:ui`, which fails on the banned patterns in `docs/UI_DESIGN_SYSTEM.md` §9 (hard-coded colours, bordered cards, hand-styled buttons, `!important`, `max-w-5xl` in the shell).
 
 Time control for E2E: the Worker exposes **no** time-travel endpoints in production. In `test` and `development` builds only, a dev-only cron trigger route (`POST /api/v1/__test/cron` with `{ cron?, now? }`) and side-effect recorders are enabled. They are selected at **build time** by `define.__TEST_SUPPORT__` in `wrangler.jsonc` (false for the `production` environment), so esbuild removes the routes from the deployed bundle; `ENVIRONMENT === 'production'` is a second runtime guard. Never ship these in production builds. `pnpm check:bundle` builds the `production` environment and `scripts/ci/check-no-test-routes.mjs` fails if the marker survives.
 
@@ -145,11 +148,11 @@ Files in `.github/workflows/`:
 
 Jobs, with caching of the pnpm store:
 
-1. `lint-typecheck`: install, `pnpm lint`, `pnpm typecheck`.
+1. `lint-typecheck`: install, `pnpm lint` (includes `lint:ui`), `pnpm typecheck`.
 2. `test`: `pnpm test` (API integration + web unit) with coverage upload as an artifact.
 3. `openapi`: regenerate OpenAPI and diff against `apps/api/openapi.snapshot.json`.
 4. `build`: `pnpm build`, report web bundle sizes, `grep` guard for test-only routes in the production bundle.
-5. `e2e`: install Playwright browsers, `pnpm e2e`. Upload traces on failure. Required on PRs.
+5. `e2e`: install Playwright browsers, `pnpm e2e`. Upload traces on failure. Required on PRs. `pnpm ui:shots` is local-only and never runs here.
 
 ### `deploy.yml` (on push to `main` after `ci.yml` succeeds, plus manual dispatch)
 

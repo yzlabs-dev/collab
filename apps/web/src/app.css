@@ -1,30 +1,64 @@
 @import 'tailwindcss';
 @import './lib/styles/tokens.css';
+@import './lib/styles/accents.css';
+
+/* Pointer-capability variant: touch sizes apply only on coarse pointers. */
+@custom-variant coarse (@media (pointer: coarse));
+
+/* Latin subset only. The path points at the installed package so Vite emits
+   exactly one woff2; unicode-range mirrors the package's latin subset. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 /* Map semantic tokens to Tailwind colour utilities (bg-surface, text-muted, ...). */
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-line: var(--line);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
   --color-text-inverse: var(--text-inverse);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-text: var(--accent-text);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
+  --color-danger-solid: var(--danger-solid);
   --color-warning: var(--warning);
   --color-success: var(--success);
   --color-info: var(--info);
   --color-focus-ring: var(--focus-ring);
   --color-overlay: var(--overlay);
+  --color-mention: var(--mention-bg);
+  --color-priority-urgent: var(--priority-urgent);
+  --color-priority-high: var(--priority-high);
+  --color-priority-medium: var(--priority-medium);
+  --color-priority-low: var(--priority-low);
+  --color-progress-track: var(--progress-track);
+  --color-progress-fill: var(--progress-fill);
 }
 
 @layer base {
   html {
     background-color: var(--bg);
+    scrollbar-width: thin;
+    scrollbar-color: var(--surface-active) transparent;
   }
 
   body {
@@ -32,7 +66,28 @@
     background-color: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
+    font-size: 0.875rem; /* 14px app chrome; chat and note body set their own */
+    line-height: 1.25rem;
     -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--text);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--surface-active);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background-color: transparent;
   }
 
   :focus-visible {
@@ -40,15 +95,11 @@
     outline-offset: 2px;
   }
 
-  /* Design doc §3: 44x44 px minimum touch targets. Coarse pointers only, so
-     dense desktop toolbars are not stretched. */
-  @media (pointer: coarse) {
-    button,
-    [role='button'] {
-      /* Utilities such as min-h-8 are class-specificity; this is the mobile floor. */
-      min-width: 2.75rem !important;
-      min-height: 2.75rem !important;
-    }
+  /* One frame while the theme changes: no transition storm. */
+  [data-theme-switching] *,
+  [data-theme-switching] *::before,
+  [data-theme-switching] *::after {
+    transition: none !important;
   }
 
   /* Forced colors: let the OS palette win, but keep a visible focus indicator. */

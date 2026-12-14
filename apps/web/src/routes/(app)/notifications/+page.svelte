@@ -2,7 +2,6 @@
   /* eslint-disable svelte/no-navigation-without-resolve -- notification URLs are API-provided deep links */
   import { goto } from '$app/navigation';
   import type { NotificationDto } from '@collab/shared';
-  import Badge from '$lib/components/ui/Badge.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import Skeleton from '$lib/components/ui/Skeleton.svelte';
@@ -14,11 +13,38 @@
   } from '$lib/features/notifications/labels';
   import { notifications, type NotificationFilter } from '$lib/stores/notifications.svelte';
   import { onMount } from 'svelte';
+  import { SvelteMap } from 'svelte/reactivity';
 
   let filter = $state<NotificationFilter>('all');
   let actionError = $state('');
   let status = $state('');
   let busyId = $state<string | null>(null);
+
+  const groups = $derived.by(() => {
+    const map = new SvelteMap<string, NotificationDto[]>();
+    for (const item of notifications.items) {
+      const key = new Date(item.createdAt).toLocaleDateString(undefined, {
+        weekday: 'long',
+        month: 'short',
+        day: 'numeric',
+      });
+      const list = map.get(key);
+      if (list) list.push(item);
+      else map.set(key, [item]);
+    }
+    return [...map.entries()].map(([label, items]) => ({ label, items }));
+  });
+
+  async function markAllRead(): Promise<void> {
+    actionError = '';
+    status = '';
+    try {
+      await notifications.markAllRead();
+      status = 'All notifications marked read.';
+    } catch (cause) {
+      actionError = cause instanceof Error ? cause.message : 'Could not mark notifications read.';
+    }
+  }
 
   onMount(() => {
     void notifications.setFilter(filter);
@@ -89,20 +115,32 @@
       Mentions, assignments, calendar changes and reminders.
     </p>
   </div>
-  <div role="group" aria-label="Filter notifications" class="flex gap-2">
+  <div class="flex flex-wrap items-center gap-2">
+    <div role="group" aria-label="Filter notifications" class="flex rounded-md bg-surface p-0.5">
+      <button
+        type="button"
+        aria-pressed={filter === 'all'}
+        onclick={() => void chooseFilter('all')}
+        class="h-8 rounded-sm px-3 text-sm text-text-muted aria-pressed:bg-surface-raised aria-pressed:text-text coarse:h-11"
+      >
+        All
+      </button>
+      <button
+        type="button"
+        aria-pressed={filter === 'unread'}
+        onclick={() => void chooseFilter('unread')}
+        class="h-8 rounded-sm px-3 text-sm text-text-muted aria-pressed:bg-surface-raised aria-pressed:text-text coarse:h-11"
+      >
+        Unread
+      </button>
+    </div>
     <Button
-      variant={filter === 'all' ? 'primary' : 'secondary'}
-      aria-pressed={filter === 'all'}
-      onclick={() => void chooseFilter('all')}
+      variant="ghost"
+      size="sm"
+      disabled={notifications.unreadCount === 0}
+      onclick={() => void markAllRead()}
     >
-      All
-    </Button>
-    <Button
-      variant={filter === 'unread' ? 'primary' : 'secondary'}
-      aria-pressed={filter === 'unread'}
-      onclick={() => void chooseFilter('unread')}
-    >
-      Unread
+      Mark all read
     </Button>
   </div>
 </div>
@@ -111,7 +149,7 @@
   <p role="status" aria-live="polite" class="mt-4 text-sm text-text-muted">{status}</p>
 {/if}
 {#if actionError}
-  <p role="alert" class="mt-4 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
+  <p role="alert" class="mt-4 rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
     {actionError}
   </p>
 {/if}
@@ -141,55 +179,68 @@
     {/if}
     <ul
       aria-label="Notifications"
-      class="m-0 list-none divide-y divide-border rounded-lg border border-border bg-surface p-0"
+      class="m-0 list-none divide-y divide-line overflow-hidden rounded-xl bg-surface p-0"
     >
-      {#each notifications.items as notification (notification.id)}
-        <li class="flex flex-wrap items-start gap-3 p-4">
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <a
-                href={notification.url}
-                class="text-sm font-medium text-text underline-offset-2 hover:text-accent hover:underline"
-                onclick={(event) => void openNotification(event, notification)}
-              >
-                {notification.title}
-              </a>
+      {#each groups as group (group.label)}
+        <li class="bg-bg px-4 pb-1 pt-4 first:pt-2">
+          <h2 class="text-xs font-medium tracking-wide text-text-muted uppercase">{group.label}</h2>
+        </li>
+        {#each group.items as notification (notification.id)}
+          <li class="flex flex-wrap items-start gap-3 px-4 py-3 hover:bg-surface-hover">
+            <span
+              class="mt-1.5 size-2 shrink-0 rounded-full {notification.readAt === null
+                ? 'bg-accent'
+                : 'bg-transparent'}"
+              aria-hidden="true"
+            ></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <a
+                  href={notification.url}
+                  class="text-sm font-medium text-text underline-offset-2 hover:text-accent-fg hover:underline"
+                  onclick={(event) => void openNotification(event, notification)}
+                >
+                  {notification.title}
+                </a>
+                {#if notification.readAt === null}
+                  <span class="sr-only">Unread</span>
+                {:else}
+                  <span class="text-xs text-text-subtle">Read</span>
+                {/if}
+                {#if notification.acknowledgedAt !== null}
+                  <span class="text-xs text-success">Acknowledged</span>
+                {/if}
+              </div>
+              <p class="mt-0.5 line-clamp-2 text-sm text-text-muted">{notification.body}</p>
+              <p class="mt-1 text-xs text-text-muted">
+                {notificationTypeLabel(notification.type)} ·
+                {relativeTime(notification.createdAt)}
+              </p>
+            </div>
+            <div class="flex shrink-0 flex-wrap items-center gap-1">
               {#if notification.readAt === null}
-                <Badge tone="info">Unread</Badge>
-              {:else}
-                <Badge tone="neutral">Read</Badge>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  loading={busyId === notification.id}
+                  onclick={() => void markRead(notification)}
+                >
+                  Mark read
+                </Button>
               {/if}
-              {#if notification.acknowledgedAt !== null}
-                <Badge tone="success">Acknowledged</Badge>
+              {#if isReminderNotification(notification.type) && notification.acknowledgedAt === null}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={busyId === notification.id}
+                  onclick={() => void acknowledge(notification)}
+                >
+                  {reminderActionLabel(notification.type)}
+                </Button>
               {/if}
             </div>
-            <p class="mt-1 text-sm text-text-muted">{notification.body}</p>
-            <p class="mt-1 text-xs text-text-muted">
-              {notificationTypeLabel(notification.type)} ·
-              {relativeTime(notification.createdAt)}
-            </p>
-          </div>
-          <div class="flex shrink-0 flex-wrap items-center gap-2">
-            {#if notification.readAt === null}
-              <Button
-                variant="ghost"
-                loading={busyId === notification.id}
-                onclick={() => void markRead(notification)}
-              >
-                Mark read
-              </Button>
-            {/if}
-            {#if isReminderNotification(notification.type) && notification.acknowledgedAt === null}
-              <Button
-                variant="secondary"
-                loading={busyId === notification.id}
-                onclick={() => void acknowledge(notification)}
-              >
-                {reminderActionLabel(notification.type)}
-              </Button>
-            {/if}
-          </div>
-        </li>
+          </li>
+        {/each}
       {/each}
     </ul>
 
